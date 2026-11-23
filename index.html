@@ -1,167 +1,372 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QR Studio &middot; Generador de Códigos QR personalizados</title>
-  <meta name="description" content="Generador de códigos QR online, descarga en PNG, JPG, SVG y PDF con varias calidades y muchas opciones de personalización (colores, logo, forma, margen)." />
-  <link rel="icon" href="data:,">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR Studio</title>
+  <meta name="description" content="Crea códigos QR personalizados: enlaces, Wi-Fi, contactos, eventos y más. Colores, degradados, logo, marcos y prueba de lectura. Funciona sin conexión y tus datos no salen de tu equipo.">
+  <meta name="theme-color" content="#D5DBDF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101519" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/style.css">
+  <script>
+    // Aplica el tema guardado antes de pintar para evitar el parpadeo.
+    try { var t = localStorage.getItem("qrstudio.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    // El manifiesto y la precarga de la fuente solo funcionan servidos por http(s), no con doble clic.
+    if (/^https?:$/.test(location.protocol)) {
+      document.write('<link rel="manifest" href="./manifest.webmanifest"><link rel="preload" href="./fonts/bricolage-latin-wght.woff2" as="font" type="font/woff2" crossorigin>');
+    }
+  </script>
 </head>
 <body>
-  <header class="header">
-    <h1>QR Studio</h1>
-    <p class="subtitle">Generador de códigos QR 100% offline. Exporta en PNG, JPG, SVG y PDF con la calidad que necesites.</p>
+  <a class="skip" href="#editor">Saltar al editor</a>
+
+  <header class="bar">
+    <a class="brand" href="./" aria-label="QR Studio, inicio">
+      <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="10" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="3"/>
+        <rect x="16.5" y="1.5" width="10" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="3"/>
+        <rect x="1.5" y="16.5" width="10" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="3"/>
+        <rect x="18" y="18" width="4" height="4" rx="1" fill="var(--cobalto)"/>
+        <rect x="23" y="23" width="4" height="4" rx="1" fill="currentColor"/>
+      </svg>
+      <span>QR Studio</span>
+    </a>
+    <div class="bar-tools">
+      <button type="button" class="icon-btn" id="undoBtn" data-icon="undo" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled></button>
+      <button type="button" class="icon-btn" id="redoBtn" data-icon="redo" aria-label="Rehacer" title="Rehacer (Ctrl+Y)" disabled></button>
+      <span class="bar-sep" aria-hidden="true"></span>
+      <button type="button" class="bar-btn" id="batchBtn" data-icon="stack"><span>Lote</span></button>
+      <button type="button" class="bar-btn" id="libraryBtn" data-icon="library"><span>Biblioteca</span><span class="count" id="libCount" aria-label="códigos guardados">0</span></button>
+      <span class="bar-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="themeBtn" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro u oscuro"></button>
+      <button type="button" class="icon-btn" id="helpBtn" data-icon="help" aria-label="Atajos de teclado y ayuda" title="Ayuda (?)"></button>
+    </div>
   </header>
 
-  <main class="layout">
-    <aside class="controls" id="controls">
-      <section class="card">
-        <h2 class="card-title">Contenido</h2>
-        <div class="field">
-          <label for="contentType">Tipo de contenido</label>
-          <select id="contentType" class="input-control">
-            <option value="text">Texto / URL</option>
-            <option value="url">URL (https://)</option>
-            <option value="wifi">Red WiFi</option>
-            <option value="vcard">Contacto (vCard)</option>
-            <option value="sms">Mensaje SMS</option>
-            <option value="tel">Llamada de teléfono</option>
-            <option value="mailto">Correo electrónico</option>
-            <option value="whatsapp">WhatsApp</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="dataText">Datos</label>
-          <textarea id="dataText" class="input-control" placeholder="Escribe el contenido del código QR"></textarea>
-        </div>
-        <div id="extraFields" class="extra-fields"></div>
-      </section>
+  <main class="workspace" id="editor">
+    <!-- Contenido -->
+    <section class="panel content-panel" aria-labelledby="contentTitle">
+      <h2 class="panel-title" id="contentTitle">¿Qué abrirá el código?</h2>
+      <div class="type-grid" id="typeGrid" role="radiogroup" aria-labelledby="contentTitle"></div>
+      <p class="type-hint" id="typeHint"></p>
+      <form class="content-form" id="contentForm" novalidate></form>
+      <details class="raw">
+        <summary>Ver el texto que guarda el código</summary>
+        <pre id="rawData"></pre>
+        <p class="raw-meta" id="rawMeta"></p>
+      </details>
+    </section>
 
-      <section class="card">
-        <h2 class="card-title">Personalización</h2>
-
-        <div class="grid2">
-          <div class="field">
-            <label for="fgColor">Color de los módulos</label>
-            <input type="color" id="fgColor" class="input-control color-input" value="#1e3a8a">
-          </div>
-          <div class="field">
-            <label for="bgColor">Color de fondo</label>
-            <input type="color" id="bgColor" class="input-control color-input" value="#ffffff">
-          </div>
+    <!-- Mesa -->
+    <section class="stage" aria-label="Vista previa y descarga">
+      <div class="mat" id="mat">
+        <figure class="sheet" id="sheet">
+          <img id="preview" alt="">
+          <span class="laser" aria-hidden="true"></span>
+          <span class="crop crop-tl" aria-hidden="true"></span>
+          <span class="crop crop-tr" aria-hidden="true"></span>
+          <span class="crop crop-bl" aria-hidden="true"></span>
+          <span class="crop crop-br" aria-hidden="true"></span>
+        </figure>
+        <div class="empty" id="emptyState" hidden>
+          <p class="empty-title" id="emptyTitle">Falta un dato</p>
+          <p class="empty-text" id="emptyText"></p>
         </div>
-
-        <div class="field">
-          <label for="dotShape">Forma de los módulos</label>
-          <select id="dotShape" class="input-control">
-            <option value="square">Cuadrado</option>
-            <option value="rounded">Redondeado</option>
-            <option value="dots">Puntos</option>
-            <option value="extraRounded">Extra redondeado</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="eyeShape">Forma de los ojos</label>
-          <select id="eyeShape" class="input-control">
-            <option value="default">Clásico</option>
-            <option value="circle">Circular</option>
-            <option value="rounded">Redondeado</option>
-            <option value="extraRounded">Extra redondeado</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="ecc">Nivel de corrección de errores</label>
-          <select id="ecc" class="input-control">
-            <option value="L">L &middot; Baja (7%)</option>
-            <option value="M" selected>M &middot; Media (15%)</option>
-            <option value="Q">Q &middot; Alta (25%)</option>
-            <option value="H">H &middot; Máxima (30%)</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="margin">Margen / quiet zone</label>
-          <div class="row-gap">
-            <input type="range" id="margin" class="slider" min="0" max="20" value="4">
-            <span class="pill" id="marginVal">4</span>
-          </div>
-        </div>
-
-        <fieldset class="field">
-          <legend>Logo / imagen central</legend>
-          <div class="logo-picker">
-            <label for="logoUpload" class="btn btn-outline picker-label">
-              <span id="logoIcon">📎</span> Subir logo
-            </label>
-            <input type="file" id="logoUpload" accept="image/*" hidden>
-            <div class="row-gap">
-              <input type="range" id="logoSize" class="slider" min="10" max="40" value="20">
-              <span class="pill" id="logoSizeVal">20%</span>
-            </div>
-          </div>
-          <img id="logoPreview" class="logo-preview" alt="" />
-          <button id="logoClear" class="btn btn-sm btn-ghost" type="button">Quitar</button>
-        </fieldset>
-      </section>
-
-      <section class="card">
-        <h2 class="card-title">Exportar</h2>
-        <div class="grid2">
-          <div class="field">
-            <label for="exportFormat">Formato</label>
-            <select id="exportFormat" class="input-control">
-              <option value="png">PNG</option>
-              <option value="jpg">JPG</option>
-              <option value="webp">WebP</option>
-              <option value="svg">SVG</option>
-              <option value="pdf">PDF</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="quality">Calidad / resolución</label>
-            <select id="quality" class="input-control">
-              <option value="1">Baja (1× &middot; 150 px)</option>
-              <option value="2">Media (2× &middot; 300 px)</option>
-              <option value="4" selected>Alta (4× &middot; 600 px)</option>
-              <option value="8">Ultra (8× &middot; 1200 px)</option>
-            </select>
-          </div>
-        </div>
-        <div class="field">
-          <label for="fileName">Nombre de archivo</label>
-          <input type="text" id="fileName" class="input-control" value="codigo-qr">
-        </div>
-        <div class="actions">
-          <button id="generateBtn" class="btn btn-primary">Generar código QR</button>
-          <button id="downloadBtn" class="btn btn-neutral" disabled>&darr; Descargar</button>
-        </div>
-        <p class="hint">La generación y exportación se realizan 100% en tu navegador: tus datos nunca salen de este equipo.</p>
-      </section>
-    </aside>
-
-    <section class="preview-card card">
-      <h2 class="card-title">Vista previa</h2>
-      <div class="canvas-wrap" id="qrCanvasWrap"></div>
-      <div class="preview-meta">
-        <span class="pill" id="qrMeta">&mdash;</span>
-        <span class="pill" id="qrVersion">&mdash;</span>
+        <p class="drop-hint" aria-hidden="true">Suelta la imagen para usarla como logo</p>
       </div>
+      <dl class="mat-meta" id="matMeta"></dl>
+
+      <div class="export" aria-label="Descargar">
+        <div class="export-row">
+          <div class="seg" id="fmtSeg" role="group" aria-label="Formato del archivo">
+            <button type="button" data-pref="format" data-value="png">PNG</button>
+            <button type="button" data-pref="format" data-value="jpg">JPG</button>
+            <button type="button" data-pref="format" data-value="webp">WebP</button>
+            <button type="button" data-pref="format" data-value="svg">SVG</button>
+            <button type="button" data-pref="format" data-value="pdf">PDF</button>
+          </div>
+          <label class="mini-field" id="sizeField">
+            <span>Tamaño</span>
+            <select id="exportSize">
+              <option value="256">256 px</option>
+              <option value="512">512 px</option>
+              <option value="1024">1024 px</option>
+              <option value="2048">2048 px</option>
+              <option value="4096">4096 px</option>
+            </select>
+          </label>
+          <label class="mini-field" id="cmField" hidden>
+            <span>Ancho</span>
+            <span class="with-unit"><input type="number" id="exportCm" min="2" max="60" step="0.5" inputmode="decimal"><span>cm</span></span>
+          </label>
+          <p class="vector-note" id="vectorNote" hidden>Vectorial: nítido a cualquier tamaño</p>
+          <label class="mini-field grow">
+            <span>Nombre del archivo</span>
+            <input type="text" id="fileName" spellcheck="false" autocomplete="off">
+          </label>
+        </div>
+        <div class="export-actions">
+          <button type="button" class="btn btn-primary" id="downloadBtn" data-icon="download"><span>Descargar PNG</span></button>
+          <button type="button" class="btn" id="copyBtn" data-icon="copy"><span>Copiar imagen</span></button>
+          <button type="button" class="btn" id="shareBtn" data-icon="share" hidden><span>Compartir</span></button>
+          <button type="button" class="btn" id="saveBtn" data-icon="save"><span>Guardar</span></button>
+        </div>
+      </div>
+
+      <section class="health" aria-labelledby="healthTitle">
+        <div class="health-head">
+          <h2 id="healthTitle">¿Se podrá escanear?</h2>
+          <button type="button" class="btn btn-quiet" id="scanBtn" data-icon="scan"><span>Probar lectura</span></button>
+        </div>
+        <ul class="checks" id="checks" aria-live="polite"></ul>
+      </section>
+    </section>
+
+    <!-- Diseño -->
+    <section class="panel inspector" aria-label="Diseño del código">
+      <details class="sect" open data-sect="presets">
+        <summary><span>Estilos listos</span></summary>
+        <div class="preset-grid" id="presetGrid"></div>
+      </details>
+
+      <details class="sect" open data-sect="shape">
+        <summary><span>Forma</span><span class="sum-val" id="sumShape"></span></summary>
+        <h3 class="sub">Módulos</h3>
+        <div class="tiles" id="dotTiles"></div>
+        <h3 class="sub">Marco de las esquinas</h3>
+        <div class="tiles" id="eyeFrameTiles"></div>
+        <h3 class="sub">Centro de las esquinas</h3>
+        <div class="tiles" id="eyeDotTiles"></div>
+        <h3 class="sub">Silueta</h3>
+        <div class="seg seg-wide" role="group" aria-label="Silueta del código">
+          <button type="button" data-bind="style.shape" data-value="square">Cuadrada</button>
+          <button type="button" data-bind="style.shape" data-value="circle">Circular</button>
+        </div>
+      </details>
+
+      <details class="sect" data-sect="color">
+        <summary><span>Color</span><span class="sum-val" id="sumColor"></span></summary>
+        <h3 class="sub">Combinaciones</h3>
+        <div class="palettes" id="palettes"></div>
+
+        <h3 class="sub">Módulos</h3>
+        <div class="seg seg-wide" role="group" aria-label="Relleno de los módulos">
+          <button type="button" data-bind="style.fill.mode" data-value="solid">Liso</button>
+          <button type="button" data-bind="style.fill.mode" data-value="linear">Degradado</button>
+          <button type="button" data-bind="style.fill.mode" data-value="radial">Radial</button>
+        </div>
+        <div class="color-row">
+          <div class="color" data-color="style.fill.c1" data-label="Color de los módulos"></div>
+          <div class="color" data-color="style.fill.c2" data-label="Segundo color de los módulos" data-show="style.fill.mode!=solid"></div>
+          <button type="button" class="icon-btn small" id="swapFill" data-icon="swap" aria-label="Intercambiar módulos y fondo" title="Intercambiar módulos y fondo"></button>
+        </div>
+        <label class="range" data-show="style.fill.mode=linear">
+          <span>Ángulo</span>
+          <input type="range" min="0" max="360" step="5" data-bind="style.fill.angle" data-num>
+          <output data-out="style.fill.angle" data-unit="°"></output>
+        </label>
+
+        <h3 class="sub">Esquinas</h3>
+        <label class="check"><input type="checkbox" data-bind="style.eyes.same"><span>Mismo color que los módulos</span></label>
+        <div class="color-row" data-show="style.eyes.same=false">
+          <div class="color" data-color="style.eyes.frame" data-label="Color del marco de las esquinas"></div>
+          <div class="color" data-color="style.eyes.dot" data-label="Color del centro de las esquinas"></div>
+        </div>
+
+        <h3 class="sub">Fondo</h3>
+        <div class="seg seg-wide" role="group" aria-label="Relleno del fondo">
+          <button type="button" data-bind="style.bg.mode" data-value="solid">Liso</button>
+          <button type="button" data-bind="style.bg.mode" data-value="linear">Degradado</button>
+          <button type="button" data-bind="style.bg.mode" data-value="radial">Radial</button>
+          <button type="button" data-bind="style.bg.mode" data-value="transparent">Sin fondo</button>
+        </div>
+        <div class="color-row" data-show="style.bg.mode!=transparent">
+          <div class="color" data-color="style.bg.c1" data-label="Color del fondo"></div>
+          <div class="color" data-color="style.bg.c2" data-label="Segundo color del fondo" data-show="style.bg.mode!=solid"></div>
+        </div>
+        <label class="range" data-show="style.bg.mode=linear">
+          <span>Ángulo</span>
+          <input type="range" min="0" max="360" step="5" data-bind="style.bg.angle" data-num>
+          <output data-out="style.bg.angle" data-unit="°"></output>
+        </label>
+        <label class="range">
+          <span>Esquinas del fondo</span>
+          <input type="range" min="0" max="50" step="1" data-bind="style.bg.radius" data-num>
+          <output data-out="style.bg.radius" data-unit="%"></output>
+        </label>
+      </details>
+
+      <details class="sect" data-sect="logo">
+        <summary><span>Logo</span><span class="sum-val" id="sumLogo"></span></summary>
+        <div class="logo-current" id="logoCurrent" hidden>
+          <img id="logoThumb" alt="Logo actual">
+          <button type="button" class="btn btn-quiet" id="logoRemove" data-icon="trash"><span>Quitar logo</span></button>
+        </div>
+        <label class="dropzone" for="logoFile">
+          <span class="dz-icon" data-icon="upload"></span>
+          <span><strong>Sube tu logo</strong> o arrástralo a la mesa</span>
+          <span class="dz-note">PNG, JPG, SVG o WebP. También puedes pegarlo con Ctrl+V.</span>
+        </label>
+        <input type="file" id="logoFile" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" class="visually-hidden">
+        <h3 class="sub">O usa un icono</h3>
+        <div class="icon-grid" id="iconGrid"></div>
+        <div data-show="logo.src">
+          <label class="range">
+            <span>Tamaño</span>
+            <input type="range" min="10" max="50" step="1" data-bind="logo.size" data-num data-scale="100">
+            <output data-out="logo.size" data-unit="%" data-scale="100"></output>
+          </label>
+          <label class="range">
+            <span>Separación</span>
+            <input type="range" min="0" max="30" step="1" data-bind="logo.margin" data-num>
+            <output data-out="logo.margin"></output>
+          </label>
+          <label class="check"><input type="checkbox" data-bind="logo.hideDots"><span>Despejar los módulos detrás del logo</span></label>
+        </div>
+      </details>
+
+      <details class="sect" data-sect="frame">
+        <summary><span>Marco y texto</span><span class="sum-val" id="sumFrame"></span></summary>
+        <div class="tiles frames" id="frameTiles"></div>
+        <div data-show="frame.type!=none">
+          <label class="field" data-show-text>
+            <span>Texto</span>
+            <input type="text" maxlength="28" data-bind="frame.text" id="frameText">
+          </label>
+          <div class="chips" id="frameChips" data-show-text></div>
+          <div class="color-row">
+            <div class="color" data-color="frame.color" data-label="Color del marco"></div>
+            <div class="color" data-color="frame.textColor" data-label="Color del texto" data-show="frame.type!=viewfinder"></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="sect" data-sect="tech">
+        <summary><span>Ajustes técnicos</span><span class="sum-val" id="sumTech"></span></summary>
+        <h3 class="sub">Corrección de errores</h3>
+        <div class="seg seg-wide" role="group" aria-label="Nivel de corrección de errores">
+          <button type="button" data-bind="style.ecc" data-value="L">L</button>
+          <button type="button" data-bind="style.ecc" data-value="M">M</button>
+          <button type="button" data-bind="style.ecc" data-value="Q">Q</button>
+          <button type="button" data-bind="style.ecc" data-value="H">H</button>
+        </div>
+        <p class="note" id="eccNote"></p>
+        <label class="range">
+          <span>Margen libre</span>
+          <input type="range" min="0" max="10" step="1" data-bind="style.quiet" data-num>
+          <output data-out="style.quiet" data-unit=" módulos"></output>
+        </label>
+        <button type="button" class="btn btn-quiet" id="resetDesign" data-icon="reset"><span>Restablecer el diseño</span></button>
+      </details>
     </section>
   </main>
 
-  <footer class="footer">
-    <p>QR Studio · Generador gratuito y sin publicidad. Hecho con HTML/CSS/JS + <a href="https://github.com/kazuhikoarita/qr-code-styling" target="_blank" rel="noopener">qr-code-styling</a>.</p>
-  </footer>
+  <button type="button" class="mini-preview" id="miniPreview" aria-label="Ver la vista previa" hidden><img alt=""></button>
+
+  <!-- Biblioteca -->
+  <dialog class="sheet-dialog" id="libraryDlg" aria-labelledby="libTitle">
+    <div class="dlg-head">
+      <h2 id="libTitle">Biblioteca</h2>
+      <button type="button" class="icon-btn" data-close data-icon="close" aria-label="Cerrar"></button>
+    </div>
+    <div class="lib-tools">
+      <input type="search" id="libSearch" placeholder="Buscar por nombre o contenido" aria-label="Buscar en la biblioteca">
+      <button type="button" class="btn btn-quiet" id="libExport" data-icon="download"><span>Exportar</span></button>
+      <label class="btn btn-quiet" for="libImport"><span data-icon="upload"></span><span>Importar</span></label>
+      <input type="file" id="libImport" accept="application/json,.json" class="visually-hidden">
+    </div>
+    <ul class="lib-list" id="libList"></ul>
+    <p class="lib-empty" id="libEmpty" hidden>Aquí aparecerán los códigos que guardes. Diseña uno y pulsa <strong>Guardar</strong>.</p>
+    <p class="lib-note">Se guardan en este navegador. Usa <strong>Exportar</strong> para llevarlos a otro equipo.</p>
+  </dialog>
+
+  <!-- Guardar -->
+  <dialog class="small-dialog" id="saveDlg" aria-labelledby="saveTitle">
+    <form method="dialog" id="saveForm">
+      <h2 id="saveTitle">Guardar en la biblioteca</h2>
+      <label class="field"><span>Nombre</span><input type="text" id="saveName" maxlength="60" required></label>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn-quiet" data-close>Cancelar</button>
+        <button type="submit" class="btn" value="new" id="saveAsNew">Guardar como nuevo</button>
+        <button type="submit" class="btn btn-primary" value="update" id="saveUpdate">Guardar cambios</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Lote -->
+  <dialog class="sheet-dialog" id="batchDlg" aria-labelledby="batchTitle">
+    <div class="dlg-head">
+      <h2 id="batchTitle">Crear muchos códigos a la vez</h2>
+      <button type="button" class="icon-btn" data-close data-icon="close" aria-label="Cerrar"></button>
+    </div>
+    <p class="dlg-lead">Escribe un contenido por línea o sube un CSV. Todos usarán el diseño actual y se descargarán juntos en un ZIP.</p>
+    <label class="field">
+      <span>Contenidos</span>
+      <textarea id="batchText" rows="8" spellcheck="false" placeholder="https://tunegocio.com/mesa-1&#10;https://tunegocio.com/mesa-2&#10;https://tunegocio.com/mesa-3"></textarea>
+    </label>
+    <div class="batch-tools">
+      <label class="btn btn-quiet" for="batchFile"><span data-icon="file"></span><span>Subir CSV o TXT</span></label>
+      <input type="file" id="batchFile" accept=".csv,.txt,text/csv,text/plain" class="visually-hidden">
+      <label class="check"><input type="checkbox" id="batchNames"><span>La primera columna es el nombre del archivo</span></label>
+    </div>
+    <div class="batch-opts">
+      <div class="seg" role="group" aria-label="Formato del lote">
+        <button type="button" data-batch-fmt="png" aria-pressed="true">PNG</button>
+        <button type="button" data-batch-fmt="svg" aria-pressed="false">SVG</button>
+      </div>
+      <label class="mini-field">
+        <span>Tamaño PNG</span>
+        <select id="batchSize">
+          <option value="512">512 px</option>
+          <option value="1024" selected>1024 px</option>
+          <option value="2048">2048 px</option>
+        </select>
+      </label>
+    </div>
+    <p class="batch-summary" id="batchSummary"></p>
+    <progress id="batchProgress" max="1" value="0" hidden></progress>
+    <div class="dlg-actions">
+      <button type="button" class="btn btn-quiet" data-close>Cancelar</button>
+      <button type="button" class="btn btn-primary" id="batchRun" data-icon="download" disabled><span>Descargar ZIP</span></button>
+    </div>
+  </dialog>
+
+  <!-- Ayuda -->
+  <dialog class="small-dialog" id="helpDlg" aria-labelledby="helpTitle">
+    <div class="dlg-head">
+      <h2 id="helpTitle">Atajos y consejos</h2>
+      <button type="button" class="icon-btn" data-close data-icon="close" aria-label="Cerrar"></button>
+    </div>
+    <dl class="keys">
+      <div><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Deshacer</dd></div>
+      <div><dt><kbd>Ctrl</kbd> <kbd>Y</kbd></dt><dd>Rehacer</dd></div>
+      <div><dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>Guardar en la biblioteca</dd></div>
+      <div><dt><kbd>Ctrl</kbd> <kbd>D</kbd></dt><dd>Descargar</dd></div>
+      <div><dt><kbd>Ctrl</kbd> <kbd>V</kbd></dt><dd>Pegar una imagen como logo</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Abrir esta ayuda</dd></div>
+    </dl>
+    <ul class="tips">
+      <li>Prueba siempre el código con tu teléfono antes de imprimir muchas copias.</li>
+      <li>Para imprimir, descarga SVG o PDF: se ven nítidos a cualquier tamaño.</li>
+      <li>Con logo, usa corrección H. Con enlaces largos, un acortador hace el código más fácil de leer.</li>
+    </ul>
+    <p class="privacy">Todo ocurre en tu navegador. Nada de lo que escribes se envía a ningún servidor.</p>
+  </dialog>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
   <script src="./js/vendor/qr-code-styling.js"></script>
-  <script src="./js/vendor/jspdf.umd.min.js"></script>
-  <script src="./js/app.js" type="module"></script>
+  <script src="./js/vendor/jspdf.umd.min.js" defer></script>
+  <script src="./js/vendor/jsQR.js" defer></script>
+  <script src="./js/font-data.js"></script>
+  <script src="./js/icons.js"></script>
+  <script src="./js/core/encode.js"></script>
+  <script src="./js/core/checks.js"></script>
+  <script src="./js/core/zip.js"></script>
+  <script src="./js/core/batch.js"></script>
+  <script src="./js/core/sanitize.js"></script>
+  <script src="./js/render.js"></script>
+  <script src="./js/app.js" defer></script>
 </body>
 </html>
-<!--PARTS_MARKER-->

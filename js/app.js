@@ -1,274 +1,1385 @@
-// QR Studio — app.js
-// Generador de códigos QR basado en qr-code-styling (offline).
-// Exporta PNG, JPG, WebP, SVG y PDF con varias calidades de resolución.
-const $ = (id) => document.getElementById(id);
-const BASE_SIZE = 320; // tamaño de la vista previa (px)
-const EXPORT_BASE = 150; // tamaño de exportación a calidad 1x (px)
-const DEBOUNCE_MS = 320;
+// QR Studio — interfaz.
+// Un único documento (`doc`) describe el código: contenido + diseño. Todo cambio pasa por commit(),
+// que guarda el paso para deshacer, actualiza la interfaz y vuelve a dibujar.
+(function () {
+  "use strict";
 
-let qrInstance = null;
-let logoDataUrl = "";
-const fileIcons = { text: "\u{1F4DD}", url: "\u{1F517}", wifi: "\u{1F4F6}", vcard: "\u{1F464}", sms: "\u{1F4E8}", tel: "\u{1F4DE}", mailto: "\u2709\uFE0F", whatsapp: "\u{1F4AC}" };
+  const { encode: E, checks: C, render: R, zip: Z, batch: B, icons: I, sanitize: S } = window.QRS;
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
-function debounce(fn, ms) {
-  let t;
-  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
-}
-function readFileAsDataURL(file) {
-  return new Promise((res, rej) => {
-    const fr = new FileReader();
-    fr.onload = () => res(fr.result);
-    fr.onerror = rej;
-    fr.readAsDataURL(file);
-  });
-}
-function sanitizeFilename(name, ext) {
-  const base = (name || "codigo-qr").trim().replace(/[\\/:*?"<>|]/g, "_").replace(/\.[^.]+$/, "") || "codigo-qr";
-  return base + "." + ext;
-}
-function downloadUrl(url, name) {
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.rel = "noopener noreferrer";
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => { document.body.removeChild(a); if (url.startsWith("blob:")) URL.revokeObjectURL(url); }, 1200);
-}
-function downloadBlob(blob, name) {
-  downloadUrl(URL.createObjectURL(blob), name);
-}
-function updatePills() {
-  $("marginVal").textContent = $("margin").value;
-  $("logoSizeVal").textContent = $("logoSize").value + "%";
-}
-// construye el string de datos según el tipo de contenido seleccionado
-function buildData() {
-  const type = $("contentType").value;
-  const raw = ($("dataText").value || "").trim();
-  switch (type) {
-    case "text": return { data: raw || " ", label: "Texto", icon: fileIcons.text };
-    case "url": {
-      let u = raw || "https://ejemplo.com";
-      if (!/^https?:\/\//i.test(u)) u = "https://" + u;
-      return { data: u, label: "URL", icon: fileIcons.url };
-    }
-    case "wifi": {
-      const ssid = ($("wifiSsid")?.value || "").trim();
-      if (!ssid) return { data: "", label: "WiFi (requiere SSID)", icon: fileIcons.wifi, invalid: true };
-      const pass = ($("wifiPass")?.value || "").trim();
-      const enc = ($("wifiEnc")?.value || "WPA");
-      let s = "WIFI:S:" + ssid + ";";
-      if (pass) s += "P:" + pass + ";";
-      if (enc && enc !== "nopass") s += "T:" + enc + ";";
-      s += ";";
-      return { data: s, label: "WiFi: " + ssid, icon: fileIcons.wifi };
-    }
-    case "vcard": {
-      const name = ($("vName")?.value || "").trim();
-      const org = ($("vOrg")?.value || "").trim();
-      const tel = ($("vTel")?.value || "").trim();
-      const email = ($("vEmail")?.value || "").trim();
-      if (!name && !tel && !email) return { data: raw, label: "Contacto", icon: fileIcons.vcard };
-      const lines = ["BEGIN:VCARD", "VERSION:3.0", "FN:" + name];
-      if (org) lines.push("ORG:" + org);
-      if (tel) lines.push("TEL:" + tel);
-      if (email) lines.push("EMAIL:" + email);
-      lines.push("END:VCARD");
-      return { data: lines.join("\n"), label: "Contacto: " + name, icon: fileIcons.vcard };
-    }
-    case "sms": {
-      const tel = ($("smsTel")?.value || "").trim();
-      const msg = ($("smsMsg")?.value || "").trim();
-      if (!tel) return { data: "", label: "SMS (requiere móvil)", icon: fileIcons.sms, invalid: true };
-      return { data: "SMSTO:" + tel + ":" + msg, label: "SMS a " + tel, icon: fileIcons.sms };
-    }
-    case "tel":
-      return { data: "TEL:" + raw, label: "Llamada: " + raw, icon: fileIcons.tel };
-    case "mailto": {
-      const email = raw || "hola@ejemplo.com";
-      const subj = ($("mailSubj")?.value || "").trim();
-      const body = ($("mailBody")?.value || "").trim();
-      let url = "mailto:" + email;
-      const params = new URLSearchParams();
-      if (subj) params.set("subject", subj);
-      if (body) params.set("body", body);
-      if (params.toString()) url += "?" + params.toString();
-      return { data: url, label: "Email", icon: fileIcons.mailto };
-    }
-    case "whatsapp": {
-      const tel = (raw || "5215551234567").replace(/[^\d]/g, "");
-      let url = "https://wa.me/" + tel;
-      const pre = ($("waPre")?.value || "").trim();
-      if (pre) url += "?text=" + encodeURIComponent(pre);
-      return { data: url, label: "WhatsApp", icon: fileIcons.whatsapp };
-    }
-    default: return { data: raw || " ", label: "Texto", icon: fileIcons.text };
-  }
-}
-
-// ---------- UI dinámica ----------
-const extraTemplates = {
-  wifi: () =>
-    `<div class="row-gap"><input type="text" id="wifiSsid" class="input-control" placeholder="Nombre de red (SSID)" style="flex:1.2"><input type="password" id="wifiPass" class="input-control" placeholder="Contraseña" style="flex:1"></div><select id="wifiEnc" class="input-control"><option value="WPA">WPA/WPA2</option><option value="WEP">WEP</option><option value="nopass">Sin contraseña</option></select>`,
-  vcard: '<div class="grid2"><input type="text" id="vName" class="input-control" placeholder="Nombre y apellido"><input type="text" id="vOrg" class="input-control" placeholder="Organización"><input type="tel" id="vTel" class="input-control" placeholder="Teléfono"><input type="email" id="vEmail" class="input-control" placeholder="Email"></div>',
-  sms: '<div class="row-gap"><input type="tel" id="smsTel" class="input-control" placeholder="Móvil (+52...)" style="flex:1.2"><input type="text" id="smsMsg" class="input-control" placeholder="Mensaje" style="flex:1"></div>',
-  mailto: '<div class="row-gap"><input type="text" id="mailSubj" class="input-control" placeholder="Asunto" style="flex:1.2"><input type="text" id="mailBody" class="input-control" placeholder="Cuerpo del mensaje" style="flex:1"></div>',
-  whatsapp: '<input type="text" id="waPre" class="input-control" placeholder="Texto previo al chat">'
-};
-function rebuildExtra() {
-  const type = $("contentType").value;
-  const wrap = $("extraFields");
-  wrap.innerHTML = extraTemplates[type] ? (typeof extraTemplates[type] === "function" ? extraTemplates[type]() : extraTemplates[type]) : "";
-}
-const DOT_TYPES = { square: "square", rounded: "rounded", dots: "dots", extraRounded: "extra-rounded" };
-const EYE_TYPES = {
-  default: { square: "square", dot: "square" },
-  circle: { square: "dot", dot: "dot" },
-  rounded: { square: "rounded", dot: "dot" },
-  extraRounded: { square: "extra-rounded", dot: "dot" }
-};
-
-// ---------- opciones del motor ----------
-function buildOptions(size = BASE_SIZE, type = "canvas") {
-  const fg = $("fgColor").value;
-  const bg = $("bgColor").value;
-  const eye = EYE_TYPES[$("eyeShape").value] || EYE_TYPES.default;
-  const quiet = parseInt($("margin").value, 10) || 0; // en módulos
-  const { data } = buildData();
-  const opts = {
-    width: size,
-    height: size,
-    type,
-    data: data || " ",
-    margin: Math.round(quiet * size / 45),
-    qrOptions: { errorCorrectionLevel: $("ecc").value, typeNumber: 0 },
-    dotsOptions: { color: fg, type: DOT_TYPES[$("dotShape").value] || "square" },
-    backgroundOptions: { color: bg },
-    cornersSquareOptions: { color: fg, type: eye.square },
-    cornersDotOptions: { color: fg, type: eye.dot }
+  // ---------- valores iniciales ----------
+  const DEFAULT_DOC = {
+    type: "url",
+    content: { url: { url: "https://github.com/Matthew-Garay" } },
+    style: {
+      shape: "square", dots: "rounded", eyeFrame: "extra-rounded", eyeDot: "dot",
+      fill: { mode: "solid", c1: "#17212B", c2: "#2B3BD6", angle: 45 },
+      eyes: { same: true, frame: "#2B3BD6", dot: "#17212B" },
+      bg: { mode: "solid", c1: "#FFFFFF", c2: "#E4E8FF", angle: 135, radius: 4 },
+      ecc: "M", quiet: 4
+    },
+    logo: { src: "", icon: "", size: 0.3, margin: 6, hideDots: true },
+    frame: { type: "none", text: "Escanéame", color: "#17212B", textColor: "#FFFFFF" }
   };
-  if (logoDataUrl) {
-    opts.image = logoDataUrl;
-    opts.imageOptions = { hideBackgroundDots: true, imageSize: parseInt($("logoSize").value, 10) / 100, margin: 4, crossOrigin: "anonymous" };
-  }
-  return opts;
-}
-function setPreviewState(label, icon, invalid) {
-  if (invalid) {
-    qrInstance = null;
-    $("qrCanvasWrap").innerHTML = '<div class="empty-preview">⚠️ ' + (label || "Datos inválidos") + "</div>";
-    $("qrVersion").textContent = "—";
-  }
-  $("qrMeta").textContent = (icon || "") + " " + (label || "—");
-  $("qrMeta").style.opacity = invalid ? 0.6 : 1;
-}
+  const DEFAULT_PREFS = { format: "png", size: 1024, cm: 5, name: "" };
 
-// ---------- render ----------
-function render() {
-  const { label, icon, invalid } = buildData();
-  setPreviewState(label, icon, invalid);
-  if (invalid) return;
-  try {
-    if (qrInstance) {
-      qrInstance.update(buildOptions());
-    } else {
-      $("qrCanvasWrap").innerHTML = "";
-      qrInstance = new QRCodeStyling(buildOptions());
-      qrInstance.append($("qrCanvasWrap"));
+  const DOT_TYPES = [["square", "Cuadrados"], ["rounded", "Redondeados"], ["extra-rounded", "Muy redondeados"], ["dots", "Puntos"], ["classy", "Elegantes"], ["classy-rounded", "Elegantes suaves"]];
+  const EYE_FRAME_TYPES = [["square", "Cuadrado"], ["extra-rounded", "Redondeado"], ["dot", "Círculo"], ["dots", "Puntos"], ["classy", "Hoja"], ["rounded", "Suave"]];
+  const EYE_DOT_TYPES = [["square", "Cuadrado"], ["extra-rounded", "Redondeado"], ["dot", "Círculo"], ["dots", "Puntos"], ["classy", "Hoja"], ["rounded", "Suave"]];
+  const ECC_NOTES = {
+    L: "Recupera hasta un 7 % de daño. Código más simple, bueno para pantallas.",
+    M: "Recupera hasta un 15 % de daño. Equilibrado para casi todo.",
+    Q: "Recupera hasta un 25 % de daño. Para exteriores o superficies que se ensucian.",
+    H: "Recupera hasta un 30 % de daño. La mejor opción si lleva logo."
+  };
+  const PALETTES = [
+    ["#17212B", "#FFFFFF"], ["#000000", "#FFFFFF"], ["#2B3BD6", "#EEF0FF"], ["#1F5135", "#EEF6EF"],
+    ["#7A1E3A", "#FBEFF2"], ["#7A4206", "#FFF4E0"], ["#0E5A6B", "#E8F5F7"], ["#3A2A6B", "#F2EFFA"]
+  ];
+  const FRAME_CHIPS = ["Escanéame", "Ver menú", "Wi-Fi gratis", "Sígueme", "Paga aquí", "Guárdame"];
+  const PRESETS = [
+    { name: "Clásico", style: { shape: "square", dots: "square", eyeFrame: "square", eyeDot: "square", fill: { mode: "solid", c1: "#000000" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 0 } }, frame: { type: "none" } },
+    { name: "Tinta", style: { shape: "square", dots: "rounded", eyeFrame: "extra-rounded", eyeDot: "dot", fill: { mode: "solid", c1: "#17212B" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 4 } }, frame: { type: "none" } },
+    { name: "Puntos", style: { shape: "square", dots: "dots", eyeFrame: "extra-rounded", eyeDot: "dot", fill: { mode: "solid", c1: "#2B3BD6" }, eyes: { same: false, frame: "#17212B", dot: "#2B3BD6" }, bg: { mode: "solid", c1: "#F1F3FF", radius: 8 } }, frame: { type: "none" } },
+    { name: "Atardecer", style: { shape: "square", dots: "classy-rounded", eyeFrame: "extra-rounded", eyeDot: "dot", fill: { mode: "linear", c1: "#B3124F", c2: "#D35400", angle: 45 }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFF7F0", radius: 6 } }, frame: { type: "none" } },
+    { name: "Bosque", style: { shape: "square", dots: "extra-rounded", eyeFrame: "dot", eyeDot: "dot", fill: { mode: "solid", c1: "#1F5135" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 3 } }, frame: { type: "label-bottom", color: "#1F5135", textColor: "#FFFFFF" } },
+    { name: "Océano", style: { shape: "square", dots: "rounded", eyeFrame: "extra-rounded", eyeDot: "extra-rounded", fill: { mode: "radial", c1: "#0E6E7A", c2: "#0B2F73" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 6 } }, frame: { type: "bubble", color: "#0B2F73", textColor: "#FFFFFF" } },
+    { name: "Visor", style: { shape: "square", dots: "classy", eyeFrame: "square", eyeDot: "square", fill: { mode: "solid", c1: "#262626" }, eyes: { same: true }, bg: { mode: "transparent", radius: 0 } }, frame: { type: "viewfinder", color: "#262626" } },
+    { name: "Circular", style: { shape: "circle", dots: "dots", eyeFrame: "dot", eyeDot: "dot", fill: { mode: "linear", c1: "#4A1D96", c2: "#2B3BD6", angle: 90 }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 50 } }, frame: { type: "none" } }
+  ];
+  const SAMPLE = "https://qr.studio/muestra";
+
+  // ---------- almacenamiento seguro ----------
+  const store = {
+    get(k, fallback) { try { const v = localStorage.getItem(k); return v == null ? fallback : JSON.parse(v); } catch (_) { return fallback; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } }
+  };
+  const K = { doc: "qrstudio.trabajo.v2", prefs: "qrstudio.preferencias.v2", lib: "qrstudio.biblioteca.v2", theme: "qrstudio.tema" };
+
+  function mergeDeep(base, extra) {
+    if (!extra || typeof extra !== "object") return base;
+    for (const k of Object.keys(extra)) {
+      const v = extra[k];
+      if (v && typeof v === "object" && !Array.isArray(v) && base[k] && typeof base[k] === "object") mergeDeep(base[k], v);
+      else if (v !== undefined) base[k] = v;
     }
-    refreshVersion();
-  } catch (e) {
-    console.error(e);
-    qrInstance = null;
-    $("qrCanvasWrap").innerHTML = '<div class="empty-preview">Error al generar el código QR.</div>';
+    return base;
   }
-}
-function refreshVersion() {
-  const qr = qrInstance && qrInstance._qr;
-  const n = qr && typeof qr.getModuleCount === "function" ? qr.getModuleCount() : 0;
-  $("qrVersion").textContent = n ? ("Versión " + ((n - 17) / 4) + " · " + n + "×" + n + " módulos") : "—";
-}
 
-// ---------- exportación ----------
-async function rawData(ext, size) {
-  const type = ext === "svg" ? "svg" : "canvas";
-  const tmp = new QRCodeStyling(buildOptions(size, type));
-  return tmp.getRawData(ext);
-}
-async function exportQr() {
-  const { invalid } = buildData();
-  if (invalid) { alert("Corrija los datos antes de exportar."); return; }
-  const fmt = $("exportFormat").value;
-  const size = EXPORT_BASE * (parseInt($("quality").value, 10) || 1);
-  const name = sanitizeFilename($("fileName").value || "codigo-qr", fmt);
-  try {
+  // Todo diseño que llega de fuera (almacenamiento o archivo importado) pasa por aquí.
+  const cleanDoc = (d) => S.sanitizeDoc(d, DEFAULT_DOC, Object.keys(E.TYPES));
+  let doc = cleanDoc(store.get(K.doc, null) || DEFAULT_DOC);
+  const prefs = Object.assign({}, DEFAULT_PREFS, store.get(K.prefs, {}));
+  let currentLibId = null;
+
+  // ---------- utilidades de rutas ----------
+  const getPath = (obj, path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), obj);
+  function setPath(obj, path, value) {
+    const keys = path.split(".");
+    let o = obj;
+    for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]] = o[keys[i]] || {};
+    o[keys[keys.length - 1]] = value;
+  }
+  function contentOf(type) {
+    if (!doc.content[type]) doc.content[type] = Object.assign({}, E.TYPES[type].defaults || {});
+    return doc.content[type];
+  }
+
+  // ---------- historial ----------
+  // Cada paso guarda el diseño y a qué elemento de la biblioteca corresponde,
+  // para que «Guardar cambios» nunca sobrescriba otro código tras deshacer.
+  const hist = { past: [], future: [], key: "", time: 0 };
+  const snapshot = () => JSON.stringify({ doc, libId: currentLibId });
+  function restore(s) {
+    const o = JSON.parse(s);
+    doc = o.doc;
+    currentLibId = o.libId;
+  }
+  function checkpoint(key) {
+    const now = Date.now();
+    if (key && key === hist.key && now - hist.time < 800) { hist.time = now; return; }
+    hist.past.push(snapshot());
+    if (hist.past.length > 80) hist.past.shift();
+    hist.future = [];
+    hist.key = key || "";
+    hist.time = now;
+    syncHistoryButtons();
+  }
+  function undo() {
+    if (!hist.past.length) return;
+    hist.future.push(snapshot());
+    restore(hist.past.pop());
+    hist.key = "";
+    docReplaced();
+  }
+  function redo() {
+    if (!hist.future.length) return;
+    hist.past.push(snapshot());
+    restore(hist.future.pop());
+    hist.key = "";
+    docReplaced();
+  }
+  function syncHistoryButtons() {
+    $("#undoBtn").disabled = !hist.past.length;
+    $("#redoBtn").disabled = !hist.future.length;
+  }
+
+  function commit(path, value) {
+    checkpoint(path);
+    setPath(doc, path, value);
+    changed();
+  }
+  function commitMany(key, fn) {
+    checkpoint(key);
+    fn(doc);
+    changed();
+  }
+  const saveDoc = debounce(() => store.set(K.doc, doc), 400);
+  function changed() {
+    syncUI();
+    scheduleRender();
+    saveDoc();
+  }
+  function docReplaced() {
+    touched.clear();
+    renderTypeGrid();
+    renderForm();
+    changed();
+    syncHistoryButtons();
+  }
+
+  // ---------- iconos en botones ----------
+  function hydrateIcons(root) {
+    $$("[data-icon]", root).forEach((el) => {
+      if (el.dataset.iconDone) return;
+      el.insertAdjacentHTML("afterbegin", I.svg(el.dataset.icon));
+      el.dataset.iconDone = "1";
+    });
+  }
+
+  // ---------- avisos ----------
+  function toast(msg, opts) {
+    opts = opts || {};
+    const t = document.createElement("div");
+    t.className = "toast" + (opts.error ? " error" : "");
+    const span = document.createElement("span");
+    span.textContent = msg;
+    t.appendChild(span);
+    if (opts.action) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = opts.action.label;
+      b.addEventListener("click", () => { opts.action.run(); t.remove(); });
+      t.appendChild(b);
+    }
+    $("#toasts").appendChild(t);
+    setTimeout(() => t.remove(), opts.action ? 6000 : 3200);
+  }
+
+  // =====================================================================
+  // CONTENIDO
+  // =====================================================================
+  const touched = new Set();
+  let showAllErrors = false;
+
+  function renderTypeGrid() {
+    const grid = $("#typeGrid");
+    if (!grid.children.length) {
+      for (const [id, t] of Object.entries(E.TYPES)) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "type-btn";
+        b.setAttribute("role", "radio");
+        b.dataset.type = id;
+        b.innerHTML = I.svg(t.icon) + "<span>" + t.label + "</span>";
+        b.addEventListener("click", () => selectType(id));
+        grid.appendChild(b);
+      }
+      grid.addEventListener("keydown", (e) => {
+        const keys = { ArrowRight: 1, ArrowDown: 4, ArrowLeft: -1, ArrowUp: -4 };
+        if (!(e.key in keys)) return;
+        e.preventDefault();
+        const ids = Object.keys(E.TYPES);
+        const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+        const step = Math.abs(keys[e.key]) === 4 ? Math.sign(keys[e.key]) * cols : keys[e.key];
+        const next = ids[(ids.indexOf(doc.type) + step + ids.length) % ids.length];
+        selectType(next);
+        $('[data-type="' + next + '"]', grid).focus();
+      });
+    }
+    $$(".type-btn", grid).forEach((b) => {
+      const on = b.dataset.type === doc.type;
+      b.setAttribute("aria-checked", on);
+      b.tabIndex = on ? 0 : -1;
+    });
+    $("#typeHint").textContent = E.TYPES[doc.type].hint;
+  }
+
+  function selectType(id) {
+    if (id === doc.type) return;
+    checkpoint("type");
+    doc.type = id;
+    touched.clear();
+    showAllErrors = false;
+    renderTypeGrid();
+    renderForm();
+    changed();
+  }
+
+  function renderForm() {
+    const form = $("#contentForm");
+    const type = doc.type;
+    const t = E.TYPES[type];
+    const vals = contentOf(type);
+    form.innerHTML = "";
+    for (const f of t.fields) {
+      const id = "f-" + type + "-" + f.key;
+      let wrap;
+      if (f.type === "checkbox") {
+        wrap = document.createElement("label");
+        wrap.className = "check";
+        wrap.innerHTML = '<input type="checkbox" id="' + id + '"><span></span>';
+        $("span", wrap).textContent = f.label;
+        $("input", wrap).checked = !!vals[f.key];
+      } else {
+        wrap = document.createElement("div");
+        wrap.className = "field" + (f.half ? " half" : "");
+        const label = document.createElement("label");
+        label.htmlFor = id;
+        label.innerHTML = "<span></span>";
+        label.firstChild.textContent = f.label;
+        if (f.required) label.insertAdjacentHTML("beforeend", '<span class="req" aria-hidden="true">*</span>');
+        wrap.appendChild(label);
+
+        let ctrl;
+        if (f.type === "textarea") ctrl = document.createElement("textarea");
+        else if (f.type === "select") {
+          ctrl = document.createElement("select");
+          for (const [v, l] of f.options) ctrl.add(new Option(l, v));
+        } else {
+          ctrl = document.createElement("input");
+          ctrl.type = f.type === "password" ? "password" : f.type;
+          if (f.step) ctrl.step = f.step;
+          if (f.type === "number") ctrl.inputMode = "decimal";
+        }
+        ctrl.id = id;
+        if (f.placeholder) ctrl.placeholder = f.placeholder;
+        ctrl.autocomplete = f.autocomplete || "off";
+        if (f.required) ctrl.setAttribute("aria-required", "true");
+        ctrl.setAttribute("aria-describedby", id + "-msg");
+        const v = vals[f.key] != null ? vals[f.key] : (t.defaults && t.defaults[f.key]) || "";
+        ctrl.value = v;
+        if (f.type === "password") {
+          const pw = document.createElement("div");
+          pw.className = "pass-wrap";
+          pw.appendChild(ctrl);
+          const tog = document.createElement("button");
+          tog.type = "button";
+          tog.className = "pass-toggle";
+          tog.textContent = "Mostrar";
+          tog.setAttribute("aria-controls", id);
+          tog.addEventListener("click", () => {
+            const show = ctrl.type === "password";
+            ctrl.type = show ? "text" : "password";
+            tog.textContent = show ? "Ocultar" : "Mostrar";
+          });
+          pw.appendChild(tog);
+          wrap.appendChild(pw);
+        } else wrap.appendChild(ctrl);
+        const msg = document.createElement("p");
+        msg.id = id + "-msg";
+        msg.className = f.help ? "field-help" : "field-error";
+        msg.textContent = f.help || "";
+        msg.dataset.help = f.help || "";
+        wrap.appendChild(msg);
+      }
+      wrap.dataset.key = f.key;
+      const input = $("#" + id, wrap) || $("input", wrap);
+      input.dataset.key = f.key;
+      form.appendChild(wrap);
+    }
+    updateShowIf();
+  }
+
+  function updateShowIf() {
+    const t = E.TYPES[doc.type];
+    const vals = Object.assign({}, t.defaults || {}, contentOf(doc.type));
+    for (const f of t.fields) {
+      if (!f.showIf) continue;
+      const w = $('#contentForm [data-key="' + f.key + '"]');
+      if (w) w.hidden = !f.showIf(vals);
+    }
+  }
+
+  function showFieldErrors(errors) {
+    for (const wrap of $$("#contentForm .field")) {
+      const key = wrap.dataset.key;
+      const msg = $("p", wrap);
+      const err = errors[key] && (showAllErrors || touched.has(key)) ? errors[key] : "";
+      wrap.classList.toggle("invalid", !!err);
+      const ctrl = $("[data-key]", wrap);
+      if (ctrl) ctrl.setAttribute("aria-invalid", err ? "true" : "false");
+      msg.className = err ? "field-error" : "field-help";
+      msg.textContent = err || msg.dataset.help;
+    }
+  }
+
+  function onFieldInput(e) {
+    const key = e.target.dataset.key;
+    if (!key) return;
+    checkpoint("content." + doc.type + "." + key);
+    const vals = contentOf(doc.type);
+    vals[key] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    if (doc.type === "location" && key === "paste") {
+      const ll = E.parseMapsLink(vals.paste);
+      if (ll) {
+        vals.lat = ll.lat; vals.lng = ll.lng;
+        $("#f-location-lat").value = ll.lat;
+        $("#f-location-lng").value = ll.lng;
+        touched.add("lat"); touched.add("lng");
+      }
+    }
+    if (e.target.type === "checkbox" || e.target.tagName === "SELECT") touched.add(key);
+    updateShowIf();
+    scheduleRender();
+    saveDoc();
+  }
+
+  // =====================================================================
+  // INSPECTOR
+  // =====================================================================
+  function evalShow(expr) {
+    const m = /^([\w.]+)(!=|=)?(.*)$/.exec(expr);
+    if (!m) return true;
+    const v = getPath(doc, m[1]);
+    if (!m[2]) return !!v;
+    const eq = String(v) === m[3];
+    return m[2] === "=" ? eq : !eq;
+  }
+
+  function buildColorInputs() {
+    $$(".color[data-color]").forEach((box) => {
+      const path = box.dataset.color;
+      const id = "c-" + path.replace(/\./g, "-");
+      box.innerHTML = '<input type="color" id="' + id + '"><input type="text" maxlength="7" spellcheck="false" autocomplete="off">';
+      const [picker, hex] = box.querySelectorAll("input");
+      picker.setAttribute("aria-label", box.dataset.label);
+      hex.setAttribute("aria-label", box.dataset.label + " en hexadecimal");
+      picker.addEventListener("input", () => commit(path, picker.value.toUpperCase()));
+      hex.addEventListener("input", () => {
+        let v = hex.value.trim();
+        if (!v.startsWith("#")) v = "#" + v;
+        if (/^#[0-9a-f]{6}$/i.test(v)) commit(path, v.toUpperCase());
+      });
+      hex.addEventListener("blur", () => { hex.value = getPath(doc, path); });
+    });
+  }
+
+  function wireBindings() {
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-bind]");
+      if (!b) return;
+      let v = b.dataset.value;
+      commit(b.dataset.bind, v);
+    });
+    $$("input[data-bind]").forEach((inp) => {
+      const path = inp.dataset.bind;
+      inp.addEventListener("input", () => {
+        let v;
+        if (inp.type === "checkbox") v = inp.checked;
+        else if ("num" in inp.dataset) v = Number(inp.value) / (Number(inp.dataset.scale) || 1);
+        else v = inp.value;
+        commit(path, v);
+      });
+    });
+  }
+
+  function syncUI() {
+    $$("button[data-bind]").forEach((b) => b.setAttribute("aria-pressed", String(getPath(doc, b.dataset.bind)) === b.dataset.value));
+    $$("input[data-bind]").forEach((inp) => {
+      if (document.activeElement === inp && inp.type !== "range") return;
+      const v = getPath(doc, inp.dataset.bind);
+      if (inp.type === "checkbox") inp.checked = !!v;
+      else if ("num" in inp.dataset) inp.value = Math.round(v * (Number(inp.dataset.scale) || 1));
+      else inp.value = v == null ? "" : v;
+    });
+    $$("output[data-out]").forEach((o) => {
+      const v = getPath(doc, o.dataset.out) * (Number(o.dataset.scale) || 1);
+      o.textContent = Math.round(v) + (o.dataset.unit || "");
+    });
+    $$(".color[data-color]").forEach((box) => {
+      const v = getPath(doc, box.dataset.color) || "#000000";
+      const [picker, hex] = box.querySelectorAll("input");
+      if (document.activeElement !== picker) picker.value = v.toLowerCase();
+      if (document.activeElement !== hex) hex.value = v.toUpperCase();
+    });
+    $$("[data-show]").forEach((el) => { el.hidden = !evalShow(el.dataset.show); });
+    const frameHasText = R.FRAMES[doc.frame.type] && R.FRAMES[doc.frame.type].text;
+    $$("[data-show-text]").forEach((el) => { el.hidden = !frameHasText; });
+
+    for (const [id, path] of [["#dotTiles", "style.dots"], ["#eyeFrameTiles", "style.eyeFrame"], ["#eyeDotTiles", "style.eyeDot"], ["#frameTiles", "frame.type"]]) {
+      $$(".tile", $(id)).forEach((t) => t.setAttribute("aria-pressed", getPath(doc, path) === t.dataset.value));
+    }
+    $$(".icon-pick").forEach((b) => b.setAttribute("aria-pressed", doc.logo.icon === b.dataset.iconName && !!doc.logo.src));
+
+    $("#eccNote").textContent = ECC_NOTES[doc.style.ecc];
+    $("#logoCurrent").hidden = !doc.logo.src;
+    if (doc.logo.src) $("#logoThumb").src = doc.logo.src;
+
+    // resúmenes de cada sección
+    const dl = DOT_TYPES.find((d) => d[0] === doc.style.dots);
+    $("#sumShape").textContent = (dl ? dl[1] : "") + (doc.style.shape === "circle" ? ", circular" : "");
+    const paintCss = (f) => (f.mode === "transparent" ? "repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/8px 8px" : f.mode === "solid" ? f.c1 : "linear-gradient(135deg," + f.c1 + "," + f.c2 + ")");
+    const swatches = [doc.style.fill, doc.style.bg].map((f) => {
+      const s = document.createElement("span");
+      s.className = "sum-swatch";
+      s.style.background = paintCss(f);
+      return s;
+    });
+    $("#sumColor").replaceChildren(...swatches);
+    $("#sumLogo").textContent = doc.logo.src ? (doc.logo.icon ? "Icono" : "Imagen") : "Ninguno";
+    $("#sumFrame").textContent = (R.FRAMES[doc.frame.type] || R.FRAMES.none).label;
+    $("#sumTech").textContent = "Corrección " + doc.style.ecc + ", margen " + doc.style.quiet;
+
+    syncHistoryButtons();
+    syncExportUI();
+  }
+
+  // Muestras de forma (dibujadas con el mismo motor)
+  async function buildShapeTiles() {
+    const groups = [
+      ["#dotTiles", "style.dots", DOT_TYPES, (d, v) => { d.style.dots = v; d.style.eyeFrame = "square"; d.style.eyeDot = "square"; }],
+      ["#eyeFrameTiles", "style.eyeFrame", EYE_FRAME_TYPES, (d, v) => { d.style.dots = "square"; d.style.eyeFrame = v; d.style.eyeDot = "square"; }],
+      ["#eyeDotTiles", "style.eyeDot", EYE_DOT_TYPES, (d, v) => { d.style.dots = "square"; d.style.eyeFrame = "square"; d.style.eyeDot = v; }]
+    ];
+    for (const [sel, path, list, apply] of groups) {
+      const box = $(sel);
+      for (const [value, label] of list) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tile";
+        b.dataset.value = value;
+        b.innerHTML = '<img alt=""><span></span>';
+        $("span", b).textContent = label;
+        b.addEventListener("click", () => commit(path, value));
+        box.appendChild(b);
+        const d = clone(DEFAULT_DOC);
+        d.style.fill = { mode: "solid", c1: "#17212B" };
+        d.style.eyes.same = true;
+        apply(d, value);
+        R.tile(d, SAMPLE).then((src) => { $("img", b).src = src; }).catch(() => {});
+      }
+    }
+  }
+
+  function frameGlyph(type) {
+    const qr = (x, y, s) => {
+      const f = s * 0.3;
+      return '<g fill="currentColor"><rect x="' + x + '" y="' + y + '" width="' + f + '" height="' + f + '" rx="1"/><rect x="' + (x + s - f) + '" y="' + y + '" width="' + f + '" height="' + f + '" rx="1"/><rect x="' + x + '" y="' + (y + s - f) + '" width="' + f + '" height="' + f + '" rx="1"/><rect x="' + (x + s * 0.45) + '" y="' + (y + s * 0.45) + '" width="' + s * 0.18 + '" height="' + s * 0.18 + '"/><rect x="' + (x + s * 0.72) + '" y="' + (y + s * 0.72) + '" width="' + s * 0.28 + '" height="' + s * 0.28 + '" rx="1"/></g>';
+    };
+    const card = (x, y, s) => '<rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" rx="2" fill="#fff"/>' + qr(x + 3, y + 3, s - 6);
+    const body = {
+      none: '<rect x="12" y="12" width="32" height="32" rx="2" fill="#fff" stroke="currentColor" stroke-opacity=".2"/>' + qr(15, 15, 26),
+      border: '<rect x="8" y="8" width="40" height="40" rx="6" fill="currentColor"/>' + card(12, 12, 32),
+      "label-bottom": '<rect x="10" y="4" width="36" height="48" rx="5" fill="currentColor"/>' + card(13, 7, 30) + '<rect x="18" y="42" width="20" height="4" rx="2" fill="#fff"/>',
+      "label-top": '<rect x="10" y="4" width="36" height="48" rx="5" fill="currentColor"/>' + card(13, 19, 30) + '<rect x="18" y="10" width="20" height="4" rx="2" fill="#fff"/>',
+      bubble: '<rect x="10" y="3" width="36" height="36" rx="5" fill="currentColor"/>' + card(13, 6, 30) + '<path d="M25 44l3-4 3 4z" fill="currentColor"/><rect x="13" y="43" width="30" height="10" rx="5" fill="currentColor"/><rect x="19" y="46.5" width="18" height="3" rx="1.5" fill="#fff"/>',
+      viewfinder: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 16V9h7M40 9h7v7M9 34v7h7M47 34v7h-7"/></g>' + card(13, 13, 30) + '<rect x="16" y="48" width="24" height="3.5" rx="1.75" fill="currentColor"/>'
+    };
+    return '<svg viewBox="0 0 56 56" aria-hidden="true">' + body[type] + "</svg>";
+  }
+
+  function buildFrameTiles() {
+    const box = $("#frameTiles");
+    for (const [value, f] of Object.entries(R.FRAMES)) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tile";
+      b.dataset.value = value;
+      b.innerHTML = frameGlyph(value) + "<span></span>";
+      $("span", b).textContent = f.label;
+      b.addEventListener("click", () => commit("frame.type", value));
+      box.appendChild(b);
+    }
+    const chips = $("#frameChips");
+    for (const text of FRAME_CHIPS) {
+      const c = document.createElement("button");
+      c.type = "button";
+      c.className = "chip";
+      c.textContent = text;
+      c.addEventListener("click", () => commit("frame.text", text));
+      chips.appendChild(c);
+    }
+  }
+
+  function applyPreset(p) {
+    commitMany("preset", (d) => {
+      const keep = { ecc: d.style.ecc, quiet: d.style.quiet };
+      mergeDeep(d.style, clone(p.style));
+      Object.assign(d.style, keep);
+      const text = d.frame.text;
+      mergeDeep(d.frame, clone(p.frame));
+      d.frame.text = text || "Escanéame";
+    });
+    toast("Estilo «" + p.name + "» aplicado");
+  }
+
+  function buildPresets() {
+    const box = $("#presetGrid");
+    for (const p of PRESETS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset";
+      b.innerHTML = '<img alt=""><span></span>';
+      $("span", b).textContent = p.name;
+      b.addEventListener("click", () => applyPreset(p));
+      box.appendChild(b);
+      const d = clone(DEFAULT_DOC);
+      mergeDeep(d.style, clone(p.style));
+      mergeDeep(d.frame, clone(p.frame));
+      d.style.quiet = 2;
+      R.compose(d, SAMPLE).then((out) => { $("img", b).src = R.svgDataUrl(out.svg); }).catch(() => {});
+    }
+  }
+
+  function buildPalettes() {
+    const box = $("#palettes");
+    for (const [fg, bg] of PALETTES) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "palette";
+      b.title = fg + " sobre " + bg;
+      b.setAttribute("aria-label", "Módulos " + fg + " sobre fondo " + bg);
+      b.innerHTML = '<span style="background:' + bg + '"></span><span style="background:' + fg + '"></span>';
+      b.addEventListener("click", () => commitMany("palette", (d) => {
+        d.style.fill.mode = "solid"; d.style.fill.c1 = fg;
+        d.style.eyes.same = true;
+        if (d.style.bg.mode !== "transparent") { d.style.bg.mode = "solid"; d.style.bg.c1 = bg; }
+        if (d.frame.type !== "none") d.frame.color = fg;
+      }));
+      box.appendChild(b);
+    }
+  }
+
+  // =====================================================================
+  // LOGO
+  // =====================================================================
+  function buildIconGrid() {
+    const box = $("#iconGrid");
+    for (const name of I.LOGO_SET) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "icon-pick";
+      b.dataset.iconName = name;
+      b.setAttribute("aria-label", "Usar icono " + name);
+      b.innerHTML = I.svg(name);
+      b.addEventListener("click", () => commitMany("logo", (d) => {
+        d.logo.icon = name;
+        d.logo.src = iconLogo(name);
+        if (d.style.ecc === "L" || d.style.ecc === "M") d.style.ecc = "Q";
+      }));
+      box.appendChild(b);
+    }
+  }
+  function iconLogo(name) {
+    const c = doc.style.eyes.same ? doc.style.fill.c1 : doc.style.eyes.frame;
+    return I.logoDataUrl(name, c, C.luminance(c) > 0.45 ? "#17212B" : "#FFFFFF");
+  }
+
+  function readAsDataURL(file) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = () => rej(fr.error);
+      fr.readAsDataURL(file);
+    });
+  }
+  async function useLogoFile(file) {
+    if (!file || !/^image\//.test(file.type)) { toast("Ese archivo no es una imagen. Usa PNG, JPG, SVG o WebP.", { error: true }); return; }
+    if (file.size > 15 * 1024 * 1024) { toast("La imagen pesa más de 15 MB. Usa una más ligera.", { error: true }); return; }
+    try {
+      let src = await readAsDataURL(file);
+      if (!(file.type === "image/svg+xml" && file.size < 300 * 1024)) src = await shrinkImage(src, 640);
+      commitMany("logo", (d) => {
+        d.logo.src = src;
+        d.logo.icon = "";
+        if (d.style.ecc === "L" || d.style.ecc === "M") d.style.ecc = "H";
+      });
+      toast("Logo listo. Subimos la corrección a H para que se siga leyendo.");
+    } catch (e) {
+      console.error(e);
+      toast("No se pudo abrir la imagen. Prueba con otro archivo.", { error: true });
+    }
+  }
+  function shrinkImage(src, max) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, max / Math.max(img.naturalWidth || max, img.naturalHeight || max));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round((img.naturalWidth || max) * s));
+        c.height = Math.max(1, Math.round((img.naturalHeight || max) * s));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/png"));
+      };
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  function wireLogo() {
+    $("#logoFile").addEventListener("change", (e) => { useLogoFile(e.target.files[0]); e.target.value = ""; });
+    $("#logoRemove").addEventListener("click", () => commitMany("logo", (d) => { d.logo.src = ""; d.logo.icon = ""; }));
+    const mat = $("#mat");
+    let depth = 0;
+    const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+    document.addEventListener("dragenter", (e) => { if (hasFiles(e)) { depth++; mat.classList.add("dragging"); } });
+    document.addEventListener("dragleave", (e) => { if (hasFiles(e) && --depth <= 0) { depth = 0; mat.classList.remove("dragging"); } });
+    document.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+    document.addEventListener("drop", (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      mat.classList.remove("dragging");
+      const f = e.dataTransfer.files[0];
+      if (f) useLogoFile(f);
+    });
+    document.addEventListener("paste", (e) => {
+      const item = Array.from((e.clipboardData && e.clipboardData.items) || []).find((i) => i.kind === "file" && /^image\//.test(i.type));
+      if (!item) return;
+      e.preventDefault();
+      useLogoFile(item.getAsFile());
+    });
+  }
+
+  // =====================================================================
+  // DIBUJO Y COMPROBACIONES
+  // =====================================================================
+  let renderSeq = 0;
+  let lastOut = null, lastBuilt = null, lastVerify = null, everRendered = false;
+  let renderTimer = 0;
+  function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(renderNow, 80); }
+  const scheduleVerify = debounce(runVerify, 450);
+
+  // Dibuja ya (cancelando el pendiente). Al terminar, lastOut corresponde al estado actual.
+  async function renderNow() {
+    clearTimeout(renderTimer);
+    const seq = ++renderSeq;
+    const built = E.build(doc.type, contentOf(doc.type));
+    lastBuilt = built;
+    showFieldErrors(built.errors);
+    updateRaw(built);
+
+    if (doc.logo.icon && doc.logo.src) doc.logo.src = iconLogo(doc.logo.icon);
+
+    if (!built.valid) {
+      const first = Object.values(built.errors)[0];
+      setEmpty("Falta un dato", first || "Completa el formulario para ver el código.");
+      lastOut = null;
+      renderChecks();
+      return;
+    }
+    try {
+      const out = await R.compose(doc, built.data);
+      if (seq !== renderSeq) return;
+      out.data = built.data; // lo que debe leer la prueba de lectura para esta imagen
+      lastOut = out;
+      everRendered = true;
+      const img = $("#preview");
+      img.src = R.svgDataUrl(out.svg);
+      img.alt = "Código QR: " + built.label;
+      $("#miniPreview img").src = img.src;
+      setEmpty(null);
+      renderMeta(out, built);
+      lastVerify = { state: "wait" };
+      renderChecks();
+      scheduleVerify();
+    } catch (e) {
+      if (seq !== renderSeq) return;
+      console.error(e);
+      lastOut = null;
+      setEmpty(e.code === "overflow" ? "No cabe tanto contenido" : "No se pudo dibujar", e.code === "overflow" ? e.message : "Revisa el logo o cambia de forma y vuelve a intentarlo.");
+      renderChecks();
+    }
+  }
+
+  function setEmpty(title, text) {
+    const sheet = $("#sheet");
+    const empty = $("#emptyState");
+    if (!title) { empty.hidden = true; sheet.hidden = false; sheet.classList.remove("stale"); syncExportUI(); return; }
+    $("#emptyTitle").textContent = title;
+    $("#emptyText").textContent = text;
+    empty.hidden = false;
+    sheet.hidden = !everRendered;
+    sheet.classList.add("stale");
+    $("#matMeta").innerHTML = "";
+    syncExportUI();
+  }
+
+  function renderMeta(out, built) {
+    const bytes = new TextEncoder().encode(built.data).length;
+    const items = [["Versión", out.version], ["Módulos", out.moduleCount + " × " + out.moduleCount], ["Datos", bytes + (bytes === 1 ? " byte" : " bytes")], ["Corrección", doc.style.ecc]];
+    $("#matMeta").innerHTML = items.map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>").join("");
+  }
+
+  function updateRaw(built) {
+    $("#rawData").textContent = built.valid ? built.data : "Todavía no hay contenido válido.";
+    $("#rawMeta").textContent = built.valid ? new TextEncoder().encode(built.data).length + " bytes. Esto es exactamente lo que leerá el teléfono." : "";
+  }
+
+  function colorsForChecks() {
+    const st = doc.style;
+    const fg = [st.fill.c1];
+    if (st.fill.mode !== "solid") fg.push(st.fill.c2);
+    if (!st.eyes.same) fg.push(st.eyes.frame, st.eyes.dot);
+    let bg;
+    const filledFrame = ["border", "label-bottom", "label-top", "bubble"].includes(doc.frame.type);
+    if (st.bg.mode === "transparent") bg = filledFrame ? ["#FFFFFF"] : null;
+    else bg = st.bg.mode === "solid" ? [st.bg.c1] : [st.bg.c1, st.bg.c2];
+    return { fg, bg };
+  }
+
+  function renderChecks() {
+    const list = $("#checks");
+    list.innerHTML = "";
+    if (!lastOut) {
+      list.appendChild(checkItem({ level: "wait", title: "Esperando contenido", detail: "Cuando el formulario esté completo, revisaremos si el código se puede leer." }));
+      return;
+    }
+    const { fg, bg } = colorsForChecks();
+    const items = C.analyze({ fg, bg, ecc: doc.style.ecc, logo: doc.logo.src ? doc.logo.size : 0, quiet: doc.style.quiet, moduleCount: lastOut.moduleCount });
+    list.appendChild(checkItem(readingCheck()));
+    items.forEach((c) => list.appendChild(checkItem(c)));
+  }
+
+  function readingCheck() {
+    const v = lastVerify || { state: "wait" };
+    if (v.state === "wait") return { level: "wait", title: "Probando lectura", detail: "Leyendo el código con un lector de prueba." };
+    if (v.ok === null) return { level: "wait", title: "Prueba de lectura no disponible", detail: "Escanéalo con tu teléfono antes de imprimir." };
+    if (v.ok) return { level: "ok", title: "Se lee correctamente", detail: "El lector de prueba lo leyó y el contenido coincide. Aun así, pruébalo con tu teléfono." };
+    if (v.reason === "mismatch") return { level: "bad", title: "Se lee otro contenido", detail: "El lector obtuvo un texto distinto. Sube la corrección o simplifica el diseño." };
+    return { level: "warn", title: "El lector de prueba no pudo leerlo", detail: "Los teléfonos leen más que este lector, pero revisa los avisos y prueba con tu cámara.", fix: doc.style.ecc !== "H" ? { label: "Subir corrección a H", action: "ecc-h" } : null };
+  }
+
+  function checkItem(c) {
+    const li = document.createElement("li");
+    li.className = "check-item";
+    li.dataset.level = c.level;
+    const icon = { ok: "check", warn: "alert", bad: "cross", wait: "scan" }[c.level];
+    li.innerHTML = I.svg(icon) + '<p class="check-title"></p><p class="check-detail"></p>';
+    $(".check-title", li).textContent = c.title;
+    $(".check-detail", li).textContent = c.detail;
+    if (c.fix) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-quiet check-fix";
+      b.textContent = c.fix.label;
+      b.addEventListener("click", () => applyFix(c.fix.action));
+      li.appendChild(b);
+    }
+    return li;
+  }
+
+  function applyFix(action) {
+    commitMany("fix-" + action, (d) => {
+      if (action === "ecc-h") d.style.ecc = "H";
+      if (action === "quiet-4") d.style.quiet = 4;
+      if (action === "colors-default") {
+        d.style.fill = Object.assign(d.style.fill, { mode: "solid", c1: "#17212B" });
+        d.style.bg = Object.assign(d.style.bg, { mode: "solid", c1: "#FFFFFF" });
+        d.style.eyes.same = true;
+      }
+      if (action === "colors-swap") swapColors(d);
+    });
+  }
+  function swapColors(d) {
+    const f = d.style.fill, b = d.style.bg;
+    if (b.mode === "transparent") b.mode = "solid";
+    [f.c1, b.c1] = [b.c1, f.c1];
+    [f.c2, b.c2] = [b.c2, f.c2];
+  }
+
+  async function runVerify() {
+    if (!lastOut) return;
+    const out = lastOut;
+    try {
+      const r = await R.verify(out, out.data);
+      if (out !== lastOut) return;
+      lastVerify = { state: "done", ok: r.ok, reason: r.reason };
+    } catch (e) {
+      console.error(e);
+      lastVerify = { state: "done", ok: null };
+    }
+    renderChecks();
+    return lastVerify;
+  }
+
+  async function scanNow() {
+    if (!lastOut) { toast("Completa el contenido para probar la lectura.", { error: true }); return; }
+    const sheet = $("#sheet");
+    sheet.classList.remove("scanning");
+    void sheet.offsetWidth;
+    sheet.classList.add("scanning");
+    const [v] = await Promise.all([runVerify(), new Promise((r) => setTimeout(r, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1100))]);
+    sheet.classList.remove("scanning");
+    if (!v) return;
+    if (v.ok) toast("Se lee correctamente");
+    else if (v.ok === false) toast(v.reason === "mismatch" ? "Se lee otro contenido. Revisa los avisos." : "El lector de prueba no pudo leerlo. Revisa los avisos.", { error: true });
+  }
+
+  // =====================================================================
+  // EXPORTAR
+  // =====================================================================
+  const FORMAT_LABEL = { png: "PNG", jpg: "JPG", webp: "WebP", svg: "SVG", pdf: "PDF" };
+  function syncExportUI() {
+    $$("[data-pref=format]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.value === prefs.format));
+    const raster = ["png", "jpg", "webp"].includes(prefs.format);
+    $("#sizeField").hidden = !raster;
+    $("#cmField").hidden = prefs.format !== "pdf";
+    $("#vectorNote").hidden = prefs.format !== "svg";
+    $("#downloadBtn span").textContent = "Descargar " + FORMAT_LABEL[prefs.format];
+    const ok = !!lastOut;
+    ["#downloadBtn", "#copyBtn", "#shareBtn", "#saveBtn"].forEach((s) => { $(s).disabled = !ok; });
+    $("#fileName").placeholder = autoName();
+  }
+  const savePrefs = debounce(() => store.set(K.prefs, prefs), 300);
+
+  function slug(s) {
+    return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+      .replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+  }
+  function autoName() {
+    return "qr-" + (slug(lastBuilt && lastBuilt.valid ? lastBuilt.label : "") || "codigo");
+  }
+  function fileBase() {
+    return B.safeName((prefs.name || "").trim() || autoName());
+  }
+
+  function downloadBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  async function makeFile(fmt) {
+    const out = lastOut;
+    const base = fileBase();
+    if (fmt === "svg") return new File([out.svg], base + ".svg", { type: "image/svg+xml" });
     if (fmt === "pdf") {
-      await exportPdf(size, name);
-    } else {
-      const blob = await rawData(fmt === "jpg" ? "jpeg" : fmt, size);
-      downloadBlob(blob, name);
+      if (!window.jspdf) throw new Error("El módulo de PDF aún se está cargando. Inténtalo de nuevo.");
+      const wMm = Math.max(10, Math.min(600, Number(prefs.cm) * 10 || 50));
+      const hMm = (wMm * out.height) / out.width;
+      const px = Math.min(4000, Math.max(600, Math.round((wMm / 25.4) * 300)));
+      const canvas = await R.rasterize(out, px, null);
+      const pdf = new window.jspdf.jsPDF({ unit: "mm", format: [wMm, hMm], orientation: hMm > wMm ? "portrait" : "landscape" });
+      pdf.setProperties({ title: base, creator: "QR Studio" });
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, wMm, hMm, undefined, "FAST");
+      return new File([pdf.output("blob")], base + ".pdf", { type: "application/pdf" });
     }
-  } catch (e) {
-    console.error(e);
-    alert("No se pudo exportar. Abra la consola para más detalle.");
+    const size = Number(prefs.size) || 1024;
+    const mime = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" }[fmt];
+    const canvas = await R.rasterize(out, size, fmt === "jpg" ? "#FFFFFF" : null);
+    let blob = await R.canvasToBlob(canvas, mime, 0.95);
+    let ext = fmt;
+    if (blob.type !== mime) { ext = "png"; toast("Tu navegador no crea WebP; se descargó en PNG."); }
+    return new File([blob], base + "." + ext, { type: blob.type });
   }
-}
-async function exportPdf(size, name) {
-  const { jsPDF } = window.jspdf;
-  const blob = await rawData("png", size);
-  const imgData = await readFileAsDataURL(blob);
-  const pt = (size / 96) * 72; // px -> pt
-  const pdf = new jsPDF({ unit: "pt", format: [pt, pt] });
-  pdf.addImage(imgData, "PNG", 0, 0, pt, pt);
-  downloadBlob(pdf.output("blob"), name.replace(/\.[^.]+$/, ".pdf"));
-}
 
-// ---------- logo ----------
-$("logoUpload").addEventListener("change", async (e) => {
-  const f = e.target.files[0];
-  if (!f) return;
-  if (!f.type.startsWith("image/")) { alert("Seleccione una imagen (PNG/JPG/SVG)."); return; }
-  logoDataUrl = await readFileAsDataURL(f);
-  $("logoPreview").src = logoDataUrl;
-  $("logoPreview").style.display = "block";
-  render();
-});
-$("logoClear").addEventListener("click", () => {
-  logoDataUrl = "";
-  $("logoPreview").src = "";
-  $("logoPreview").style.display = "none";
-  $("logoUpload").value = "";
-  render();
-});
+  // Antes de exportar, dibuja con el estado actual para no usar una imagen desfasada.
+  async function requireCode() {
+    await renderNow();
+    if (lastOut) return true;
+    showAllErrors = true;
+    showFieldErrors(lastBuilt ? lastBuilt.errors : {});
+    const bad = $("#contentForm .invalid input, #contentForm .invalid textarea, #contentForm .invalid select");
+    if (bad) bad.focus();
+    toast("Completa los datos marcados para crear el código.", { error: true });
+    return false;
+  }
 
-// ---------- wiring ----------
-let renderDebounced = debounce(render, DEBOUNCE_MS);
-function assignSlider(id, target) {
-  $(id).addEventListener("input", () => { $(target).textContent = $(id).value; renderDebounced(); });
-}
-function boot() {
-  updatePills();
-  rebuildExtra();
-  let saved = "";
-  try { saved = localStorage.getItem("qrStudio.data") || ""; } catch {}
-  $("dataText").value = saved || "https://github.com/Matthew-Garay";
-  ["contentType","dataText","fgColor","bgColor","dotShape","eyeShape","ecc","margin","logoSize","exportFormat","fileName"].forEach((id) => {
-    const el = $(id);
-    if (!el) return;
-    el.addEventListener("input", renderDebounced);
-    if (el.tagName === "SELECT") el.addEventListener("change", renderDebounced);
-  });
-  $("generateBtn").addEventListener("click", render);
-  $("downloadBtn").addEventListener("click", exportQr);
-  $("contentType").addEventListener("change", () => { rebuildExtra(); render(); });
-  assignSlider("margin", "marginVal");
-  assignSlider("logoSize", "logoSizeVal");
-  $("dataText").addEventListener("input", () => {
-    try { localStorage.setItem("qrStudio.data", $("dataText").value); } catch {}
-  });
-  $("downloadBtn").disabled = false;
-  render();
-}
-document.addEventListener("DOMContentLoaded", boot);
+  async function download() {
+    if (!(await requireCode())) return;
+    const btn = $("#downloadBtn");
+    btn.disabled = true;
+    try {
+      const file = await makeFile(prefs.format);
+      downloadBlob(file, file.name);
+      toast("Descargado " + file.name);
+    } catch (e) {
+      console.error(e);
+      toast(e.message || "No se pudo crear el archivo.", { error: true });
+    } finally { btn.disabled = !lastOut; }
+  }
+
+  async function copyImage() {
+    if (!(await requireCode())) return;
+    if (!navigator.clipboard || !window.ClipboardItem) { toast("Tu navegador no permite copiar imágenes. Usa Descargar.", { error: true }); return; }
+    try {
+      const out = lastOut;
+      const blob = R.rasterize(out, 1024, null).then((c) => R.canvasToBlob(c, "image/png"));
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      toast("Imagen copiada. Pégala donde quieras.");
+    } catch (e) {
+      console.error(e);
+      toast("No se pudo copiar. Usa Descargar.", { error: true });
+    }
+  }
+
+  async function share() {
+    if (!(await requireCode())) return;
+    try {
+      const file = await makeFile("png");
+      await navigator.share({ files: [file], title: "Código QR" });
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      toast("No se pudo compartir.", { error: true });
+    }
+  }
+
+  function wireExport() {
+    $("#fmtSeg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-pref=format]");
+      if (!b) return;
+      prefs.format = b.dataset.value;
+      savePrefs();
+      syncExportUI();
+    });
+    const size = $("#exportSize"), cm = $("#exportCm"), name = $("#fileName");
+    size.value = String(prefs.size);
+    cm.value = prefs.cm;
+    name.value = prefs.name;
+    size.addEventListener("change", () => { prefs.size = Number(size.value); savePrefs(); });
+    cm.addEventListener("input", () => { prefs.cm = Number(cm.value) || 5; savePrefs(); });
+    name.addEventListener("input", () => { prefs.name = name.value; savePrefs(); });
+    $("#downloadBtn").addEventListener("click", download);
+    $("#copyBtn").addEventListener("click", copyImage);
+    $("#shareBtn").addEventListener("click", share);
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.png", { type: "image/png" })] })) $("#shareBtn").hidden = false;
+    } catch (_) {}
+    $("#scanBtn").addEventListener("click", scanNow);
+    $("#swapFill").addEventListener("click", () => commitMany("swap", swapColors));
+    $("#resetDesign").addEventListener("click", () => commitMany("reset", (d) => {
+      d.style = clone(DEFAULT_DOC.style);
+      d.logo = clone(DEFAULT_DOC.logo);
+      d.frame = clone(DEFAULT_DOC.frame);
+    }));
+  }
+
+  // =====================================================================
+  // BIBLIOTECA
+  // =====================================================================
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  function cleanItem(it) {
+    if (!it || typeof it !== "object" || !it.doc || typeof it.doc !== "object") return null;
+    const now = Date.now();
+    return {
+      id: typeof it.id === "string" && it.id ? it.id.slice(0, 40) : uid(),
+      name: typeof it.name === "string" && it.name.trim() ? it.name.slice(0, 60) : "Sin nombre",
+      doc: cleanDoc(it.doc),
+      thumb: typeof it.thumb === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(it.thumb) ? it.thumb : "",
+      label: typeof it.label === "string" ? it.label.slice(0, 80) : "",
+      created: Number(it.created) || now,
+      updated: Number(it.updated) || now
+    };
+  }
+  let library = (() => {
+    const raw = store.get(K.lib, []);
+    const seen = new Set();
+    return (Array.isArray(raw) ? raw : []).map(cleanItem).filter((it) => {
+      if (!it) return false;
+      if (seen.has(it.id)) it.id = uid();
+      seen.add(it.id);
+      return true;
+    });
+  })();
+
+  function persistLibrary() {
+    const ok = store.set(K.lib, library);
+    if (!ok) toast("El navegador no tiene más espacio. Borra códigos que no uses o exporta la biblioteca.", { error: true });
+    $("#libCount").textContent = library.length;
+    return ok;
+  }
+
+  async function thumbnailOf(d, data) {
+    const out = await R.compose(d, data);
+    const c = await R.rasterize(out, 160, null);
+    return c.toDataURL("image/png");
+  }
+
+  let saveMode = "save", renameId = null;
+  async function openSave() {
+    if (!(await requireCode())) return;
+    saveMode = "save";
+    const existing = library.find((i) => i.id === currentLibId);
+    $("#saveTitle").textContent = "Guardar en la biblioteca";
+    $("#saveUpdate").textContent = "Guardar cambios";
+    $("#saveName").value = existing ? existing.name : (lastBuilt.label || "Mi código");
+    $("#saveUpdate").hidden = !existing;
+    $("#saveAsNew").hidden = false;
+    $("#saveAsNew").textContent = existing ? "Guardar como nuevo" : "Guardar";
+    $("#saveAsNew").className = existing ? "btn" : "btn btn-primary";
+    $("#saveDlg").showModal();
+    $("#saveName").select();
+  }
+  function openRename(id) {
+    const item = library.find((i) => i.id === id);
+    if (!item) return;
+    saveMode = "rename";
+    renameId = id;
+    $("#saveTitle").textContent = "Cambiar nombre";
+    $("#saveName").value = item.name;
+    $("#saveUpdate").hidden = false;
+    $("#saveUpdate").textContent = "Cambiar nombre";
+    $("#saveAsNew").hidden = true;
+    $("#saveDlg").showModal();
+    $("#saveName").select();
+  }
+
+  async function onSaveSubmit(e) {
+    e.preventDefault();
+    const name = $("#saveName").value.trim();
+    if (!name) { $("#saveName").focus(); return; }
+    const action = e.submitter ? e.submitter.value : "new";
+    $("#saveDlg").close();
+    $("#saveUpdate").textContent = "Guardar cambios";
+    if (saveMode === "rename") {
+      const item = library.find((i) => i.id === renameId);
+      if (item) { item.name = name; persistLibrary(); renderLibrary(); toast("Nombre cambiado"); }
+      return;
+    }
+    try {
+      const thumb = await thumbnailOf(doc, lastBuilt.data);
+      const now = Date.now();
+      if (action === "update" && currentLibId) {
+        const item = library.find((i) => i.id === currentLibId);
+        Object.assign(item, { name, doc: clone(doc), thumb, label: lastBuilt.label, updated: now });
+      } else {
+        const item = { id: uid(), name, doc: clone(doc), thumb, label: lastBuilt.label, created: now, updated: now };
+        library.unshift(item);
+        currentLibId = item.id;
+      }
+      if (persistLibrary()) toast("Guardado «" + name + "»");
+      renderLibrary();
+    } catch (err) {
+      console.error(err);
+      toast("No se pudo guardar.", { error: true });
+    }
+  }
+
+  const fmtDate = (ms) => new Date(ms).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
+
+  function renderLibrary() {
+    $("#libCount").textContent = library.length;
+    const q = $("#libSearch").value.trim().toLowerCase();
+    const items = library.filter((i) => !q || (i.name + " " + (i.label || "")).toLowerCase().includes(q));
+    const list = $("#libList");
+    list.innerHTML = "";
+    $("#libEmpty").hidden = library.length > 0;
+    if (library.length && !items.length) {
+      const li = document.createElement("li");
+      li.className = "lib-empty";
+      li.textContent = "Nada coincide con «" + q + "».";
+      list.appendChild(li);
+    }
+    for (const item of items) {
+      const li = document.createElement("li");
+      li.className = "lib-item";
+      const type = E.TYPES[item.doc.type];
+      li.innerHTML = '<img alt=""><button type="button" class="lib-open"><span class="lib-name"></span><span class="lib-sub"></span></button>' +
+        '<div class="lib-actions">' +
+        '<button type="button" class="icon-btn" data-act="download" data-icon="download" aria-label="Descargar PNG" title="Descargar PNG"></button>' +
+        '<button type="button" class="icon-btn" data-act="duplicate" data-icon="duplicate" aria-label="Duplicar" title="Duplicar"></button>' +
+        '<button type="button" class="icon-btn" data-act="rename" data-icon="pencil" aria-label="Cambiar nombre" title="Cambiar nombre"></button>' +
+        '<button type="button" class="icon-btn danger" data-act="delete" data-icon="trash" aria-label="Eliminar" title="Eliminar"></button></div>';
+      $("img", li).src = item.thumb || "";
+      $(".lib-name", li).textContent = item.name;
+      $(".lib-sub", li).textContent = (type ? type.label : "") + ", " + fmtDate(item.updated || item.created);
+      $(".lib-open", li).setAttribute("aria-label", "Abrir " + item.name);
+      $(".lib-open", li).addEventListener("click", () => openItem(item.id));
+      li.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-act]");
+        if (!b) return;
+        const act = b.dataset.act;
+        if (act === "rename") openRename(item.id);
+        if (act === "duplicate") duplicateItem(item.id);
+        if (act === "delete") deleteItem(item.id);
+        if (act === "download") downloadItem(item.id);
+      });
+      hydrateIcons(li);
+      list.appendChild(li);
+    }
+  }
+
+  function openItem(id) {
+    const item = library.find((i) => i.id === id);
+    if (!item) return;
+    checkpoint("open");
+    doc = cleanDoc(clone(item.doc));
+    currentLibId = id;
+    $("#libraryDlg").close();
+    docReplaced();
+    toast("Abierto «" + item.name + "». Ctrl+Z para volver.");
+  }
+  function duplicateItem(id) {
+    const item = library.find((i) => i.id === id);
+    if (!item) return;
+    const copy = Object.assign(clone(item), { id: uid(), name: item.name + " (copia)", created: Date.now(), updated: Date.now() });
+    library.splice(library.indexOf(item) + 1, 0, copy);
+    persistLibrary();
+    renderLibrary();
+  }
+  function deleteItem(id) {
+    const idx = library.findIndex((i) => i.id === id);
+    if (idx < 0) return;
+    const [item] = library.splice(idx, 1);
+    if (currentLibId === id) currentLibId = null;
+    persistLibrary();
+    renderLibrary();
+    toast("Eliminado «" + item.name + "»", { action: { label: "Deshacer", run: () => { library.splice(idx, 0, item); persistLibrary(); renderLibrary(); } } });
+  }
+  async function downloadItem(id) {
+    const item = library.find((i) => i.id === id);
+    if (!item) return;
+    const d = cleanDoc(clone(item.doc));
+    const built = E.build(d.type, d.content[d.type]);
+    if (!built.valid) { toast("Este código tiene datos incompletos. Ábrelo para corregirlo.", { error: true }); return; }
+    try {
+      const out = await R.compose(d, built.data);
+      const c = await R.rasterize(out, Number(prefs.size) || 1024, null);
+      downloadBlob(await R.canvasToBlob(c, "image/png"), B.safeName(item.name) + ".png");
+    } catch (e) {
+      console.error(e);
+      toast(e.message || "No se pudo crear la imagen.", { error: true });
+    }
+  }
+
+  function exportLibrary() {
+    if (!library.length) { toast("La biblioteca está vacía."); return; }
+    const blob = new Blob([JSON.stringify({ app: "qr-studio", version: 2, exported: new Date().toISOString(), items: library }, null, 2)], { type: "application/json" });
+    downloadBlob(blob, "biblioteca-qr-studio.json");
+  }
+  async function importLibrary(file) {
+    try {
+      const data = JSON.parse(await file.text());
+      const items = Array.isArray(data) ? data : data.items;
+      if (!Array.isArray(items)) throw new Error("formato");
+      const ids = new Set(library.map((i) => i.id));
+      let n = 0;
+      for (const raw of items) {
+        if (!raw || !raw.doc || !E.TYPES[raw.doc.type]) continue;
+        const it = cleanItem(raw);
+        if (ids.has(it.id)) it.id = uid();
+        ids.add(it.id);
+        library.push(it);
+        n++;
+      }
+      persistLibrary();
+      renderLibrary();
+      toast(n ? "Importados " + n + " códigos" : "El archivo no tenía códigos válidos.", { error: !n });
+    } catch (e) {
+      toast("Ese archivo no es una biblioteca de QR Studio.", { error: true });
+    }
+  }
+
+  function wireLibrary() {
+    $("#libraryBtn").addEventListener("click", () => { renderLibrary(); $("#libraryDlg").showModal(); });
+    $("#libSearch").addEventListener("input", renderLibrary);
+    $("#libExport").addEventListener("click", exportLibrary);
+    $("#libImport").addEventListener("change", (e) => { if (e.target.files[0]) importLibrary(e.target.files[0]); e.target.value = ""; });
+    $("#saveBtn").addEventListener("click", openSave);
+    $("#saveForm").addEventListener("submit", onSaveSubmit);
+    $("#libCount").textContent = library.length;
+  }
+
+  // =====================================================================
+  // LOTE
+  // =====================================================================
+  let batchFmt = "png", batchCancel = false, batchRunning = false;
+  function batchItems() {
+    return B.parseBatch($("#batchText").value, { namesInFirstColumn: $("#batchNames").checked });
+  }
+  function updateBatchSummary() {
+    const items = batchItems();
+    $("#batchSummary").textContent = items.length ? items.length + (items.length === 1 ? " código listo." : " códigos listos.") + " Se usará el diseño actual." : "Escribe al menos un contenido.";
+    $("#batchRun").disabled = !items.length || batchRunning;
+    $("#batchRun span").textContent = items.length ? "Descargar ZIP con " + items.length : "Descargar ZIP";
+  }
+  async function runBatch() {
+    const items = batchItems();
+    if (!items.length) return;
+    if (items.length > 500) { toast("El máximo por lote es 500 códigos.", { error: true }); return; }
+    batchRunning = true; batchCancel = false;
+    const prog = $("#batchProgress");
+    prog.hidden = false; prog.max = items.length; prog.value = 0;
+    $("#batchRun").disabled = true;
+    const files = [], used = new Set(), failed = [];
+    const size = Number($("#batchSize").value) || 1024;
+    for (const it of items) {
+      if (batchCancel) break;
+      try {
+        const out = await R.compose(doc, it.data);
+        const name = B.safeName(it.name, used);
+        if (batchFmt === "svg") files.push({ name: name + ".svg", data: new TextEncoder().encode(out.svg) });
+        else {
+          const c = await R.rasterize(out, size, null);
+          const blob = await R.canvasToBlob(c, "image/png");
+          files.push({ name: name + ".png", data: new Uint8Array(await blob.arrayBuffer()) });
+        }
+      } catch (e) { failed.push(it.name); }
+      prog.value++;
+      $("#batchSummary").textContent = "Creando " + prog.value + " de " + items.length + "…";
+    }
+    batchRunning = false;
+    prog.hidden = true;
+    if (!batchCancel && files.length) {
+      downloadBlob(new Blob([Z.makeZip(files)], { type: "application/zip" }), "codigos-qr.zip");
+      toast("ZIP con " + files.length + " códigos descargado");
+    }
+    $("#batchSummary").textContent = failed.length ? "No cupieron " + failed.length + ": " + failed.slice(0, 5).join(", ") + (failed.length > 5 ? "…" : "") : "";
+    if (!failed.length) updateBatchSummary(); else $("#batchRun").disabled = false;
+  }
+  function wireBatch() {
+    $("#batchBtn").addEventListener("click", () => { updateBatchSummary(); $("#batchDlg").showModal(); });
+    $("#batchText").addEventListener("input", updateBatchSummary);
+    $("#batchNames").addEventListener("change", updateBatchSummary);
+    $("#batchFile").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      const text = await f.text();
+      $("#batchText").value = text;
+      if (/\.csv$/i.test(f.name)) $("#batchNames").checked = /[,;\t]/.test(text.split(/\r?\n/)[0] || "");
+      updateBatchSummary();
+    });
+    $$("[data-batch-fmt]").forEach((b) => b.addEventListener("click", () => {
+      batchFmt = b.dataset.batchFmt;
+      $$("[data-batch-fmt]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      $("#batchSize").closest(".mini-field").hidden = batchFmt === "svg";
+    }));
+    $("#batchRun").addEventListener("click", runBatch);
+    $("#batchDlg").addEventListener("close", () => { batchCancel = true; });
+  }
+
+  // =====================================================================
+  // TEMA, AYUDA, TECLADO, VARIOS
+  // =====================================================================
+  function isDark() {
+    const t = document.documentElement.dataset.theme;
+    return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  function syncThemeIcon() {
+    const btn = $("#themeBtn");
+    btn.innerHTML = I.svg(isDark() ? "sun" : "moon");
+    btn.setAttribute("aria-label", isDark() ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+  }
+  function wireTheme() {
+    syncThemeIcon();
+    $("#themeBtn").addEventListener("click", () => {
+      const next = isDark() ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem(K.theme, next); } catch (_) {}
+      syncThemeIcon();
+    });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncThemeIcon);
+  }
+
+  function wireDialogs() {
+    $$("dialog").forEach((dlg) => {
+      dlg.addEventListener("click", (e) => {
+        if (e.target.closest("[data-close]")) dlg.close();
+        if (e.target === dlg) {
+          const r = dlg.getBoundingClientRect();
+          const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+          if (!inside) dlg.close();
+        }
+      });
+    });
+    $("#helpBtn").addEventListener("click", () => $("#helpDlg").showModal());
+  }
+
+  function wireKeyboard() {
+    document.addEventListener("keydown", (e) => {
+      const typing = e.target.closest("input, textarea, select, [contenteditable]") && e.target.type !== "range" && e.target.type !== "checkbox" && e.target.type !== "color";
+      const mod = e.ctrlKey || e.metaKey;
+      if (document.querySelector("dialog[open]") && mod) return;
+      if (mod && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === "s") { e.preventDefault(); openSave(); return; }
+        if (k === "d") { e.preventDefault(); download(); return; }
+        if (!typing && k === "z" && !e.shiftKey) { e.preventDefault(); undo(); return; }
+        if (!typing && (k === "y" || (k === "z" && e.shiftKey))) { e.preventDefault(); redo(); return; }
+      }
+      if (!typing && !mod && e.key === "?") { e.preventDefault(); $("#helpDlg").showModal(); }
+    });
+    $("#undoBtn").addEventListener("click", undo);
+    $("#redoBtn").addEventListener("click", redo);
+  }
+
+  function wireMiniPreview() {
+    const mini = $("#miniPreview");
+    if (!("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([entry]) => {
+      mini.hidden = entry.isIntersecting || !lastOut || window.innerWidth > 820;
+    }, { threshold: 0.15 });
+    io.observe($("#mat"));
+    mini.addEventListener("click", () => $("#mat").scrollIntoView({ behavior: "smooth", block: "center" }));
+  }
+
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+    if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  }
+
+  // =====================================================================
+  // ARRANQUE
+  // =====================================================================
+  // Abierto con doble clic (file://) Chrome bloquea la fuente del CSS: se usa la copia incrustada.
+  function loadUiFontOffline() {
+    if (location.protocol !== "file:" || !window.FontFace) return;
+    const face = new FontFace("Bricolage Grotesque", "url(data:font/woff2;base64," + window.QRS.FONT_WOFF2 + ")", { weight: "200 800" });
+    face.load().then((f) => document.fonts.add(f)).catch(() => {});
+  }
+
+  function boot() {
+    loadUiFontOffline();
+    hydrateIcons(document);
+    renderTypeGrid();
+    renderForm();
+    buildColorInputs();
+    buildFrameTiles();
+    buildPalettes();
+    buildIconGrid();
+    wireBindings();
+    wireLogo();
+    wireExport();
+    wireLibrary();
+    wireBatch();
+    wireTheme();
+    wireDialogs();
+    wireKeyboard();
+    wireMiniPreview();
+    const form = $("#contentForm");
+    form.addEventListener("input", onFieldInput);
+    form.addEventListener("focusout", (e) => {
+      if (e.target.dataset && e.target.dataset.key) { touched.add(e.target.dataset.key); showFieldErrors(lastBuilt ? lastBuilt.errors : {}); }
+    });
+    form.addEventListener("submit", (e) => e.preventDefault());
+    syncUI();
+    renderNow();
+    R.ensureFont().then(() => { buildPresets(); buildShapeTiles(); });
+    registerServiceWorker();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
