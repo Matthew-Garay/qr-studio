@@ -33,6 +33,9 @@ según cada formato: una contraseña Wi-Fi con `;` o `:` funciona.
 - **Forma**: 6 tipos de módulo, 6 marcos y 6 centros para las esquinas, y silueta cuadrada o circular.
 - **Color**: liso, degradado lineal con ángulo o radial, tanto en los módulos como en el fondo.
   Color propio para las esquinas, fondo transparente, esquinas redondeadas y 8 combinaciones probadas.
+- **Selector de color propio**: área de saturación y brillo, barra de tono, campos HEX, RGB y HSL,
+  cuentagotas (Chrome y Edge), colores recientes, básicos y el contraste en vivo con el fondo.
+  En el campo de cada color también puedes pegar `#1E3A8A`, `rgb(30, 58, 138)`, `30 58 138` o `hsl(224 64% 33%)`.
 - **Logo**: sube una imagen (o arrástrala o pégala con Ctrl+V) o elige uno de los 14 iconos incluidos.
   Puedes ajustar el tamaño y la separación, y despejar los módulos que quedan detrás.
 - **Marco y texto**: borde, etiqueta arriba o abajo, globo o visor, con texto y colores a elegir.
@@ -78,6 +81,12 @@ Ideal para etiquetas, mesas de un restaurante o tarjetas.
 | `Ctrl` `V` | Pegar una imagen como logo |
 | `?` | Ayuda |
 
+## Instalar como app
+En Chrome, Edge o Android aparece **Instalar app** (en el móvil, dentro del menú ⋯). Una vez instalada:
+- Funciona sin conexión.
+- Mantén pulsado el icono para ir directo a **Leer QR**, **Wi-Fi** o **Lote**.
+- En Android, desde cualquier app pulsa **Compartir → QR Studio** y se crea el código con ese enlace o texto.
+
 ## Uso
 
 Abre `index.html` con doble clic o sirve la carpeta:
@@ -88,13 +97,37 @@ npm start        # http://localhost:5173
 
 No hay que instalar ni compilar nada. En GitHub Pages se instala como app y funciona sin conexión.
 
+## Publicarlo
+
+Es un sitio estático: no necesita servidor, base de datos ni compilación.
+
+| Dónde | Cómo |
+|-------|------|
+| **GitHub Pages** | Settings → Pages → rama `main`, carpeta `/`. Es donde vive la demo. |
+| **Netlify** | Importa el repositorio. `netlify.toml` ya trae las cabeceras de seguridad y caché, y ejecuta las pruebas antes de publicar. |
+| **Vercel** | Importa el repositorio. `vercel.json` ya trae las cabeceras. |
+| **Cualquier hosting** | Sube la carpeta tal cual (sin `node_modules` ni `tests`). |
+
+Si lo publicas en otra dirección, cambia `https://matthew-garay.github.io/qr-studio/` en `index.html`
+(etiquetas `canonical`, `og:` y `twitter:`), `robots.txt`, `sitemap.xml` y `js/extras.js` (`PUBLIC_URL`).
+
+Incluye lo necesario para que se encuentre y se comparta bien: título y descripción para buscadores,
+vista previa al compartir el enlace (`icons/og-image.png`), datos estructurados, `robots.txt`, `sitemap.xml`,
+página 404 propia, iconos para Android e iPhone y una política de seguridad de contenido que solo permite
+scripts del propio sitio.
+
 ## Pruebas
 
 ```bash
-npm test
+npm test            # pruebas unitarias (Node)
+npm run test:e2e    # pruebas en Chrome: 8 tamaños de pantalla, lectura de los 12 tipos,
+                    # selector de color, descargas, enlaces de entrada y seguridad
 ```
 
-68 pruebas: codificación y lectura de los 12 tipos, legibilidad, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP y CSV.
+Las dos se ejecutan solas en GitHub en cada push (`.github/workflows/pruebas.yml`).
+Para las de Chrome hace falta `npm install` y tener Chrome; si no está en la ruta habitual, indica `CHROME_PATH`.
+
+75 pruebas unitarias: codificación y lectura de los 12 tipos, legibilidad, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP y CSV.
 
 ## Estructura
 
@@ -102,7 +135,9 @@ npm test
 index.html            Estructura de la interfaz
 css/style.css         Estilos (tema claro y oscuro)
 js/app.js             Estado, deshacer, formularios, exportar, biblioteca y lote
-js/extras.js          Leer códigos, hoja para imprimir, mis estilos, colores del logo y enlaces
+js/extras.js          Leer códigos, hoja para imprimir, mis estilos, colores del logo, enlaces e instalación
+js/colorpicker.js     Selector de color
+js/boot.js            Arranque: tema, política de seguridad y manifiesto
 js/render.js          Compone el código, el fondo y el marco en un SVG; rasteriza y prueba la lectura
 js/core/encode.js     Convierte cada formulario en el texto del QR (probado en Node)
 js/core/checks.js     Comprobaciones de legibilidad
@@ -113,6 +148,7 @@ js/core/sheet.js      Reparto de copias en la hoja
 js/core/share.js      Enlace del diseño
 js/core/palette.js    Colores principales de una imagen
 js/core/sanitize.js   Limpieza de diseños importados
+js/core/color.js      Conversión HEX, RGB, HSV y HSL
 js/icons.js           Iconos
 sw.js                 Funcionamiento sin conexión
 ```

@@ -385,6 +385,64 @@
   }
 
   // =====================================================================
+  // ENLACES DE ENTRADA: atajos de la app instalada y contenido compartido desde otras apps
+  // =====================================================================
+  //   ?accion=leer | ?accion=lote   abre esa herramienta
+  //   ?tipo=wifi                    empieza con ese tipo de contenido
+  //   ?texto=…&enlace=…&titulo=…    lo que otra app compartió con QR Studio (Android)
+  function handleLaunchParams() {
+    const q = new URLSearchParams(location.search);
+    if (![...q.keys()].length) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+
+    const shared = (q.get("enlace") || "").trim() || (q.get("texto") || "").trim() || (q.get("titulo") || "").trim();
+    if (shared) {
+      // Muchas apps meten el enlace dentro del texto («Mira esto https://…»): se usa el enlace si lo hay.
+      // Se quita la puntuación que suele quedar pegada al final: «(https://x.com/a).»
+      const url = /https?:\/\/\S+/i.exec(shared);
+      const link = url ? url[0].replace(/[).,;:!?»"'\]]+$/, "") : "";
+      const parsed = P.parseQrText(q.get("enlace") ? shared : link || shared);
+      const d = A.clone(A.doc);
+      d.type = parsed.type;
+      d.content[parsed.type] = Object.assign({}, E.TYPES[parsed.type].defaults || {}, parsed.fields);
+      A.replaceDoc(d, "shared");
+      A.toast("Creamos el código con lo que compartiste.");
+      return;
+    }
+    const tipo = q.get("tipo");
+    if (tipo && E.TYPES[tipo] && tipo !== A.doc.type) {
+      const d = A.clone(A.doc);
+      d.type = tipo;
+      A.replaceDoc(d, "type");
+    }
+    const accion = q.get("accion");
+    if (accion === "leer") $("#readBtn").click();
+    else if (accion === "lote") $("#batchBtn").click();
+  }
+
+  // Botón «Instalar app» cuando el navegador lo permite (Chrome, Edge, Android).
+  function wireInstall() {
+    let deferred = null;
+    const btn = $("#installBtn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferred = e;
+      btn.hidden = false;
+    });
+    btn.addEventListener("click", async () => {
+      if (!deferred) return;
+      deferred.prompt();
+      await deferred.userChoice.catch(() => null);
+      deferred = null;
+      btn.hidden = true;
+    });
+    window.addEventListener("appinstalled", () => {
+      btn.hidden = true;
+      A.toast("QR Studio quedó instalado. Ábrelo desde tu escritorio o pantalla de inicio.");
+    });
+  }
+
+  // =====================================================================
   function boot() {
     A.hydrateIcons(document);
     wireReader();
@@ -395,6 +453,8 @@
     R.ensureFont().then(renderMyStyles);
     updateLogoPalette();
     loadFromHash();
+    wireInstall();
+    handleLaunchParams();
     window.addEventListener("hashchange", loadFromHash);
   }
   boot();

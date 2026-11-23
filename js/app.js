@@ -146,6 +146,7 @@
   }
   const hooks = {}; // los módulos extra (js/extras.js) se enganchan aquí
   function docReplaced() {
+    if (window.QRS.colorPicker) window.QRS.colorPicker.close(false);
     touched.clear();
     renderTypeGrid();
     renderForm();
@@ -362,21 +363,47 @@
     return m[2] === "=" ? eq : !eq;
   }
 
+  // Con qué color se compara cada uno al mostrar el contraste en el selector.
+  // Devuelve todos los colores con los que compite (en un degradado, ambos extremos):
+  // el selector muestra el peor contraste, igual que las comprobaciones de legibilidad.
+  function contrastPartner(path) {
+    const paint = (f) => (f.mode === "transparent" ? ["#FFFFFF"] : f.mode === "solid" ? [f.c1] : [f.c1, f.c2]);
+    if (path.startsWith("style.fill") || path.startsWith("style.eyes")) return { get: () => paint(doc.style.bg), label: "el fondo" };
+    if (path.startsWith("style.bg")) return { get: () => paint(doc.style.fill), label: "los módulos" };
+    if (path === "frame.textColor") return { get: () => [doc.frame.color], label: "el marco" };
+    if (path === "frame.color" && doc.frame.type !== "viewfinder") return { get: () => [doc.frame.textColor], label: "el texto" };
+    return null;
+  }
+
   function buildColorInputs() {
     $$(".color[data-color]").forEach((box) => {
       const path = box.dataset.color;
-      const id = "c-" + path.replace(/\./g, "-");
-      box.innerHTML = '<input type="color" id="' + id + '"><input type="text" maxlength="7" spellcheck="false" autocomplete="off">';
-      const [picker, hex] = box.querySelectorAll("input");
-      picker.setAttribute("aria-label", box.dataset.label);
-      hex.setAttribute("aria-label", box.dataset.label + " en hexadecimal");
-      picker.addEventListener("input", () => commit(path, picker.value.toUpperCase()));
-      hex.addEventListener("input", () => {
-        let v = hex.value.trim();
-        if (!v.startsWith("#")) v = "#" + v;
-        if (/^#[0-9a-f]{6}$/i.test(v)) commit(path, v.toUpperCase());
+      box.innerHTML = '<button type="button" class="swatch-btn" aria-haspopup="dialog" aria-expanded="false"></button><input type="text" maxlength="40" spellcheck="false" autocomplete="off">';
+      const btn = box.querySelector("button");
+      const hex = box.querySelector("input");
+      btn.setAttribute("aria-label", "Elegir " + box.dataset.label.toLowerCase());
+      btn.title = "Abrir la paleta";
+      hex.setAttribute("aria-label", box.dataset.label + ": escribe HEX, RGB o HSL");
+      hex.placeholder = "#000000";
+      btn.addEventListener("click", () => {
+        // Un segundo clic en la misma muestra cierra la paleta.
+        if (window.QRS.colorPicker.isOpenFor(btn)) { window.QRS.colorPicker.close(true); return; }
+        const partner = contrastPartner(path);
+        window.QRS.colorPicker.open(btn, {
+          value: getPath(doc, path),
+          label: box.dataset.label,
+          onInput: (v) => commit(path, v),
+          contrastWith: partner ? partner.get : null,
+          contrastLabel: partner ? partner.label : ""
+        });
       });
-      hex.addEventListener("blur", () => { hex.value = getPath(doc, path); });
+      // El campo acepta #RRGGBB, rgb(…) y hsl(…) en vivo; #RGB y «30 58 138» al pulsar Enter o salir,
+      // para no aplicar colores a medio escribir (#1E3 de camino a #1E3A8A).
+      const K = window.QRS.color;
+      const apply = () => { const v = K.parseColor(hex.value); if (v && v !== getPath(doc, path)) commit(path, v); hex.value = getPath(doc, path); };
+      hex.addEventListener("input", () => { if (K.isComplete(hex.value)) commit(path, K.parseColor(hex.value)); });
+      hex.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); apply(); } });
+      hex.addEventListener("blur", apply);
     });
   }
 
@@ -414,8 +441,8 @@
     });
     $$(".color[data-color]").forEach((box) => {
       const v = getPath(doc, box.dataset.color) || "#000000";
-      const [picker, hex] = box.querySelectorAll("input");
-      if (document.activeElement !== picker) picker.value = v.toLowerCase();
+      box.querySelector(".swatch-btn").style.background = v;
+      const hex = box.querySelector("input");
       if (document.activeElement !== hex) hex.value = v.toUpperCase();
     });
     $$("[data-show]").forEach((el) => { el.hidden = !evalShow(el.dataset.show); });
@@ -448,6 +475,7 @@
 
     syncHistoryButtons();
     syncExportUI();
+    if (window.QRS.colorPicker) window.QRS.colorPicker.closeIfDetached();
   }
 
   // Muestras de forma (dibujadas con el mismo motor)
@@ -1285,7 +1313,7 @@
   }
   function syncThemeIcon() {
     const btn = $("#themeBtn");
-    btn.innerHTML = I.svg(isDark() ? "sun" : "moon");
+    btn.innerHTML = I.svg(isDark() ? "sun" : "moon") + '<span class="menu-label">' + (isDark() ? "Tema claro" : "Tema oscuro") + "</span>";
     btn.setAttribute("aria-label", isDark() ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
   }
   function wireTheme() {
@@ -1297,6 +1325,21 @@
       syncThemeIcon();
     });
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncThemeIcon);
+  }
+
+  // Menú «Más opciones» de la barra (solo visible en pantallas estrechas).
+  function wireMoreMenu() {
+    const btn = $("#moreBtn"), menu = $("#barMore");
+    const setOpen = (open) => {
+      menu.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", String(open));
+    };
+    btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!menu.classList.contains("open")); });
+    menu.addEventListener("click", (e) => { if (e.target.closest("button")) setOpen(false); });
+    document.addEventListener("click", (e) => { if (!e.target.closest("#barMore")) setOpen(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && menu.classList.contains("open")) { setOpen(false); btn.focus(); }
+    });
   }
 
   function wireDialogs() {
@@ -1344,7 +1387,16 @@
   function registerServiceWorker() {
     if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
     if (location.hostname === "localhost" || location.hostname === "127.0.0.1") return;
-    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    window.addEventListener("load", () => {
+      const firstTime = !navigator.serviceWorker.controller;
+      navigator.serviceWorker.register("./sw.js").then((reg) => {
+        if (!firstTime) return;
+        // Primera visita: avisar cuando la app ya quedó guardada para usarse sin conexión.
+        const worker = reg.installing || reg.waiting;
+        const done = () => toast("Listo: QR Studio ya funciona sin conexión.");
+        if (worker) worker.addEventListener("statechange", () => { if (worker.state === "activated") done(); });
+      }).catch(() => {});
+    });
   }
 
   // =====================================================================
@@ -1373,6 +1425,7 @@
     wireBatch();
     wireTheme();
     wireDialogs();
+    wireMoreMenu();
     wireKeyboard();
     wireMiniPreview();
     const form = $("#contentForm");

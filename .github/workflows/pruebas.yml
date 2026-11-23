@@ -1,0 +1,27 @@
+# Ejecuta las pruebas en cada push y pull request.
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pruebas unitarias
+        run: npm test
+      - name: Instalar puppeteer-core
+        run: npm install --no-save --no-package-lock puppeteer-core@23.11.1
+      - name: Pruebas en Chrome (pantallas, lectura, exportar, seguridad)
+        run: npm run test:e2e
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
