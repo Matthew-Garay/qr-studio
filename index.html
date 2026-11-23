@@ -36,6 +36,7 @@
       <button type="button" class="icon-btn" id="undoBtn" data-icon="undo" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled></button>
       <button type="button" class="icon-btn" id="redoBtn" data-icon="redo" aria-label="Rehacer" title="Rehacer (Ctrl+Y)" disabled></button>
       <span class="bar-sep" aria-hidden="true"></span>
+      <button type="button" class="bar-btn" id="readBtn" data-icon="scan"><span>Leer QR</span></button>
       <button type="button" class="bar-btn" id="batchBtn" data-icon="stack"><span>Lote</span></button>
       <button type="button" class="bar-btn" id="libraryBtn" data-icon="library"><span>Biblioteca</span><span class="count" id="libCount" aria-label="códigos guardados">0</span></button>
       <span class="bar-sep" aria-hidden="true"></span>
@@ -112,6 +113,10 @@
           <button type="button" class="btn" id="shareBtn" data-icon="share" hidden><span>Compartir</span></button>
           <button type="button" class="btn" id="saveBtn" data-icon="save"><span>Guardar</span></button>
         </div>
+        <div class="export-more">
+          <button type="button" class="btn btn-quiet" id="sheetBtn" data-icon="printer"><span>Hoja para imprimir</span></button>
+          <button type="button" class="btn btn-quiet" id="linkBtn" data-icon="link"><span>Copiar enlace del diseño</span></button>
+        </div>
       </div>
 
       <section class="health" aria-labelledby="healthTitle">
@@ -128,6 +133,9 @@
       <details class="sect" open data-sect="presets">
         <summary><span>Estilos listos</span></summary>
         <div class="preset-grid" id="presetGrid"></div>
+        <h3 class="sub" id="myStylesTitle" hidden>Mis estilos</h3>
+        <div class="preset-grid" id="myStyles"></div>
+        <button type="button" class="btn btn-quiet add-style" id="saveStyleBtn" data-icon="plus"><span>Guardar el estilo actual</span></button>
       </details>
 
       <details class="sect" open data-sect="shape">
@@ -149,6 +157,10 @@
         <summary><span>Color</span><span class="sum-val" id="sumColor"></span></summary>
         <h3 class="sub">Combinaciones</h3>
         <div class="palettes" id="palettes"></div>
+        <div id="logoPaletteBox" hidden>
+          <h3 class="sub">Colores de tu logo</h3>
+          <div class="logo-palette" id="logoPalette"></div>
+        </div>
 
         <h3 class="sub">Módulos</h3>
         <div class="seg seg-wide" role="group" aria-label="Relleno de los módulos">
@@ -332,6 +344,61 @@
     </div>
   </dialog>
 
+  <!-- Leer un código -->
+  <dialog class="sheet-dialog" id="readDlg" aria-labelledby="readTitle">
+    <div class="dlg-head">
+      <h2 id="readTitle">Leer un código QR</h2>
+      <button type="button" class="icon-btn" data-close data-icon="close" aria-label="Cerrar"></button>
+    </div>
+    <p class="dlg-lead">Sube una foto o una captura, o apunta con la cámara. Si quieres cambiar algo, ábrelo en el estudio y rediséñalo. La imagen no sale de tu equipo.</p>
+    <div class="read-actions">
+      <label class="btn" for="readFile"><span data-icon="image"></span><span>Subir imagen</span></label>
+      <input type="file" id="readFile" accept="image/*" class="visually-hidden">
+      <button type="button" class="btn" id="camBtn" data-icon="camera"><span>Usar la cámara</span></button>
+    </div>
+    <div class="cam" id="camBox" hidden>
+      <video id="camVideo" playsinline muted></video>
+      <span class="cam-frame" aria-hidden="true"></span>
+      <p class="cam-hint">Centra el código dentro del recuadro</p>
+    </div>
+    <p class="read-error" id="readError" role="alert" hidden></p>
+    <div class="read-result" id="readResult" hidden>
+      <p class="read-type" id="readType"></p>
+      <pre id="readText"></pre>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn-quiet" id="readCopy" data-icon="copy"><span>Copiar texto</span></button>
+        <a class="btn btn-quiet" id="readOpen" target="_blank" rel="noopener noreferrer" hidden><span>Abrir enlace</span></a>
+        <button type="button" class="btn btn-primary" id="readEdit" data-icon="pencil"><span>Editar en el estudio</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Hoja para imprimir -->
+  <dialog class="sheet-dialog" id="sheetDlg" aria-labelledby="sheetTitle">
+    <div class="dlg-head">
+      <h2 id="sheetTitle">Hoja para imprimir</h2>
+      <button type="button" class="icon-btn" data-close data-icon="close" aria-label="Cerrar"></button>
+    </div>
+    <p class="dlg-lead">Varias copias del código en una página, listas para recortar. Imprime al 100 % para conservar el tamaño.</p>
+    <div class="sheet-layout">
+      <div class="sheet-form">
+        <div class="seg seg-wide" role="group" aria-label="Tamaño del papel">
+          <button type="button" data-sheet-page="a4" aria-pressed="true">A4</button>
+          <button type="button" data-sheet-page="letter" aria-pressed="false">Carta</button>
+        </div>
+        <label class="field"><span>Ancho de cada código</span><span class="with-unit"><input type="number" id="sheetSize" min="1.5" max="19" step="0.5" value="5" inputmode="decimal"><span>cm</span></span></label>
+        <label class="field"><span>Separación</span><span class="with-unit"><input type="number" id="sheetGap" min="0" max="30" step="1" value="6" inputmode="numeric"><span>mm</span></span></label>
+        <label class="field"><span>Copias</span><span class="with-unit"><input type="number" id="sheetCopies" min="1" step="1" inputmode="numeric"><span id="sheetCap"></span></span></label>
+        <label class="check"><input type="checkbox" id="sheetMarks" checked><span>Marcas de corte</span></label>
+      </div>
+      <div class="sheet-preview"><svg id="sheetPreview" role="img" aria-label="Vista previa de la hoja"></svg></div>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn btn-quiet" data-close>Cancelar</button>
+      <button type="button" class="btn btn-primary" id="sheetRun" data-icon="download"><span>Descargar PDF</span></button>
+    </div>
+  </dialog>
+
   <!-- Ayuda -->
   <dialog class="small-dialog" id="helpDlg" aria-labelledby="helpTitle">
     <div class="dlg-head">
@@ -344,6 +411,7 @@
       <div><dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>Guardar en la biblioteca</dd></div>
       <div><dt><kbd>Ctrl</kbd> <kbd>D</kbd></dt><dd>Descargar</dd></div>
       <div><dt><kbd>Ctrl</kbd> <kbd>V</kbd></dt><dd>Pegar una imagen como logo</dd></div>
+      <div><dt><kbd>Ctrl</kbd> <kbd>P</kbd></dt><dd>Hoja para imprimir</dd></div>
       <div><dt><kbd>?</kbd></dt><dd>Abrir esta ayuda</dd></div>
     </dl>
     <ul class="tips">
@@ -366,7 +434,12 @@
   <script src="./js/core/zip.js"></script>
   <script src="./js/core/batch.js"></script>
   <script src="./js/core/sanitize.js"></script>
+  <script src="./js/core/parse.js"></script>
+  <script src="./js/core/sheet.js"></script>
+  <script src="./js/core/share.js"></script>
+  <script src="./js/core/palette.js"></script>
   <script src="./js/render.js"></script>
   <script src="./js/app.js" defer></script>
+  <script src="./js/extras.js" defer></script>
 </body>
 </html>

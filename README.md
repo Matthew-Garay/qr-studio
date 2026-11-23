@@ -49,7 +49,19 @@ y te dice el tamaño mínimo de impresión. Cada aviso trae un botón para corre
 - **PDF** del ancho que pidas en centímetros, a 300 ppp.
 - Copiar la imagen al portapapeles y compartirla desde el móvil.
 
+### Leer un código
+Sube una foto o una captura, o usa la cámara. QR Studio reconoce el tipo (Wi-Fi, contacto, evento…),
+rellena el formulario y puedes rediseñarlo en el estudio.
+
+### Hoja para imprimir
+Un PDF A4 o Carta con todas las copias que quepan del tamaño que elijas, con marcas de corte.
+Ideal para etiquetas, mesas de un restaurante o tarjetas.
+
 ### Más
+- **Mis estilos**: guarda tu diseño como estilo propio y aplícalo a cualquier código con un clic.
+- **Colores de tu logo**: al subir un logo, propone sus colores para los módulos.
+- **Enlace del diseño**: copia un enlace que abre el estudio con tu diseño ya configurado.
+  Va en el fragmento `#` de la URL, así que nunca llega a ningún servidor.
 - **Biblioteca**: guarda tus códigos con miniatura, búscalos, ábrelos, duplícalos, renómbralos y
   expórtalos o impórtalos en JSON.
 - **Lote**: crea cientos de códigos con el mismo diseño desde una lista o un CSV y descárgalos en un ZIP.
@@ -62,6 +74,7 @@ y te dice el tamaño mínimo de impresión. Cada aviso trae un botón para corre
 | `Ctrl` `Z` / `Ctrl` `Y` | Deshacer / rehacer |
 | `Ctrl` `S` | Guardar en la biblioteca |
 | `Ctrl` `D` | Descargar |
+| `Ctrl` `P` | Hoja para imprimir |
 | `Ctrl` `V` | Pegar una imagen como logo |
 | `?` | Ayuda |
 
@@ -81,7 +94,7 @@ No hay que instalar ni compilar nada. En GitHub Pages se instala como app y func
 npm test
 ```
 
-Prueban la codificación de los 12 tipos, las comprobaciones de legibilidad, el ZIP y la lectura de CSV.
+68 pruebas: codificación y lectura de los 12 tipos, legibilidad, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP y CSV.
 
 ## Estructura
 
@@ -89,11 +102,17 @@ Prueban la codificación de los 12 tipos, las comprobaciones de legibilidad, el 
 index.html            Estructura de la interfaz
 css/style.css         Estilos (tema claro y oscuro)
 js/app.js             Estado, deshacer, formularios, exportar, biblioteca y lote
+js/extras.js          Leer códigos, hoja para imprimir, mis estilos, colores del logo y enlaces
 js/render.js          Compone el código, el fondo y el marco en un SVG; rasteriza y prueba la lectura
 js/core/encode.js     Convierte cada formulario en el texto del QR (probado en Node)
 js/core/checks.js     Comprobaciones de legibilidad
 js/core/zip.js        ZIP sin dependencias
 js/core/batch.js      Lectura de listas y CSV
+js/core/parse.js      Reconoce el tipo de un código leído
+js/core/sheet.js      Reparto de copias en la hoja
+js/core/share.js      Enlace del diseño
+js/core/palette.js    Colores principales de una imagen
+js/core/sanitize.js   Limpieza de diseños importados
 js/icons.js           Iconos
 sw.js                 Funcionamiento sin conexión
 ```

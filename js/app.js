@@ -142,7 +142,9 @@
     syncUI();
     scheduleRender();
     saveDoc();
+    if (hooks.changed) hooks.changed();
   }
+  const hooks = {}; // los módulos extra (js/extras.js) se enganchan aquí
   function docReplaced() {
     touched.clear();
     renderTypeGrid();
@@ -645,14 +647,19 @@
       depth = 0;
       mat.classList.remove("dragging");
       const f = e.dataTransfer.files[0];
-      if (f) useLogoFile(f);
+      if (f) routeImage(f);
     });
     document.addEventListener("paste", (e) => {
       const item = Array.from((e.clipboardData && e.clipboardData.items) || []).find((i) => i.kind === "file" && /^image\//.test(i.type));
       if (!item) return;
       e.preventDefault();
-      useLogoFile(item.getAsFile());
+      routeImage(item.getAsFile());
     });
+  }
+  // Con el lector abierto, una imagen soltada o pegada se lee; si no, se usa como logo.
+  function routeImage(file) {
+    if (hooks.readImage && $("#readDlg").open) hooks.readImage(file);
+    else useLogoFile(file);
   }
 
   // =====================================================================
@@ -1379,6 +1386,21 @@
     R.ensureFont().then(() => { buildPresets(); buildShapeTiles(); });
     registerServiceWorker();
   }
+
+  // API interna para js/extras.js
+  window.QRS.app = {
+    get doc() { return doc; },
+    get lastOut() { return lastOut; },
+    get lastBuilt() { return lastBuilt; },
+    DEFAULT_DOC, hooks, commitMany, toast, requireCode, downloadBlob, fileBase, hydrateIcons, mergeDeep, clone, store,
+    // Sustituye el documento entero (abrir un enlace, editar un código leído). Ctrl+Z lo revierte.
+    replaceDoc(next, key) {
+      checkpoint(key || "replace");
+      doc = cleanDoc(next);
+      currentLibId = null;
+      docReplaced();
+    }
+  };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
