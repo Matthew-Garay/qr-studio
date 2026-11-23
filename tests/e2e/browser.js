@@ -1,0 +1,173 @@
+// Pruebas en un navegador real (Chrome): node tests/e2e/browser.js
+// Requiere puppeteer-core (npm i --no-save puppeteer-core) y Chrome instalado.
+// Ruta de Chrome: variable CHROME_PATH o las rutas habituales de Windows, macOS y Linux.
+const http = require("http");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const puppeteer = require("puppeteer-core");
+
+const ROOT = path.resolve(__dirname, "..", "..");
+const PORT = 5190;
+const BASE = "http://localhost:" + PORT + "/";
+const CHROME = [
+  process.env.CHROME_PATH,
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser"
+].find((p) => p && fs.existsSync(p));
+
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".txt": "text/plain", ".xml": "application/xml" };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split("?")[0]);
+  if (p.endsWith("/")) p += "index.html";
+  const file = path.join(ROOT, p);
+  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream" });
+    res.end(data);
+  });
+});
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let failures = 0;
+function check(name, ok, detail) {
+  console.log((ok ? "  ✔ " : "  ✖ ") + name + (detail ? " — " + detail : ""));
+  if (!ok) failures++;
+}
+
+(async () => {
+  if (!CHROME) { console.error("No se encontró Chrome. Define CHROME_PATH."); process.exit(1); }
+  await new Promise((r) => server.listen(PORT, r));
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new", args: ["--no-sandbox"] });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  const dl = fs.mkdtempSync(path.join(os.tmpdir(), "qrstudio-"));
+  const cdp = await page.target().createCDPSession();
+  await cdp.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: dl });
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+  await page.setViewport({ width: 1440, height: 900 });
+  await page.goto(BASE, { waitUntil: "networkidle0" });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle0" });
+  await page.evaluate(() => { window.__csp = []; document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(e.violatedDirective + " " + e.blockedURI)); });
+  await wait(1500);
+
+  console.log("Arranque");
+  check("la política de seguridad está activa", await page.evaluate(() => !!document.querySelector('meta[http-equiv="Content-Security-Policy"]')));
+  check("el código inicial se lee", (await page.$eval(".check-item .check-title", (e) => e.textContent)) === "Se lee correctamente");
+
+  console.log("Logo");
+  // Con logo (icono o imagen) el código debe terminar de dibujarse también con la política de seguridad activa.
+  await page.evaluate(() => { document.querySelector('[data-sect="logo"]').open = true; });
+  await page.click('.icon-pick[data-icon-name="wifi"]');
+  await wait(2500);
+  const logoState = await page.evaluate(() => ({
+    drawn: !!(window.QRS.app.lastOut && window.QRS.app.lastOut.svg.includes("<image")),
+    read: document.querySelector(".check-item .check-title").textContent
+  }));
+  check("con un icono como logo el código lleva el logo", logoState.drawn);
+  check("con un icono como logo el código se lee", logoState.read === "Se lee correctamente", logoState.read);
+  await page.click("#logoRemove");
+  await wait(800);
+
+  console.log("Tipos de contenido");
+  const types = await page.evaluate(async () => {
+    const { encode: E, render: R } = window.QRS;
+    const samples = {
+      url: { url: "tunegocio.com/menu" }, text: { text: "Hola, año ñandú 🙂" },
+      wifi: { ssid: "Casa;2", password: "p@ss:w,rd", enc: "WPA" },
+      vcard: { firstName: "Ana", lastName: "López", org: "Taller, S.A.", mobile: "+52 55 1234 5678" },
+      email: { to: "hola@ejemplo.com", subject: "Cita" }, sms: { phone: "+525512345678", message: "Hola" },
+      tel: { phone: "+525512345678" }, whatsapp: { phone: "5215512345678", message: "¿Hay mesa?" },
+      location: { lat: "19.4326", lng: "-99.1332", mode: "maps" },
+      event: { title: "Boda", start: "2026-12-05T18:30" }, social: { network: "instagram", handle: "@taller" },
+      crypto: { coin: "bitcoin", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh" }
+    };
+    const out = {};
+    for (const [t, f] of Object.entries(samples)) {
+      const b = E.build(t, f);
+      const o = await R.compose(window.QRS.app.doc, b.data);
+      out[t] = (await R.verify(o, b.data)).ok;
+    }
+    return out;
+  });
+  for (const [t, ok] of Object.entries(types)) check(t + " se lee", ok);
+
+  console.log("Selector de color");
+  await page.evaluate(() => { document.querySelector('[data-sect="color"]').open = true; });
+  await page.click('.color[data-color="style.fill.c1"] .swatch-btn');
+  await wait(200);
+  check("la paleta se abre", await page.$eval(".cp", (e) => !e.hidden));
+  await page.click('.cp [data-mode="rgb"]');
+  await page.click('[data-rgb="r"]', { clickCount: 3 });
+  await page.type('[data-rgb="r"]', "200");
+  check("RGB cambia el color", (await page.evaluate(() => window.QRS.app.doc.style.fill.c1)).startsWith("#C8"));
+  await page.click('.cp [data-mode="hex"]');
+  await page.click(".cp-hex", { clickCount: 3 });
+  await page.type(".cp-hex", "#1E3");
+  check("un hex a medio escribir no se aplica", (await page.evaluate(() => window.QRS.app.doc.style.fill.c1)) !== "#11EE33");
+  await page.type(".cp-hex", "A8A");
+  check("el hex completo sí se aplica", (await page.evaluate(() => window.QRS.app.doc.style.fill.c1)) === "#1E3A8A");
+  await page.click('.color[data-color="style.fill.c1"] .swatch-btn');
+  await wait(150);
+  check("un segundo clic en la muestra cierra la paleta", await page.$eval(".cp", (e) => e.hidden));
+
+  console.log("Exportar");
+  for (const fmt of ["png", "svg", "pdf"]) {
+    await page.click('[data-pref=format][data-value="' + fmt + '"]');
+    await page.click("#downloadBtn");
+    await wait(1500);
+  }
+  const files = fs.readdirSync(dl);
+  for (const ext of ["png", "svg", "pdf"]) check("se descarga " + ext.toUpperCase(), files.some((f) => f.endsWith("." + ext)));
+
+  console.log("Enlaces de entrada");
+  await page.goto(BASE + "?enlace=" + encodeURIComponent("https://wa.me/5215512345678"), { waitUntil: "networkidle0" });
+  await wait(800);
+  check("contenido compartido abre WhatsApp", await page.evaluate(() => window.QRS.app.doc.type === "whatsapp"));
+  await page.goto(BASE + "?texto=" + encodeURIComponent("Mira esto (https://ejemplo.com/a)."), { waitUntil: "networkidle0" });
+  await wait(800);
+  check("texto compartido usa el enlace sin la puntuación final", await page.evaluate(() => window.QRS.app.doc.content.url && window.QRS.app.doc.content.url.url === "https://ejemplo.com/a"));
+  await page.goto(BASE + "?accion=leer", { waitUntil: "networkidle0" });
+  await wait(500);
+  check("?accion=leer abre el lector", await page.$eval("#readDlg", (d) => d.open));
+
+  console.log("Pantallas");
+  const sizes = [[1920, 1080], [1366, 768], [1024, 768], [820, 1180], [768, 1024], [700, 900], [600, 900], [390, 844], [360, 740], [320, 640]];
+  for (const [w, h] of sizes) {
+    await page.setViewport({ width: w, height: h });
+    await wait(300);
+    // Se quita la defensa overflow-x: clip para medir el desborde real.
+    const over = await page.evaluate(() => {
+      document.body.style.overflowX = "visible";
+      const o = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      document.body.style.overflowX = "";
+      return o;
+    });
+    check(w + "×" + h + " sin desbordes", over <= 0, over > 0 ? over + " px de más" : "");
+  }
+  await page.setViewport({ width: 360, height: 740 });
+  for (const id of ["#libraryBtn", "#batchBtn", "#sheetBtn", "#readBtn"]) {
+    await page.evaluate((s) => document.querySelector(s).click(), id);
+    await wait(500);
+    const fit = await page.evaluate(() => { const d = document.querySelector("dialog[open]"); if (!d) return "sin diálogo"; const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && d.scrollWidth <= d.clientWidth ? "" : Math.round(r.left) + ".." + Math.round(r.right); });
+    check("diálogo " + id.slice(1) + " cabe en 360 px", fit === "", fit);
+    await page.keyboard.press("Escape");
+    await wait(200);
+  }
+
+  console.log("Seguridad y errores");
+  const csp = await page.evaluate(() => window.__csp || []);
+  check("ninguna violación de la política de seguridad", !csp.length, csp.join(", "));
+  check("sin errores en la consola", !errors.length, errors.slice(0, 3).join(" | "));
+
+  await browser.close();
+  server.close();
+  fs.rmSync(dl, { recursive: true, force: true });
+  console.log(failures ? "\n" + failures + " comprobaciones fallaron" : "\nTodo correcto");
+  process.exit(failures ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

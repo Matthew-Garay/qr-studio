@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Página no encontrada · QR Studio</title>
+  <meta name="robots" content="noindex">
+  <style>
+    :root { --mesa: #d5dbdf; --linea: rgba(23,33,43,.12); --linea2: rgba(23,33,43,.06); --papel: #f7f9fa; --tinta: #17212b; --grafito: #55626d; --cobalto: #2b3bd6; }
+    @media (prefers-color-scheme: dark) { :root { --mesa: #0f1418; --linea: rgba(228,233,236,.08); --linea2: rgba(228,233,236,.04); --papel: #182026; --tinta: #e4e9ec; --grafito: #98a6b1; --cobalto: #8f99ff; } }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
+      font: 16px/1.5 ui-sans-serif, system-ui, sans-serif; color: var(--tinta);
+      background-color: var(--mesa);
+      background-image: linear-gradient(var(--linea) 1px, transparent 1px), linear-gradient(90deg, var(--linea) 1px, transparent 1px),
+        linear-gradient(var(--linea2) 1px, transparent 1px), linear-gradient(90deg, var(--linea2) 1px, transparent 1px);
+      background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+    }
+    main { max-width: 420px; padding: 32px; border-radius: 16px; background: var(--papel); text-align: center; box-shadow: 0 24px 60px -18px rgba(23,33,43,.45); }
+    svg { width: 56px; height: 56px; }
+    h1 { font-size: 26px; line-height: 1.2; margin: 18px 0 8px; letter-spacing: -.01em; }
+    p { margin: 0 0 22px; color: var(--grafito); }
+    a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 10px; background: var(--cobalto); color: #fff; font-weight: 650; text-decoration: none; }
+    a:focus-visible { outline: 2px solid var(--cobalto); outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#17212B"/><g fill="none" stroke="#F7F9FA" stroke-width="4.5"><rect x="12" y="12" width="15" height="15" rx="3.5"/><rect x="37" y="12" width="15" height="15" rx="3.5"/><rect x="12" y="37" width="15" height="15" rx="3.5"/></g><rect x="38.5" y="38.5" width="6" height="6" rx="1.5" fill="#8F99FF"/><rect x="46" y="46" width="6" height="6" rx="1.5" fill="#F7F9FA"/></svg>
+    <h1>Esta página no existe</h1>
+    <p>Puede que el enlace esté mal escrito o que la página se haya movido.</p>
+    <a id="home" href="/">Ir a QR Studio</a>
+  </main>
+  <script>
+    // Funciona tanto en GitHub Pages (/qr-studio/) como en la raíz de un dominio propio.
+    var m = location.pathname.match(/^\/qr-studio\//i);
+    if (m) document.getElementById("home").href = m[0];
+  </script>
+</body>
+</html>

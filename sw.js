@@ -1,11 +1,11 @@
 // QR Studio — service worker: guarda la app para que funcione sin conexión.
-const CACHE = "qr-studio-v3";
+const CACHE = "qr-studio-v4";
 const ASSETS = [
-  "./", "./index.html", "./css/style.css", "./manifest.webmanifest", "./icons/icon.svg",
+  "./", "./index.html", "./css/style.css", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/favicon-32.png",
   "./fonts/bricolage-latin-wght.woff2",
-  "./js/app.js", "./js/extras.js", "./js/render.js", "./js/icons.js", "./js/font-data.js",
+  "./js/boot.js", "./js/app.js", "./js/extras.js", "./js/render.js", "./js/icons.js", "./js/font-data.js",
   "./js/core/encode.js", "./js/core/checks.js", "./js/core/zip.js", "./js/core/batch.js", "./js/core/sanitize.js",
-  "./js/core/parse.js", "./js/core/sheet.js", "./js/core/share.js", "./js/core/palette.js",
+  "./js/core/parse.js", "./js/core/sheet.js", "./js/core/share.js", "./js/core/palette.js", "./js/core/color.js", "./js/colorpicker.js",
   "./js/vendor/qr-code-styling.js", "./js/vendor/jspdf.umd.min.js", "./js/vendor/jsQR.js"
 ];
 
@@ -23,7 +23,14 @@ self.addEventListener("activate", (e) => {
 
 // Red primero (para recibir actualizaciones) y caché si no hay conexión.
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  // Las direcciones con parámetros (?texto=… de «Compartir», atajos) pueden llevar datos privados:
+  // nunca se guardan en caché. Sin conexión se sirve la página principal.
+  if (url.search) {
+    e.respondWith(fetch(e.request).catch(() => caches.match(e.request.mode === "navigate" ? "./" : e.request, { ignoreSearch: true })));
+    return;
+  }
   e.respondWith(
     fetch(e.request)
       .then((res) => {

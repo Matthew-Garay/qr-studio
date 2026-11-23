@@ -3,20 +3,55 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>QR Studio</title>
-  <meta name="description" content="Crea códigos QR personalizados: enlaces, Wi-Fi, contactos, eventos y más. Colores, degradados, logo, marcos y prueba de lectura. Funciona sin conexión y tus datos no salen de tu equipo.">
+  <title>QR Studio: generador de códigos QR personalizados y gratis</title>
+  <meta name="description" content="Crea códigos QR personalizados gratis: enlaces, Wi-Fi, contactos, WhatsApp, eventos y más. Colores, degradados, logo, marcos, prueba de lectura y descarga en PNG, SVG y PDF. Sin registro y sin conexión: tus datos no salen de tu equipo.">
+  <link rel="canonical" href="https://matthew-garay.github.io/qr-studio/">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#D5DBDF" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#101519" media="(prefers-color-scheme: dark)">
+
+  <!-- Vista previa al compartir el enlace (WhatsApp, Facebook, X, LinkedIn…) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="QR Studio">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:url" content="https://matthew-garay.github.io/qr-studio/">
+  <meta property="og:title" content="QR Studio: códigos QR con tu estilo">
+  <meta property="og:description" content="Crea códigos QR personalizados gratis, sin registro y sin conexión. Logo, colores, marcos y descarga en PNG, SVG y PDF.">
+  <meta property="og:image" content="https://matthew-garay.github.io/qr-studio/icons/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="QR Studio: un código QR con marco «Escanéame» sobre una mesa de trabajo">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="QR Studio: códigos QR con tu estilo">
+  <meta name="twitter:description" content="Crea códigos QR personalizados gratis, sin registro y sin conexión.">
+  <meta name="twitter:image" content="https://matthew-garay.github.io/qr-studio/icons/og-image.png">
+
+  <!-- Iconos -->
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./css/style.css">
-  <script>
-    // Aplica el tema guardado antes de pintar para evitar el parpadeo.
-    try { var t = localStorage.getItem("qrstudio.tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-    // El manifiesto y la precarga de la fuente solo funcionan servidos por http(s), no con doble clic.
-    if (/^https?:$/.test(location.protocol)) {
-      document.write('<link rel="manifest" href="./manifest.webmanifest"><link rel="preload" href="./fonts/bricolage-latin-wght.woff2" as="font" type="font/woff2" crossorigin>');
-    }
+  <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="QR Studio">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "QR Studio",
+    "url": "https://matthew-garay.github.io/qr-studio/",
+    "description": "Generador de códigos QR personalizados que funciona sin conexión.",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Cualquiera con un navegador moderno",
+    "inLanguage": "es",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Matthew Garay", "url": "https://github.com/Matthew-Garay" }
+  }
   </script>
+
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="./js/boot.js"></script>
 </head>
 <body>
   <a class="skip" href="#editor">Saltar al editor</a>
@@ -36,12 +71,17 @@
       <button type="button" class="icon-btn" id="undoBtn" data-icon="undo" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled></button>
       <button type="button" class="icon-btn" id="redoBtn" data-icon="redo" aria-label="Rehacer" title="Rehacer (Ctrl+Y)" disabled></button>
       <span class="bar-sep" aria-hidden="true"></span>
-      <button type="button" class="bar-btn" id="readBtn" data-icon="scan"><span>Leer QR</span></button>
-      <button type="button" class="bar-btn" id="batchBtn" data-icon="stack"><span>Lote</span></button>
       <button type="button" class="bar-btn" id="libraryBtn" data-icon="library"><span>Biblioteca</span><span class="count" id="libCount" aria-label="códigos guardados">0</span></button>
-      <span class="bar-sep" aria-hidden="true"></span>
-      <button type="button" class="icon-btn" id="themeBtn" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro u oscuro"></button>
-      <button type="button" class="icon-btn" id="helpBtn" data-icon="help" aria-label="Atajos de teclado y ayuda" title="Ayuda (?)"></button>
+      <!-- En pantallas estrechas este grupo se convierte en el menú «Más opciones» -->
+      <button type="button" class="icon-btn more-btn" id="moreBtn" data-icon="dots" aria-label="Más opciones" aria-expanded="false" aria-controls="barMore"></button>
+      <div class="bar-more" id="barMore">
+        <button type="button" class="bar-btn" id="readBtn" data-icon="scan"><span>Leer QR</span></button>
+        <button type="button" class="bar-btn" id="batchBtn" data-icon="stack"><span>Lote</span></button>
+        <button type="button" class="bar-btn" id="installBtn" data-icon="download" hidden><span>Instalar app</span></button>
+        <span class="bar-sep" aria-hidden="true"></span>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro u oscuro"></button>
+        <button type="button" class="icon-btn" id="helpBtn" data-icon="help" aria-label="Atajos de teclado y ayuda" title="Ayuda (?)"><span class="menu-label">Ayuda y atajos</span></button>
+      </div>
     </div>
   </header>
 
@@ -438,7 +478,9 @@
   <script src="./js/core/sheet.js"></script>
   <script src="./js/core/share.js"></script>
   <script src="./js/core/palette.js"></script>
+  <script src="./js/core/color.js"></script>
   <script src="./js/render.js"></script>
+  <script src="./js/colorpicker.js" defer></script>
   <script src="./js/app.js" defer></script>
   <script src="./js/extras.js" defer></script>
 </body>
