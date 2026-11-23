@@ -1,0 +1,266 @@
+// QR Studio — motor de dibujo.
+// Une el código (qr-code-styling), el fondo, el marco y su texto en un único SVG.
+// Ese SVG es la fuente de todo: vista previa, PNG/JPG/WebP, PDF, miniaturas y la prueba de lectura.
+window.QRS = window.QRS || {};
+window.QRS.render = (function () {
+  "use strict";
+
+  const CARD = 1000; // lado del fondo del código, en unidades del SVG
+  const FONT_FAMILY = "QRS Bricolage";
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  const FRAMES = {
+    none: { label: "Sin marco", text: false },
+    border: { label: "Borde", text: false },
+    "label-bottom": { label: "Etiqueta abajo", text: true },
+    "label-top": { label: "Etiqueta arriba", text: true },
+    bubble: { label: "Globo", text: true },
+    viewfinder: { label: "Visor", text: true }
+  };
+
+  // ---------- fuente para medir y dibujar el texto del marco ----------
+  let fontReady = null;
+  function ensureFont() {
+    if (fontReady) return fontReady;
+    fontReady = (async () => {
+      try {
+        const face = new FontFace(FONT_FAMILY, "url(data:font/woff2;base64," + window.QRS.FONT_WOFF2 + ")", { weight: "200 800" });
+        await face.load();
+        document.fonts.add(face);
+      } catch (e) { console.warn("No se cargó la fuente del marco", e); }
+    })();
+    return fontReady;
+  }
+  let measureCtx = null;
+  function textWidth(text, size, weight) {
+    measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
+    measureCtx.font = weight + " " + size + "px '" + FONT_FAMILY + "', sans-serif";
+    return measureCtx.measureText(text).width;
+  }
+
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  // ---------- opciones para qr-code-styling ----------
+  function paint(fill) {
+    if (!fill || fill.mode === "solid") return { color: fill ? fill.c1 : "#000" };
+    return {
+      gradient: {
+        type: fill.mode === "radial" ? "radial" : "linear",
+        rotation: ((fill.angle || 0) * Math.PI) / 180,
+        colorStops: [{ offset: 0, color: fill.c1 }, { offset: 1, color: fill.c2 }]
+      }
+    };
+  }
+
+  function libOptions(d, data, size, withImage) {
+    const st = d.style;
+    const o = {
+      type: "svg",
+      width: size,
+      height: size,
+      data: window.QRS.encode.toQrBytes(data),
+      margin: 0,
+      shape: st.shape === "circle" ? "circle" : "square",
+      qrOptions: { typeNumber: 0, mode: "Byte", errorCorrectionLevel: st.ecc },
+      // roundSize:false da módulos exactos, pero la librería falla con la silueta circular.
+      dotsOptions: Object.assign({ type: st.dots, roundSize: st.shape === "circle" }, paint(st.fill)),
+      cornersSquareOptions: { type: st.eyeFrame },
+      cornersDotOptions: { type: st.eyeDot },
+      backgroundOptions: { color: "transparent" }
+    };
+    if (!st.eyes.same) {
+      Object.assign(o.cornersSquareOptions, { color: st.eyes.frame });
+      Object.assign(o.cornersDotOptions, { color: st.eyes.dot });
+    }
+    if (withImage && d.logo && d.logo.src) {
+      o.image = d.logo.src;
+      o.imageOptions = { hideBackgroundDots: !!d.logo.hideDots, imageSize: d.logo.size, margin: d.logo.margin, crossOrigin: "anonymous", saveAsBlob: true };
+    }
+    return o;
+  }
+
+  async function libSvg(options) {
+    const qr = new QRCodeStyling(options);
+    const blob = await qr.getRawData("svg");
+    const text = typeof blob === "string" ? blob : await blob.text();
+    return { qr, text };
+  }
+
+  function moduleCountFor(d, data) {
+    const probe = new QRCodeStyling(libOptions(d, data, 200, false));
+    if (!probe._qr) throw new Error("overflow");
+    return probe._qr.getModuleCount();
+  }
+
+  // Inserta el SVG de la librería como <svg> anidado en (x, y) con lado `size`.
+  function nestSvg(svgText, x, y, size, viewSize) {
+    const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+    const root = doc.documentElement;
+    root.setAttribute("x", x);
+    root.setAttribute("y", y);
+    root.setAttribute("width", size);
+    root.setAttribute("height", size);
+    root.setAttribute("viewBox", "0 0 " + viewSize + " " + viewSize);
+    root.setAttribute("overflow", "visible");
+    return new XMLSerializer().serializeToString(root).replace(/^<\?xml[^>]*>\s*/, "");
+  }
+
+  function gradientDef(id, fill) {
+    const stops = '<stop offset="0" stop-color="' + esc(fill.c1) + '"/><stop offset="1" stop-color="' + esc(fill.c2) + '"/>';
+    if (fill.mode === "radial") return '<radialGradient id="' + id + '" cx=".5" cy=".5" r=".72">' + stops + "</radialGradient>";
+    return '<linearGradient id="' + id + '" x1="0" y1=".5" x2="1" y2=".5" gradientTransform="rotate(' + (Number(fill.angle) || 0) + ' .5 .5)">' + stops + "</linearGradient>";
+  }
+
+  // ---------- composición completa ----------
+  async function compose(d, data, opts) {
+    opts = opts || {};
+    const st = d.style;
+    const frame = FRAMES[d.frame.type] ? d.frame.type : "none";
+    const hasText = FRAMES[frame].text && String(d.frame.text || "").trim().length > 0;
+    if (hasText) await ensureFont();
+
+    let n;
+    try { n = moduleCountFor(d, data); } catch (e) { throw overflowError(); }
+    const q = Math.max(0, st.quiet | 0);
+    const qrSize = (CARD * n) / (n + 2 * q);
+    const qrOffset = (CARD - qrSize) / 2;
+    const { text: qrText } = await libSvg(libOptions(d, data, Math.round(qrSize * 100) / 100, !opts.noLogo));
+
+    const defs = [];
+    const filled = frame === "border" || frame === "label-bottom" || frame === "label-top" || frame === "bubble";
+    let bgFill;
+    if (st.bg.mode === "transparent") bgFill = filled ? "#ffffff" : "none";
+    else if (st.bg.mode === "solid") bgFill = esc(st.bg.c1);
+    else { defs.push(gradientDef("qrs-bg", st.bg)); bgFill = "url(#qrs-bg)"; }
+
+    const r = Math.max(0, Math.min(50, st.bg.radius || 0)) * 10;
+    const fc = esc(d.frame.color);
+    const tc = esc(frame === "viewfinder" ? d.frame.color : d.frame.textColor);
+    const label = String(d.frame.text || "").trim();
+
+    let W = CARD, H = CARD, cx = 0, cy = 0;
+    const back = [], front = [];
+    let textBox = null; // { x, y, w, h }
+
+    const T = 40; // grosor del marco
+    const LABEL = 220;
+    const outerR = Math.max(r + T, 36);
+
+    if (frame === "border") {
+      W = H = CARD + 2 * T; cx = cy = T;
+      back.push('<rect width="' + W + '" height="' + H + '" rx="' + outerR + '" fill="' + fc + '"/>');
+    } else if (frame === "label-bottom" || frame === "label-top") {
+      W = CARD + 2 * T; H = CARD + T + LABEL; cx = T;
+      cy = frame === "label-top" ? LABEL : T;
+      back.push('<rect width="' + W + '" height="' + H + '" rx="' + outerR + '" fill="' + fc + '"/>');
+      textBox = { x: 0, y: frame === "label-top" ? 0 : CARD + T, w: W, h: LABEL - T / 2 };
+      if (frame === "label-top") textBox.y = T / 2;
+    } else if (frame === "bubble") {
+      W = CARD + 2 * T; cx = cy = T;
+      back.push('<rect width="' + W + '" height="' + (CARD + 2 * T) + '" rx="' + outerR + '" fill="' + fc + '"/>');
+      const pillY = CARD + 2 * T + 64, pillH = 190;
+      H = pillY + pillH;
+      if (hasText) {
+        const fs = fitSize(label, 120, W - 220);
+        const pw = Math.min(W, Math.max(520, textWidth(label, fs, 700) + 170));
+        const px = (W - pw) / 2, mid = W / 2;
+        back.push('<path d="M' + (mid - 46) + " " + (pillY + 2) + " L" + mid + " " + (pillY - 52) + " L" + (mid + 46) + " " + (pillY + 2) + ' Z" fill="' + fc + '"/>');
+        back.push('<rect x="' + px + '" y="' + pillY + '" width="' + pw + '" height="' + pillH + '" rx="' + pillH / 2 + '" fill="' + fc + '"/>');
+        textBox = { x: 0, y: pillY, w: W, h: pillH, size: fs };
+      } else H = CARD + 2 * T;
+    } else if (frame === "viewfinder") {
+      const pad = 80, gap = 34, len = 190, sw = 26;
+      W = CARD + 2 * pad; cx = cy = pad;
+      const a = pad - gap, b = pad + CARD + gap;
+      const corner = (x, y, dx, dy) => '<path d="M' + x + " " + (y + dy * len) + " V" + (y + dy * 24) + " Q" + x + " " + y + " " + (x + dx * 24) + " " + y + " H" + (x + dx * len) + '"/>';
+      front.push('<g fill="none" stroke="' + fc + '" stroke-width="' + sw + '" stroke-linecap="round">' +
+        corner(a, a, 1, 1) + corner(b, a, -1, 1) + corner(a, b, 1, -1) + corner(b, b, -1, -1) + "</g>");
+      H = hasText ? CARD + pad + 250 : CARD + 2 * pad;
+      if (hasText) textBox = { x: 0, y: CARD + pad + 40, w: W, h: 200 };
+    }
+
+    if (hasText && textBox) {
+      const fs = textBox.size || fitSize(label, frame === "viewfinder" ? 124 : 116, textBox.w - 160);
+      const baseline = textBox.y + textBox.h / 2 + fs * 0.34;
+      defs.push("<style>@font-face{font-family:'" + FONT_FAMILY + "';src:url(data:font/woff2;base64," + window.QRS.FONT_WOFF2 + ") format('woff2');font-weight:200 800;}</style>");
+      front.push('<text x="' + (textBox.x + textBox.w / 2) + '" y="' + baseline.toFixed(1) + '" text-anchor="middle" font-family="\'' + FONT_FAMILY + '\', sans-serif" font-weight="700" font-size="' + fs.toFixed(1) + '" letter-spacing="1" fill="' + tc + '">' + esc(label) + "</text>");
+    }
+
+    const card = bgFill === "none" ? "" : '<rect x="' + cx + '" y="' + cy + '" width="' + CARD + '" height="' + CARD + '" rx="' + r + '" fill="' + bgFill + '"/>';
+    const nested = nestSvg(qrText, cx + qrOffset, cy + qrOffset, qrSize, Math.round(qrSize * 100) / 100);
+
+    const svg = '<svg xmlns="' + SVG_NS + '" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '">' +
+      (defs.length ? "<defs>" + defs.join("") + "</defs>" : "") + back.join("") + card + nested + front.join("") + "</svg>";
+
+    return { svg, width: W, height: H, moduleCount: n, version: (n - 17) / 4 };
+  }
+
+  function fitSize(text, base, maxW) {
+    const w = textWidth(text, base, 700);
+    return w > maxW ? Math.max(44, (base * maxW) / w) : base;
+  }
+
+  function overflowError() {
+    const e = new Error("El contenido no cabe en un código QR. Acórtalo o baja la corrección de errores.");
+    e.code = "overflow";
+    return e;
+  }
+
+  // ---------- salida a imagen ----------
+  function svgDataUrl(svg) {
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("No se pudo dibujar el código."));
+      img.src = src;
+    });
+  }
+
+  async function rasterize(out, width, fill) {
+    const height = Math.round((width * out.height) / out.width);
+    const img = await loadImage(svgDataUrl(out.svg));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (fill) { ctx.fillStyle = fill; ctx.fillRect(0, 0, width, height); }
+    ctx.drawImage(img, 0, 0, width, height);
+    return canvas;
+  }
+
+  function canvasToBlob(canvas, type, quality) {
+    return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("El navegador no pudo crear la imagen."))), type, quality));
+  }
+
+  // Prueba de lectura real con jsQR sobre una imagen rasterizada del diseño.
+  async function verify(out, expected) {
+    if (typeof jsQR !== "function") return { ok: null };
+    const px = Math.max(480, Math.min(1400, Math.round(out.moduleCount * 7 * (out.width / CARD))));
+    const canvas = await rasterize(out, px, "#ffffff");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const res = jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
+    if (!res) return { ok: false, reason: "unreadable" };
+    let decoded = res.data;
+    try { decoded = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(res.binaryData)); } catch (_) {}
+    return { ok: decoded === expected, decoded, reason: decoded === expected ? "" : "mismatch" };
+  }
+
+  // Muestra de forma para los selectores visuales: solo la esquina superior izquierda.
+  async function tile(d, data) {
+    const size = 300;
+    const { text } = await libSvg(libOptions(d, data, size, false));
+    const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+    const root = doc.documentElement;
+    root.setAttribute("viewBox", "0 0 " + size * 0.46 + " " + size * 0.46);
+    root.setAttribute("width", "100%");
+    root.setAttribute("height", "100%");
+    return svgDataUrl(new XMLSerializer().serializeToString(root).replace(/^<\?xml[^>]*>\s*/, ""));
+  }
+
+  return { compose, rasterize, canvasToBlob, verify, tile, svgDataUrl, ensureFont, FRAMES, CARD };
+})();

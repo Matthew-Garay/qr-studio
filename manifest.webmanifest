@@ -1,0 +1,14 @@
+{
+  "name": "QR Studio",
+  "short_name": "QR Studio",
+  "description": "Crea códigos QR personalizados sin conexión.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#D5DBDF",
+  "theme_color": "#17212B",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,90 @@
+// QR Studio — comprobaciones de legibilidad.
+// Revisa el diseño y devuelve avisos claros antes de imprimir.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else { root.QRS = root.QRS || {}; root.QRS.checks = api; }
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  function hexToRgb(hex) {
+    let h = String(hex || "").replace("#", "").trim();
+    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+    const n = parseInt(h.slice(0, 6), 16);
+    if (!isFinite(n)) return [0, 0, 0];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function luminance(hex) {
+    const c = hexToRgb(hex).map((v) => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(a, b) {
+    const la = luminance(a), lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  const ECC_CAPACITY = { L: 7, M: 15, Q: 25, H: 30 };
+  const MODULE_MM = 0.4; // tamaño de módulo cómodo para cámaras de teléfono
+
+  function minPrintCm(moduleCount, quiet) {
+    const cm = ((moduleCount + 2 * quiet) * MODULE_MM) / 10;
+    return Math.max(2, Math.ceil(cm * 10) / 10);
+  }
+
+  // input: { fg: [hex], bg: [hex] | null (transparente), ecc, logo (0..0.5), quiet, moduleCount }
+  function analyze(o) {
+    const out = [];
+
+    // Contraste
+    if (!o.bg || !o.bg.length) {
+      out.push({ id: "contrast", level: "warn", title: "Fondo transparente", detail: "Se leerá bien solo si lo pones sobre un fondo claro y liso." });
+    } else {
+      let worst = Infinity;
+      for (const f of o.fg) for (const b of o.bg) worst = Math.min(worst, contrast(f, b));
+      const avg = (list) => list.reduce((s, c) => s + luminance(c), 0) / list.length;
+      const inverted = avg(o.fg) > avg(o.bg);
+      const ratio = worst.toFixed(1).replace(".0", "");
+      if (worst < 3) {
+        out.push({ id: "contrast", level: "bad", title: "Poco contraste (" + ratio + ":1)", detail: "La cámara no distingue los módulos del fondo. Oscurece los módulos o aclara el fondo.", fix: { label: "Usar negro sobre blanco", action: "colors-default" } });
+      } else if (inverted) {
+        out.push({ id: "contrast", level: "warn", title: "Colores invertidos", detail: "Módulos claros sobre fondo oscuro: los teléfonos recientes lo leen, algunos lectores antiguos no.", fix: { label: "Intercambiar colores", action: "colors-swap" } });
+      } else if (worst < 4.5) {
+        out.push({ id: "contrast", level: "warn", title: "Contraste justo (" + ratio + ":1)", detail: "Se lee con buena luz. Con poca luz o impreso pequeño puede fallar." });
+      } else {
+        out.push({ id: "contrast", level: "ok", title: "Buen contraste (" + ratio + ":1)", detail: "Los módulos se distinguen bien del fondo." });
+      }
+    }
+
+    // Logo
+    if (o.logo > 0) {
+      const cap = ECC_CAPACITY[o.ecc] || 15;
+      const lowEcc = o.ecc === "L" || o.ecc === "M";
+      if (lowEcc && o.logo > 0.2) {
+        out.push({ id: "logo", level: o.logo > 0.35 ? "bad" : "warn", title: "Logo grande para la corrección " + o.ecc, detail: "Con corrección " + o.ecc + " el código solo se recupera del " + cap + " % de daño. Sube a H para que el logo no estorbe.", fix: { label: "Cambiar a corrección H", action: "ecc-h" } });
+      } else if (o.logo > 0.42) {
+        out.push({ id: "logo", level: "warn", title: "Logo al límite", detail: "Tapa casi todo lo que el código puede perder. Redúcelo un poco si vas a imprimir pequeño." });
+      } else {
+        out.push({ id: "logo", level: "ok", title: "El logo cabe sin problema", detail: "La corrección " + o.ecc + " compensa lo que tapa." });
+      }
+    }
+
+    // Margen (zona de silencio)
+    if (o.quiet >= 4) out.push({ id: "quiet", level: "ok", title: "Margen correcto", detail: "Deja " + o.quiet + " módulos libres alrededor, lo que pide la norma." });
+    else if (o.quiet >= 2) out.push({ id: "quiet", level: "warn", title: "Margen justo", detail: "Funciona sobre fondo liso. Sobre fotos o dibujos usa 4 módulos.", fix: { label: "Poner margen de 4", action: "quiet-4" } });
+    else out.push({ id: "quiet", level: "bad", title: "Sin margen", detail: "Sin espacio libre alrededor, la cámara no encuentra dónde empieza el código.", fix: { label: "Poner margen de 4", action: "quiet-4" } });
+
+    // Densidad
+    const n = o.moduleCount;
+    const cm = minPrintCm(n, o.quiet);
+    if (n > 97) out.push({ id: "density", level: "bad", title: "Demasiado contenido", detail: "Con " + n + " × " + n + " módulos cuesta leerlo. Acorta el enlace o el texto." });
+    else if (n > 57) out.push({ id: "density", level: "warn", title: "Código denso", detail: "Imprímelo de al menos " + cm + " cm por lado." });
+    else out.push({ id: "density", level: "ok", title: "Tamaño mínimo " + cm + " cm", detail: "Para leerlo a más distancia, cuenta 1 cm por cada 10 cm de distancia." });
+
+    return out;
+  }
+
+  return { analyze, contrast, luminance, hexToRgb, minPrintCm };
+});
