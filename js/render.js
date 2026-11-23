@@ -239,15 +239,30 @@ window.QRS.render = (function () {
   // Prueba de lectura real con jsQR sobre una imagen rasterizada del diseño.
   async function verify(out, expected) {
     if (typeof jsQR !== "function") return { ok: null };
-    const px = Math.max(480, Math.min(1400, Math.round(out.moduleCount * 7 * (out.width / CARD))));
-    const canvas = await rasterize(out, px, "#ffffff");
+    // jsQR es sensible a la escala con módulos de puntos; se prueba a varios tamaños,
+    // como hace una cámara al acercarse o alejarse.
+    const base = Math.max(480, Math.min(1400, Math.round(out.moduleCount * 7 * (out.width / CARD))));
+    const img = await loadImage(svgDataUrl(out.svg));
+    for (const px of [base, Math.round(base * 0.7), Math.round(base * 0.5), Math.round(base * 1.3)]) {
+      const text = decodeImage(img, px, Math.round((px * out.height) / out.width));
+      if (text != null) return { ok: text === expected, decoded: text, reason: text === expected ? "" : "mismatch" };
+    }
+    return { ok: false, reason: "unreadable" };
+  }
+
+  // Lee un código de una imagen dibujada a w×h sobre blanco. Devuelve el texto (UTF-8) o null.
+  function decodeImage(img, w, h) {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const res = jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
-    if (!res) return { ok: false, reason: "unreadable" };
-    let decoded = res.data;
-    try { decoded = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(res.binaryData)); } catch (_) {}
-    return { ok: decoded === expected, decoded, reason: decoded === expected ? "" : "mismatch" };
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h);
+    const res = jsQR(data.data, w, h, { inversionAttempts: "attemptBoth" });
+    if (!res) return null;
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(res.binaryData)); } catch (_) { return res.data; }
   }
 
   // Muestra de forma para los selectores visuales: solo la esquina superior izquierda.
@@ -262,5 +277,5 @@ window.QRS.render = (function () {
     return svgDataUrl(new XMLSerializer().serializeToString(root).replace(/^<\?xml[^>]*>\s*/, ""));
   }
 
-  return { compose, rasterize, canvasToBlob, verify, tile, svgDataUrl, ensureFont, FRAMES, CARD };
+  return { compose, rasterize, canvasToBlob, verify, decodeImage, loadImage, tile, svgDataUrl, ensureFont, FRAMES, CARD };
 })();
