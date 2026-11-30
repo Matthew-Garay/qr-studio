@@ -81,6 +81,22 @@ window.QRS.render = (function () {
     return o;
   }
 
+  // Retoques sobre el SVG de la librería: color propio en cada esquina.
+  function retouch(svgText, d, size) {
+    const st = d.style;
+    if (st.eyes.mode !== "each") return svgText;
+    const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+    const { cornerIndex } = window.QRS.corners;
+    doc.querySelectorAll("rect[clip-path]").forEach((r) => {
+      const ref = r.getAttribute("clip-path");
+      const kind = /clip-path-corners-square-color-/.test(ref) ? "frame" : /clip-path-corners-dot-color-/.test(ref) ? "dot" : null;
+      if (!kind) return;
+      const i = cornerIndex(Number(r.getAttribute("x")), Number(r.getAttribute("y")), size);
+      r.setAttribute("fill", st.eyes.corners[i][kind]);
+    });
+    return new XMLSerializer().serializeToString(doc.documentElement);
+  }
+
   async function libSvg(options) {
     const qr = new QRCodeStyling(options);
     const blob = await qr.getRawData("svg");
@@ -126,7 +142,9 @@ window.QRS.render = (function () {
     const q = Math.max(0, st.quiet | 0);
     const qrSize = (CARD * n) / (n + 2 * q);
     const qrOffset = (CARD - qrSize) / 2;
-    const { text: qrText } = await libSvg(libOptions(d, data, Math.round(qrSize * 100) / 100, !opts.noLogo));
+    const libSize = Math.round(qrSize * 100) / 100;
+    const { text: rawQr } = await libSvg(libOptions(d, data, libSize, !opts.noLogo));
+    const qrText = retouch(rawQr, d, libSize);
 
     const defs = [];
     const filled = frame === "border" || frame === "label-bottom" || frame === "label-top" || frame === "bubble";

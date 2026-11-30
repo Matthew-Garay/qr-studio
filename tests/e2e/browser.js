@@ -148,6 +148,32 @@ function check(name, ok, detail) {
   await page.click('[data-bind="style.fill.mode"][data-value="solid"]');
   await wait(1500);
 
+  console.log("Color por esquina");
+  await page.click('[data-bind="style.eyes.mode"][data-value="each"]');
+  await wait(300);
+  check("«Cada esquina» muestra tres filas de color", (await page.$$('.corner-row')).length === 3);
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-corners", (d) => {
+    d.style.eyes.corners = [{ frame: "#C0392B", dot: "#C0392B" }, { frame: "#1F7A3A", dot: "#1F7A3A" }, { frame: "#2B3BD6", dot: "#2B3BD6" }];
+  }));
+  await wait(2500);
+  const cornerPx = await page.evaluate(async () => {
+    const { render: R } = window.QRS;
+    const out = window.QRS.app.lastOut;
+    const c = await R.rasterize(out, 1000, "#FFFFFF");
+    const ctx = c.getContext("2d");
+    const n = out.moduleCount, q = window.QRS.app.doc.style.quiet;
+    const size = (1000 * n) / (n + 2 * q), o = (1000 - size) / 2, m = size / n;
+    const at = (x, y) => Array.from(ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3));
+    return [at(o + 3.5 * m, o + 3.5 * m), at(o + (n - 3.5) * m, o + 3.5 * m), at(o + 3.5 * m, o + (n - 3.5) * m)];
+  });
+  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 12);
+  check("la esquina superior izquierda es roja", near(cornerPx[0], [192, 57, 43]), cornerPx[0].join(","));
+  check("la esquina superior derecha es verde", near(cornerPx[1], [31, 122, 58]), cornerPx[1].join(","));
+  check("la esquina inferior izquierda es azul", near(cornerPx[2], [43, 59, 214]), cornerPx[2].join(","));
+  check("con un color por esquina el código se lee", (await page.$eval(".check-item .check-title", (e) => e.textContent)) === "Se lee correctamente");
+  await page.click('[data-bind="style.eyes.mode"][data-value="same"]');
+  await wait(1200);
+
   console.log("Exportar");
   for (const fmt of ["png", "svg", "pdf"]) {
     await page.click('[data-pref=format][data-value="' + fmt + '"]');

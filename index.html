@@ -221,8 +221,30 @@
 
         <h3 class="sub">Esquinas</h3>
         <div class="seg seg-wide" role="group" aria-label="Color de las esquinas">
-          <button type="button" data-bind="style.eyes.mode" data-value="same">Como los módulos</button>
+          <button type="button" data-bind="style.eyes.mode" data-value="same" aria-label="Igual que los módulos">Igual</button>
           <button type="button" data-bind="style.eyes.mode" data-value="custom">Un color</button>
+          <button type="button" data-bind="style.eyes.mode" data-value="each">Cada esquina</button>
+        </div>
+        <div class="corner-rows" data-show="style.eyes.mode=each">
+          <div class="corner-row">
+            <svg class="corner-glyph" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5" class="on"/><rect x="12" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="12" width="7" height="7" rx="1.5"/></svg>
+            <span class="corner-name">Arriba a la izquierda</span>
+            <div class="color" data-color="style.eyes.corners.0.frame" data-label="Marco de la esquina de arriba a la izquierda"></div>
+            <div class="color" data-color="style.eyes.corners.0.dot" data-label="Centro de la esquina de arriba a la izquierda"></div>
+          </div>
+          <div class="corner-row">
+            <svg class="corner-glyph" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="12" y="1" width="7" height="7" rx="1.5" class="on"/><rect x="1" y="12" width="7" height="7" rx="1.5"/></svg>
+            <span class="corner-name">Arriba a la derecha</span>
+            <div class="color" data-color="style.eyes.corners.1.frame" data-label="Marco de la esquina de arriba a la derecha"></div>
+            <div class="color" data-color="style.eyes.corners.1.dot" data-label="Centro de la esquina de arriba a la derecha"></div>
+          </div>
+          <div class="corner-row">
+            <svg class="corner-glyph" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="12" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="12" width="7" height="7" rx="1.5" class="on"/></svg>
+            <span class="corner-name">Abajo a la izquierda</span>
+            <div class="color" data-color="style.eyes.corners.2.frame" data-label="Marco de la esquina de abajo a la izquierda"></div>
+            <div class="color" data-color="style.eyes.corners.2.dot" data-label="Centro de la esquina de abajo a la izquierda"></div>
+          </div>
+          <p class="note">En cada fila: color del marco y color del centro.</p>
         </div>
         <div class="color-row" data-show="style.eyes.mode=custom">
           <div class="color" data-color="style.eyes.frame" data-label="Color del marco de las esquinas"></div>
@@ -495,6 +517,7 @@
   <script src="./js/core/share.js"></script>
   <script src="./js/core/palette.js"></script>
   <script src="./js/core/color.js"></script>
+  <script src="./js/core/corners.js"></script>
   <script src="./js/render.js"></script>
   <script src="./js/core/stops.js"></script>
   <script src="./js/colorpicker.js" defer></script>

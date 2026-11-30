@@ -735,3 +735,17 @@ kbd {
 .grad-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .grad-row .color { flex: 1; }
 .grad-hint { margin-top: 6px; }
+
+/* ---------- color por esquina ---------- */
+.corner-rows { margin-top: 10px; display: grid; gap: 8px; }
+.corner-row {
+  display: grid; grid-template-columns: 20px 1fr 1fr; grid-template-areas: "glyph name name" ". frame dot";
+  gap: 4px 8px; align-items: center;
+}
+.corner-glyph { grid-area: glyph; width: 20px; height: 20px; }
+.corner-glyph rect { fill: none; stroke: var(--grafito); stroke-width: 1.4; }
+.corner-glyph rect.on { fill: var(--cobalto); stroke: var(--cobalto); }
+.corner-name { grid-area: name; font-size: 13px; font-weight: 600; color: var(--grafito); }
+.corner-row .color:nth-of-type(1) { grid-area: frame; }
+.corner-row .color:nth-of-type(2) { grid-area: dot; }
+.corner-rows .note { margin-top: 0; }
