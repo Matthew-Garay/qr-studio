@@ -349,7 +349,7 @@
         b.addEventListener("click", () => A.commitMany("logo-color", (d) => {
           d.style.fill.mode = "solid";
           d.style.fill.c1 = col;
-          d.style.eyes.same = true;
+          d.style.eyes.mode = "same";
           if (d.frame.type !== "none") d.frame.color = col;
         }));
         box.appendChild(b);

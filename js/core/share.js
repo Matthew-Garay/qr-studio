@@ -24,7 +24,8 @@
     // Solo el contenido del tipo activo, para que el enlace sea corto.
     d.content = { [d.type]: (d.content || {})[d.type] || {} };
     // Los iconos incluidos ocupan poco y viajan en el enlace; las imágenes subidas no.
-    if (d.logo && !d.logo.icon) d.logo.src = "";
+    if (d.logo && !d.logo.icon) { d.logo.src = ""; d.logo.original = ""; }
+    if (d.style && d.style.bg && d.style.bg.image) d.style.bg.image.src = "";
     return toBase64Url(JSON.stringify(d));
   }
 

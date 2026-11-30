@@ -11,20 +11,7 @@
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
   // ---------- valores iniciales ----------
-  const DEFAULT_DOC = {
-    type: "url",
-    content: { url: { url: "https://github.com/Matthew-Garay" } },
-    style: {
-      shape: "square", dots: "rounded", eyeFrame: "extra-rounded", eyeDot: "dot",
-      fill: { mode: "solid", c1: "#17212B", c2: "#2B3BD6", angle: 45 },
-      eyes: { same: true, frame: "#2B3BD6", dot: "#17212B" },
-      bg: { mode: "solid", c1: "#FFFFFF", c2: "#E4E8FF", angle: 135, radius: 4 },
-      ecc: "M", quiet: 4
-    },
-    logo: { src: "", icon: "", size: 0.3, margin: 6, hideDots: true },
-    frame: { type: "none", text: "Escanéame", color: "#17212B", textColor: "#FFFFFF" }
-  };
-  const DEFAULT_PREFS = { format: "png", size: 1024, cm: 5, name: "" };
+  const { DEFAULT_DOC, DEFAULT_PREFS, PRESETS } = window.QRS.defaults;
 
   const DOT_TYPES = [["square", "Cuadrados"], ["rounded", "Redondeados"], ["extra-rounded", "Muy redondeados"], ["dots", "Puntos"], ["classy", "Elegantes"], ["classy-rounded", "Elegantes suaves"]];
   const EYE_FRAME_TYPES = [["square", "Cuadrado"], ["extra-rounded", "Redondeado"], ["dot", "Círculo"], ["dots", "Puntos"], ["classy", "Hoja"], ["rounded", "Suave"]];
@@ -40,16 +27,6 @@
     ["#7A1E3A", "#FBEFF2"], ["#7A4206", "#FFF4E0"], ["#0E5A6B", "#E8F5F7"], ["#3A2A6B", "#F2EFFA"]
   ];
   const FRAME_CHIPS = ["Escanéame", "Ver menú", "Wi-Fi gratis", "Sígueme", "Paga aquí", "Guárdame"];
-  const PRESETS = [
-    { name: "Clásico", style: { shape: "square", dots: "square", eyeFrame: "square", eyeDot: "square", fill: { mode: "solid", c1: "#000000" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 0 } }, frame: { type: "none" } },
-    { name: "Tinta", style: { shape: "square", dots: "rounded", eyeFrame: "extra-rounded", eyeDot: "dot", fill: { mode: "solid", c1: "#17212B" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 4 } }, frame: { type: "none" } },
-    { name: "Puntos", style: { shape: "square", dots: "dots", eyeFrame: "extra-rounded", eyeDot: "dot", fill: { mode: "solid", c1: "#2B3BD6" }, eyes: { same: false, frame: "#17212B", dot: "#2B3BD6" }, bg: { mode: "solid", c1: "#F1F3FF", radius: 8 } }, frame: { type: "none" } },
-    { name: "Atardecer", style: { shape: "square", dots: "classy-rounded", eyeFrame: "extra-rounded", eyeDot: "dot", fill: { mode: "linear", c1: "#B3124F", c2: "#D35400", angle: 45 }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFF7F0", radius: 6 } }, frame: { type: "none" } },
-    { name: "Bosque", style: { shape: "square", dots: "extra-rounded", eyeFrame: "dot", eyeDot: "dot", fill: { mode: "solid", c1: "#1F5135" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 3 } }, frame: { type: "label-bottom", color: "#1F5135", textColor: "#FFFFFF" } },
-    { name: "Océano", style: { shape: "square", dots: "rounded", eyeFrame: "extra-rounded", eyeDot: "extra-rounded", fill: { mode: "radial", c1: "#0E6E7A", c2: "#0B2F73" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 6 } }, frame: { type: "bubble", color: "#0B2F73", textColor: "#FFFFFF" } },
-    { name: "Visor", style: { shape: "square", dots: "classy", eyeFrame: "square", eyeDot: "square", fill: { mode: "solid", c1: "#262626" }, eyes: { same: true }, bg: { mode: "transparent", radius: 0 } }, frame: { type: "viewfinder", color: "#262626" } },
-    { name: "Circular", style: { shape: "circle", dots: "dots", eyeFrame: "dot", eyeDot: "dot", fill: { mode: "linear", c1: "#4A1D96", c2: "#2B3BD6", angle: 90 }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 50 } }, frame: { type: "none" } }
-  ];
   const SAMPLE = "https://qr.studio/muestra";
 
   // ---------- almacenamiento seguro ----------
@@ -367,7 +344,7 @@
   // Devuelve todos los colores con los que compite (en un degradado, ambos extremos):
   // el selector muestra el peor contraste, igual que las comprobaciones de legibilidad.
   function contrastPartner(path) {
-    const paint = (f) => (f.mode === "transparent" ? ["#FFFFFF"] : f.mode === "solid" ? [f.c1] : [f.c1, f.c2]);
+    const paint = (f) => (f.mode === "transparent" ? ["#FFFFFF"] : f.mode === "solid" ? [f.c1] : f.stops.map((x) => x.color));
     if (path.startsWith("style.fill") || path.startsWith("style.eyes")) return { get: () => paint(doc.style.bg), label: "el fondo" };
     if (path.startsWith("style.bg")) return { get: () => paint(doc.style.fill), label: "los módulos" };
     if (path === "frame.textColor") return { get: () => [doc.frame.color], label: "el marco" };
@@ -461,7 +438,7 @@
     // resúmenes de cada sección
     const dl = DOT_TYPES.find((d) => d[0] === doc.style.dots);
     $("#sumShape").textContent = (dl ? dl[1] : "") + (doc.style.shape === "circle" ? ", circular" : "");
-    const paintCss = (f) => (f.mode === "transparent" ? "repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/8px 8px" : f.mode === "solid" ? f.c1 : "linear-gradient(135deg," + f.c1 + "," + f.c2 + ")");
+    const paintCss = (f) => (f.mode === "transparent" ? "repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/8px 8px" : f.mode === "solid" ? f.c1 : "linear-gradient(135deg," + f.stops.map((x) => x.color + " " + Math.round(x.offset * 100) + "%").join(",") + ")");
     const swatches = [doc.style.fill, doc.style.bg].map((f) => {
       const s = document.createElement("span");
       s.className = "sum-swatch";
@@ -497,8 +474,8 @@
         b.addEventListener("click", () => commit(path, value));
         box.appendChild(b);
         const d = clone(DEFAULT_DOC);
-        d.style.fill = { mode: "solid", c1: "#17212B" };
-        d.style.eyes.same = true;
+        d.style.fill = Object.assign(d.style.fill, { mode: "solid", c1: "#17212B" });
+        d.style.eyes.mode = "same";
         apply(d, value);
         R.tile(d, SAMPLE).then((src) => { $("img", b).src = src; }).catch(() => {});
       }
@@ -586,7 +563,7 @@
       b.innerHTML = '<span style="background:' + bg + '"></span><span style="background:' + fg + '"></span>';
       b.addEventListener("click", () => commitMany("palette", (d) => {
         d.style.fill.mode = "solid"; d.style.fill.c1 = fg;
-        d.style.eyes.same = true;
+        d.style.eyes.mode = "same";
         if (d.style.bg.mode !== "transparent") { d.style.bg.mode = "solid"; d.style.bg.c1 = bg; }
         if (d.frame.type !== "none") d.frame.color = fg;
       }));
@@ -615,7 +592,7 @@
     }
   }
   function iconLogo(name) {
-    const c = doc.style.eyes.same ? doc.style.fill.c1 : doc.style.eyes.frame;
+    const c = doc.style.eyes.mode === "same" ? doc.style.fill.c1 : doc.style.eyes.mode === "each" ? doc.style.eyes.corners[0].frame : doc.style.eyes.frame;
     return I.logoDataUrl(name, c, C.luminance(c) > 0.45 ? "#17212B" : "#FFFFFF");
   }
 
@@ -767,13 +744,13 @@
 
   function colorsForChecks() {
     const st = doc.style;
-    const fg = [st.fill.c1];
-    if (st.fill.mode !== "solid") fg.push(st.fill.c2);
-    if (!st.eyes.same) fg.push(st.eyes.frame, st.eyes.dot);
+    const fg = st.fill.mode === "solid" ? [st.fill.c1] : st.fill.stops.map((s) => s.color);
+    if (st.eyes.mode === "custom") fg.push(st.eyes.frame, st.eyes.dot);
+    if (st.eyes.mode === "each") st.eyes.corners.forEach((c) => fg.push(c.frame, c.dot));
     let bg;
     const filledFrame = ["border", "label-bottom", "label-top", "bubble"].includes(doc.frame.type);
     if (st.bg.mode === "transparent") bg = filledFrame ? ["#FFFFFF"] : null;
-    else bg = st.bg.mode === "solid" ? [st.bg.c1] : [st.bg.c1, st.bg.c2];
+    else bg = st.bg.mode === "solid" ? [st.bg.c1] : st.bg.stops.map((s) => s.color);
     return { fg, bg };
   }
 
@@ -825,7 +802,7 @@
       if (action === "colors-default") {
         d.style.fill = Object.assign(d.style.fill, { mode: "solid", c1: "#17212B" });
         d.style.bg = Object.assign(d.style.bg, { mode: "solid", c1: "#FFFFFF" });
-        d.style.eyes.same = true;
+        d.style.eyes.mode = "same";
       }
       if (action === "colors-swap") swapColors(d);
     });
@@ -834,7 +811,7 @@
     const f = d.style.fill, b = d.style.bg;
     if (b.mode === "transparent") b.mode = "solid";
     [f.c1, b.c1] = [b.c1, f.c1];
-    [f.c2, b.c2] = [b.c2, f.c2];
+    [f.stops, b.stops] = [b.stops, f.stops];
   }
 
   async function runVerify() {

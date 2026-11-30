@@ -43,11 +43,12 @@ window.QRS.render = (function () {
   // ---------- opciones para qr-code-styling ----------
   function paint(fill) {
     if (!fill || fill.mode === "solid") return { color: fill ? fill.c1 : "#000" };
+    const stops = fill.stops.map((s) => ({ offset: s.offset, color: s.color }));
     return {
       gradient: {
         type: fill.mode === "radial" ? "radial" : "linear",
         rotation: ((fill.angle || 0) * Math.PI) / 180,
-        colorStops: [{ offset: 0, color: fill.c1 }, { offset: 1, color: fill.c2 }]
+        colorStops: stops
       }
     };
   }
@@ -68,9 +69,10 @@ window.QRS.render = (function () {
       cornersDotOptions: { type: st.eyeDot },
       backgroundOptions: { color: "transparent" }
     };
-    if (!st.eyes.same) {
-      Object.assign(o.cornersSquareOptions, { color: st.eyes.frame });
-      Object.assign(o.cornersDotOptions, { color: st.eyes.dot });
+    if (st.eyes.mode !== "same") {
+      const e = st.eyes.mode === "each" ? st.eyes.corners[0] : st.eyes;
+      Object.assign(o.cornersSquareOptions, { color: e.frame });
+      Object.assign(o.cornersDotOptions, { color: e.dot });
     }
     if (withImage && d.logo && d.logo.src) {
       o.image = d.logo.src;
@@ -106,7 +108,7 @@ window.QRS.render = (function () {
   }
 
   function gradientDef(id, fill) {
-    const stops = '<stop offset="0" stop-color="' + esc(fill.c1) + '"/><stop offset="1" stop-color="' + esc(fill.c2) + '"/>';
+    const stops = fill.stops.map((s) => '<stop offset="' + Number(s.offset) + '" stop-color="' + esc(s.color) + '"/>').join("");
     if (fill.mode === "radial") return '<radialGradient id="' + id + '" cx=".5" cy=".5" r=".72">' + stops + "</radialGradient>";
     return '<linearGradient id="' + id + '" x1="0" y1=".5" x2="1" y2=".5" gradientTransform="rotate(' + (Number(fill.angle) || 0) + ' .5 .5)">' + stops + "</linearGradient>";
   }

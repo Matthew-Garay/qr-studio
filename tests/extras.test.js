@@ -102,3 +102,16 @@ test("paleta: encuentra el color principal e ignora blancos y transparentes", ()
   assert.equal(cols[0], "#C81E28");
   assert.equal(cols[1], "#143CA0");
 });
+
+test("share: el enlace no lleva bg.image ni logo.original subidos", () => {
+  const doc = { type: "url", content: { url: { url: "a.com" } },
+    style: { bg: { image: { src: "data:image/png;base64,AAAA", opacity: 0.3 } } },
+    logo: { src: "data:image/png;base64,BBBB", original: "data:image/png;base64,CCCC", icon: "" } };
+  const back = SC.decodeShare(SC.encodeShare(doc));
+  assert.equal(back.style.bg.image.src, "");
+  assert.equal(back.style.bg.image.opacity, 0.3);
+  assert.equal(back.logo.src, "");
+  assert.equal(back.logo.original, "");
+  const icon = SC.decodeShare(SC.encodeShare(Object.assign({}, doc, { logo: { src: "data:image/svg+xml,a", original: "data:image/svg+xml,a", icon: "wifi" } })));
+  assert.equal(icon.logo.original, "data:image/svg+xml,a");
+});
