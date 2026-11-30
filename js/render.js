@@ -239,7 +239,14 @@ window.QRS.render = (function () {
       front.push('<text x="' + (textBox.x + textBox.w / 2) + '" y="' + baseline.toFixed(1) + '" text-anchor="middle" font-family="\'' + FONT_FAMILY + '\', sans-serif" font-weight="700" font-size="' + fs.toFixed(1) + '" letter-spacing="1" fill="' + tc + '">' + esc(label) + "</text>");
     }
 
-    const card = bgFill === "none" ? "" : '<rect x="' + cx + '" y="' + cy + '" width="' + CARD + '" height="' + CARD + '" rx="' + r + '" fill="' + bgFill + '"/>';
+    let card = bgFill === "none" ? "" : '<rect x="' + cx + '" y="' + cy + '" width="' + CARD + '" height="' + CARD + '" rx="' + r + '" fill="' + bgFill + '"/>';
+    // Imagen de fondo: encima del color (que hace de velo), recortada a la tarjeta, debajo del código.
+    const bgImg = st.bg.image;
+    if (card && bgImg && bgImg.src && /^data:image\//.test(bgImg.src)) {
+      defs.push('<clipPath id="qrs-bgclip"><rect x="' + cx + '" y="' + cy + '" width="' + CARD + '" height="' + CARD + '" rx="' + r + '"/></clipPath>');
+      card += '<image href="' + esc(bgImg.src) + '" xlink:href="' + esc(bgImg.src) + '" x="' + cx + '" y="' + cy + '" width="' + CARD + '" height="' + CARD +
+        '" preserveAspectRatio="xMidYMid slice" opacity="' + Number(bgImg.opacity) + '" clip-path="url(#qrs-bgclip)"/>';
+    }
     const nested = nestSvg(qrText, cx + qrOffset, cy + qrOffset, qrSize, Math.round(qrSize * 100) / 100);
 
     const svg = '<svg xmlns="' + SVG_NS + '" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '">' +

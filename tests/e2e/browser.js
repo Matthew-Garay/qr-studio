@@ -212,6 +212,48 @@ function check(name, ok, detail) {
   await page.evaluate(() => window.QRS.app.commitMany("e2e-scale-back", (d) => { d.style.dotScale = 1; d.style.dots = "rounded"; }));
   await wait(1200);
 
+  console.log("Imagen de fondo");
+  await page.evaluate(() => { document.querySelector('[data-sect="color"]').open = true; });
+  // Sube una foto generada (8000×6000) al campo de imagen de fondo, como haría el usuario.
+  const upload = (w, h, lo, hi) => page.evaluate(async (w, h, lo, hi) => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, "rgb(" + lo + "," + lo + "," + (lo + 10) + ")"); g.addColorStop(1, "rgb(" + hi + "," + (hi - 20) + "," + hi + ")");
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], "foto.jpg", { type: "image/jpeg" }));
+    const input = document.querySelector("#bgImageFile");
+    input.files = dt.files;
+    const t0 = performance.now();
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    while (!window.QRS.app.doc.style.bg.image.src && performance.now() - t0 < 10000) await new Promise((r) => setTimeout(r, 50));
+    return Math.round(performance.now() - t0);
+  }, w, h, lo, hi);
+  const ms = await upload(8000, 6000, 70, 210);
+  check("una foto de 8000×6000 se carga en menos de 3 s", ms < 3000, ms + " ms");
+  const bgImg = await page.evaluate(() => new Promise((res) => { const i = new Image(); i.onload = () => res(Math.max(i.naturalWidth, i.naturalHeight)); i.src = window.QRS.app.doc.style.bg.image.src; }));
+  check("la imagen se reduce a 1600 px", bgImg === 1600, String(bgImg));
+  await wait(2500);
+  check("el SVG lleva la imagen de fondo", await page.evaluate(() => /<image[^>]+opacity="0.35"/.test(window.QRS.app.lastOut.svg)));
+  check("con la foto al 35 % el código se lee", (await page.$eval(".check-item .check-title", (e) => e.textContent)) === "Se lee correctamente");
+  await upload(1200, 900, 0, 60);
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-bg-strong", (d) => { d.style.bg.image.opacity = 0.7; }));
+  await wait(1500);
+  const warnBg = await page.evaluate(() => [...document.querySelectorAll(".check-item")].find((li) => /Imagen de fondo con poco contraste/.test(li.textContent)));
+  check("con una foto oscura al 70 % aparece el aviso", !!warnBg);
+  await page.evaluate(() => { const b = [...document.querySelectorAll(".check-item")].find((li) => /Imagen de fondo/.test(li.textContent)); b && b.querySelector(".check-fix") && b.querySelector(".check-fix").click(); });
+  await wait(300);
+  check("«Bajar la intensidad» la deja en 20 %", (await page.evaluate(() => window.QRS.app.doc.style.bg.image.opacity)) === 0.2);
+  await page.click('[data-bind="style.bg.mode"][data-value="transparent"]');
+  await wait(300);
+  check("con «Sin fondo» se explica que la imagen no aplica", await page.$eval("#bgImageNote", (e) => !e.hidden));
+  await page.click('[data-bind="style.bg.mode"][data-value="solid"]');
+  await page.click("#bgImageRemove");
+  await wait(1200);
+  check("«Quitar imagen» la quita", await page.evaluate(() => !window.QRS.app.doc.style.bg.image.src));
+
   console.log("Exportar");
   for (const fmt of ["png", "svg", "pdf"]) {
     await page.click('[data-pref=format][data-value="' + fmt + '"]');

@@ -278,6 +278,26 @@
           <input type="range" min="0" max="50" step="1" data-bind="style.bg.radius" data-num>
           <output data-out="style.bg.radius" data-unit="%"></output>
         </label>
+
+        <h3 class="sub">Imagen de fondo</h3>
+        <div data-show="style.bg.mode!=transparent">
+          <div class="logo-current" id="bgImageCurrent" hidden>
+            <img id="bgImageThumb" alt="Imagen de fondo actual">
+            <button type="button" class="btn btn-quiet" id="bgImageRemove" data-icon="trash"><span>Quitar imagen</span></button>
+          </div>
+          <label class="dropzone" for="bgImageFile" id="bgImageDrop">
+            <span class="dz-icon" data-icon="image"></span>
+            <span><strong>Sube una imagen</strong> para el fondo</span>
+            <span class="dz-note">Se verá suave detrás del código. PNG, JPG o WebP.</span>
+          </label>
+          <input type="file" id="bgImageFile" accept="image/png,image/jpeg,image/webp" class="visually-hidden">
+          <label class="range" data-show="style.bg.image.src">
+            <span>Intensidad</span>
+            <input type="range" min="10" max="70" step="5" data-bind="style.bg.image.opacity" data-num data-scale="100">
+            <output data-out="style.bg.image.opacity" data-unit="%" data-scale="100"></output>
+          </label>
+        </div>
+        <p class="note" id="bgImageNote" data-show="style.bg.mode=transparent">Elige un fondo liso o degradado para usar una imagen.</p>
       </details>
 
       <details class="sect" data-sect="logo">
@@ -523,6 +543,7 @@
   <script src="./js/core/share.js"></script>
   <script src="./js/core/palette.js"></script>
   <script src="./js/core/color.js"></script>
+  <script src="./js/core/imagestats.js"></script>
   <script src="./js/core/corners.js"></script>
   <script src="./js/render.js"></script>
   <script src="./js/core/stops.js"></script>

@@ -453,6 +453,9 @@
     $("#dotScaleNote").hidden = scalable;
     $("#eccNote").textContent = ECC_NOTES[doc.style.ecc];
     $("#logoCurrent").hidden = !doc.logo.src;
+    $("#bgImageCurrent").hidden = !doc.style.bg.image.src;
+    $("#bgImageDrop").hidden = !!doc.style.bg.image.src;
+    if (doc.style.bg.image.src && $("#bgImageThumb").src !== doc.style.bg.image.src) $("#bgImageThumb").src = doc.style.bg.image.src;
     if (doc.logo.src) $("#logoThumb").src = doc.logo.src;
 
     // resúmenes de cada sección
@@ -641,24 +644,77 @@
       toast("No se pudo abrir la imagen. Prueba con otro archivo.", { error: true });
     }
   }
-  function shrinkImage(src, max) {
+  // Reduce la imagen a `max` px de lado. Las muy grandes (más de 25 MP) se reducen en dos pasos
+  // para no bloquear la página. Con `photo`, se guarda en WebP (o JPEG) para no llenar el almacenamiento.
+  function shrinkImage(src, max, photo) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
-        const s = Math.min(1, max / Math.max(img.naturalWidth || max, img.naturalHeight || max));
+        let source = img;
+        let w = img.naturalWidth || max, h = img.naturalHeight || max;
+        if (w * h > 25e6) {
+          const k = Math.sqrt(16e6 / (w * h));
+          const mid = document.createElement("canvas");
+          mid.width = Math.round(w * k); mid.height = Math.round(h * k);
+          mid.getContext("2d").drawImage(img, 0, 0, mid.width, mid.height);
+          source = mid; w = mid.width; h = mid.height;
+        }
+        const s = Math.min(1, max / Math.max(w, h));
         const c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round((img.naturalWidth || max) * s));
-        c.height = Math.max(1, Math.round((img.naturalHeight || max) * s));
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL("image/png"));
+        c.width = Math.max(1, Math.round(w * s));
+        c.height = Math.max(1, Math.round(h * s));
+        c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
+        if (!photo) return resolve(c.toDataURL("image/png"));
+        const webp = c.toDataURL("image/webp", 0.85);
+        resolve(webp.startsWith("data:image/webp") ? webp : c.toDataURL("image/jpeg", 0.85));
       };
       img.onerror = reject;
       img.src = src;
     });
   }
 
+  async function useBgImageFile(file) {
+    if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) { toast("Usa una imagen PNG, JPG o WebP para el fondo.", { error: true }); return; }
+    if (file.size > 40 * 1024 * 1024) { toast("La imagen pesa más de 40 MB. Usa una más ligera.", { error: true }); return; }
+    try {
+      const url = URL.createObjectURL(file);
+      const src = await shrinkImage(url, 1600, true).finally(() => URL.revokeObjectURL(url));
+      commitMany("bg-image", (d) => { d.style.bg.image.src = src; });
+    } catch (e) {
+      console.error(e);
+      toast("No se pudo abrir la imagen. Prueba con otro archivo.", { error: true });
+    }
+  }
+
+  // Luminancia de la imagen de fondo ya atenuada, para el aviso de contraste. Se calcula sobre 64×64.
+  let bgStats = { key: "", value: null };
+  function bgStatsKey() {
+    const b = doc.style.bg;
+    if (!b.image.src || b.mode === "transparent") return "";
+    const base = b.mode === "solid" ? b.c1 : b.stops[0].color;
+    return b.image.src.length + ":" + b.image.src.slice(-48) + ":" + b.image.opacity + ":" + base;
+  }
+  async function refreshBgStats() {
+    const key = bgStatsKey();
+    if (key === bgStats.key) return;
+    bgStats = { key, value: null };
+    if (!key) return;
+    try {
+      const b = doc.style.bg;
+      const img = await R.loadImage(b.image.src);
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, 64, 64);
+      const value = window.QRS.imagestats.lumaStats(ctx.getImageData(0, 0, 64, 64).data, b.image.opacity, b.mode === "solid" ? b.c1 : b.stops[0].color);
+      if (bgStats.key === key) { bgStats.value = value; renderChecks(); }
+    } catch (e) { console.error(e); }
+  }
+
   function wireLogo() {
     $("#logoFile").addEventListener("change", (e) => { useLogoFile(e.target.files[0]); e.target.value = ""; });
+    $("#bgImageFile").addEventListener("change", (e) => { useBgImageFile(e.target.files[0]); e.target.value = ""; });
+    $("#bgImageRemove").addEventListener("click", () => commitMany("bg-image", (d) => { d.style.bg.image.src = ""; }));
     $("#logoRemove").addEventListener("click", () => commitMany("logo", (d) => { d.logo.src = ""; d.logo.icon = ""; }));
     const mat = $("#mat");
     let depth = 0;
@@ -783,7 +839,9 @@
     }
     const { fg, bg } = colorsForChecks();
     const dotScale = R.SCALABLE_DOTS.includes(doc.style.dots) ? doc.style.dotScale : 1;
-    const items = C.analyze({ fg, bg, ecc: doc.style.ecc, logo: doc.logo.src ? doc.logo.size : 0, quiet: doc.style.quiet, moduleCount: lastOut.moduleCount, dotScale });
+    if (bgStatsKey() !== bgStats.key) refreshBgStats();
+    const bgImage = bgStatsKey() && bgStats.value ? bgStats.value : null;
+    const items = C.analyze({ fg, bg, ecc: doc.style.ecc, logo: doc.logo.src ? doc.logo.size : 0, quiet: doc.style.quiet, moduleCount: lastOut.moduleCount, dotScale, bgImage });
     list.appendChild(checkItem(readingCheck()));
     items.forEach((c) => list.appendChild(checkItem(c)));
   }
@@ -820,6 +878,7 @@
     commitMany("fix-" + action, (d) => {
       if (action === "ecc-h") d.style.ecc = "H";
       if (action === "quiet-4") d.style.quiet = 4;
+      if (action === "bg-image-soft") d.style.bg.image.opacity = 0.2;
       if (action === "colors-default") {
         d.style.fill = Object.assign(d.style.fill, { mode: "solid", c1: "#17212B" });
         d.style.bg = Object.assign(d.style.bg, { mode: "solid", c1: "#FFFFFF" });
