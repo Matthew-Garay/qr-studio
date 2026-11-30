@@ -125,6 +125,34 @@ function check(name, ok, detail) {
   const files = fs.readdirSync(dl);
   for (const ext of ["png", "svg", "pdf"]) check("se descarga " + ext.toUpperCase(), files.some((f) => f.endsWith("." + ext)));
 
+  console.log("Diseño ilegible");
+  await page.click('[data-pref=format][data-value="png"]');
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-ilegible", (d) => {
+    d.style.fill.mode = "solid"; d.style.fill.c1 = "#F5F5F5";
+    d.style.bg.mode = "solid"; d.style.bg.c1 = "#FFFFFF";
+  }));
+  await page.click("#fileName", { clickCount: 3 });
+  await page.type("#fileName", "ilegible");
+  await wait(2500);
+  const before = fs.readdirSync(dl).length;
+  await page.click("#downloadBtn");
+  await wait(800);
+  const dlg = await page.evaluate(() => {
+    const d = document.querySelector("#unreadableDlg");
+    return d && { open: d.open, title: d.querySelector("h2").textContent, focus: document.activeElement && document.activeElement.textContent.trim() };
+  });
+  check("con un diseño ilegible se pide confirmación", !!(dlg && dlg.open), JSON.stringify(dlg));
+  check("el diálogo dice que no se pudo leer", !!dlg && dlg.title === "Este código no se pudo leer");
+  check("el botón enfocado es «Volver al diseño»", !!dlg && dlg.focus === "Volver al diseño", dlg && dlg.focus);
+  check("sin confirmar no se descarga", fs.readdirSync(dl).length === before);
+  await page.click("#unreadableAnyway").catch(() => {});
+  await wait(1500);
+  check("«Descargar igual» descarga", fs.readdirSync(dl).includes("ilegible.png"), fs.readdirSync(dl).join(","));
+  await page.click("#fileName", { clickCount: 3 });
+  await page.keyboard.press("Backspace");
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-legible", (d) => { d.style.fill.c1 = "#17212B"; }));
+  await wait(1500);
+
   console.log("Enlaces de entrada");
   await page.goto(BASE + "?enlace=" + encodeURIComponent("https://wa.me/5215512345678"), { waitUntil: "networkidle0" });
   await wait(800);

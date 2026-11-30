@@ -194,7 +194,7 @@
   const cutMarksSvg = (it) => cutMarks(it).map(([a, b, c, d]) => '<line x1="' + a + '" y1="' + b + '" x2="' + c + '" y2="' + d + '" stroke="#8a96a0" stroke-width=".25"/>').join("");
 
   async function openSheet() {
-    if (!(await A.requireCode())) return;
+    if (!(await A.requireCode()) || !(await A.confirmReadable())) return;
     sheetState.copiesTouched = false;
     drawSheetPreview();
     $("#sheetDlg").showModal();

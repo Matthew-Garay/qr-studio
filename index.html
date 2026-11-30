@@ -346,6 +346,18 @@
     </form>
   </dialog>
 
+  <!-- Aviso antes de exportar un código que no se lee -->
+  <dialog class="small-dialog" id="unreadableDlg" aria-labelledby="unreadableTitle" aria-describedby="unreadableText">
+    <form method="dialog">
+      <h2 id="unreadableTitle">Este código no se pudo leer</h2>
+      <p class="dlg-lead" id="unreadableText">Puede que tampoco funcione en los teléfonos. Revisa los avisos de «¿Se podrá escanear?».</p>
+      <div class="dlg-actions">
+        <button type="submit" class="btn btn-quiet" value="anyway" id="unreadableAnyway">Descargar igual</button>
+        <button type="submit" class="btn btn-primary" value="back" id="unreadableBack" autofocus>Volver al diseño</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Lote -->
   <dialog class="sheet-dialog" id="batchDlg" aria-labelledby="batchTitle">
     <div class="dlg-head">

@@ -940,8 +940,22 @@
     return false;
   }
 
+  // Si la prueba de lectura falló, pregunta antes de exportar. Avisa, no bloquea.
+  async function confirmReadable() {
+    if (!lastOut) return true;
+    let v = lastVerify;
+    if (!v || v.state === "wait") v = (await runVerify()) || lastVerify;
+    if (!v || v.state !== "done" || v.ok !== false) return true;
+    const dlg = $("#unreadableDlg");
+    dlg.returnValue = "";
+    dlg.showModal();
+    $("#unreadableBack").focus();
+    const value = await new Promise((resolve) => dlg.addEventListener("close", () => resolve(dlg.returnValue), { once: true }));
+    return value === "anyway";
+  }
+
   async function download() {
-    if (!(await requireCode())) return;
+    if (!(await requireCode()) || !(await confirmReadable())) return;
     const btn = $("#downloadBtn");
     btn.disabled = true;
     try {
@@ -955,7 +969,7 @@
   }
 
   async function copyImage() {
-    if (!(await requireCode())) return;
+    if (!(await requireCode()) || !(await confirmReadable())) return;
     if (!navigator.clipboard || !window.ClipboardItem) { toast("Tu navegador no permite copiar imágenes. Usa Descargar.", { error: true }); return; }
     try {
       const out = lastOut;
@@ -969,7 +983,7 @@
   }
 
   async function share() {
-    if (!(await requireCode())) return;
+    if (!(await requireCode()) || !(await confirmReadable())) return;
     try {
       const file = await makeFile("png");
       await navigator.share({ files: [file], title: "Código QR" });
@@ -1250,7 +1264,7 @@
   }
   async function runBatch() {
     const items = batchItems();
-    if (!items.length) return;
+    if (!items.length || !(await confirmReadable())) return;
     if (items.length > 500) { toast("El máximo por lote es 500 códigos.", { error: true }); return; }
     batchRunning = true; batchCancel = false;
     const prog = $("#batchProgress");
@@ -1445,7 +1459,7 @@
     get doc() { return doc; },
     get lastOut() { return lastOut; },
     get lastBuilt() { return lastBuilt; },
-    DEFAULT_DOC, hooks, commitMany, toast, requireCode, downloadBlob, fileBase, hydrateIcons, mergeDeep, clone, store,
+    DEFAULT_DOC, hooks, commitMany, toast, requireCode, confirmReadable, downloadBlob, fileBase, hydrateIcons, mergeDeep, clone, store,
     // Sustituye el documento entero (abrir un enlace, editar un código leído). Ctrl+Z lo revierte.
     replaceDoc(next, key) {
       checkpoint(key || "replace");
