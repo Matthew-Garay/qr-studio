@@ -208,12 +208,11 @@
           <button type="button" data-bind="style.fill.mode" data-value="linear">Degradado</button>
           <button type="button" data-bind="style.fill.mode" data-value="radial">Radial</button>
         </div>
-        <div class="color-row">
-          <div class="color" data-color="style.fill.c1" data-label="Color de los módulos" data-show="style.fill.mode=solid"></div>
-          <div class="color" data-color="style.fill.stops.0.color" data-label="Primer color de los módulos" data-show="style.fill.mode!=solid"></div>
-          <div class="color" data-color="style.fill.stops.1.color" data-label="Segundo color de los módulos" data-show="style.fill.mode!=solid"></div>
+        <div class="color-row" data-show="style.fill.mode=solid">
+          <div class="color" data-color="style.fill.c1" data-label="Color de los módulos"></div>
           <button type="button" class="icon-btn small" id="swapFill" data-icon="swap" aria-label="Intercambiar módulos y fondo" title="Intercambiar módulos y fondo"></button>
         </div>
+        <div class="grad" data-grad="style.fill" data-label="degradado de los módulos" data-show="style.fill.mode!=solid"></div>
         <label class="range" data-show="style.fill.mode=linear">
           <span>Ángulo</span>
           <input type="range" min="0" max="360" step="5" data-bind="style.fill.angle" data-num>
@@ -239,9 +238,8 @@
         </div>
         <div class="color-row" data-show="style.bg.mode!=transparent">
           <div class="color" data-color="style.bg.c1" data-label="Color del fondo" data-show="style.bg.mode=solid"></div>
-          <div class="color" data-color="style.bg.stops.0.color" data-label="Primer color del fondo" data-show="style.bg.mode!=solid"></div>
-          <div class="color" data-color="style.bg.stops.1.color" data-label="Segundo color del fondo" data-show="style.bg.mode!=solid"></div>
         </div>
+        <div class="grad" data-grad="style.bg" data-label="degradado del fondo" data-show="style.bg.mode=linear,radial"></div>
         <label class="range" data-show="style.bg.mode=linear">
           <span>Ángulo</span>
           <input type="range" min="0" max="360" step="5" data-bind="style.bg.angle" data-num>
@@ -498,7 +496,9 @@
   <script src="./js/core/palette.js"></script>
   <script src="./js/core/color.js"></script>
   <script src="./js/render.js"></script>
+  <script src="./js/core/stops.js"></script>
   <script src="./js/colorpicker.js" defer></script>
+  <script src="./js/gradient-editor.js" defer></script>
   <script src="./js/app.js" defer></script>
   <script src="./js/extras.js" defer></script>
 </body>

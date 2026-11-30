@@ -714,3 +714,24 @@ kbd {
   .workspace { display: block; height: auto; }
   .mat { background: none; box-shadow: none; min-height: 0; }
 }
+
+/* ---------- editor de degradados ---------- */
+.grad { margin-top: 10px; }
+.grad-bar { position: relative; height: 40px; margin: 0 11px; cursor: copy; touch-action: none; }
+.grad-track {
+  position: absolute; inset: 10px -11px; border-radius: var(--r-s);
+  box-shadow: 0 0 0 1px var(--borde);
+}
+/* Borde blanco y anillo oscuro: el tirador se ve con cualquier color y en ambos temas. */
+.grad-handle {
+  position: absolute; top: 4px; width: 22px; height: 32px; margin-left: -11px; padding: 0;
+  border: 2px solid #fff; border-radius: 6px; background: var(--c);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+  cursor: grab; touch-action: none;
+}
+.grad-handle:active { cursor: grabbing; }
+.grad-handle[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--cobalto), 0 2px 6px rgba(23, 33, 43, 0.3); }
+.grad-handle:focus-visible { outline: 2px solid var(--cobalto); outline-offset: 3px; }
+.grad-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.grad-row .color { flex: 1; }
+.grad-hint { margin-top: 6px; }

@@ -336,7 +336,7 @@
     if (!m) return true;
     const v = getPath(doc, m[1]);
     if (!m[2]) return !!v;
-    const eq = String(v) === m[3];
+    const eq = m[3].split(",").includes(String(v)); // «=linear,radial» admite varios valores
     return m[2] === "=" ? eq : !eq;
   }
 
@@ -384,6 +384,22 @@
     });
   }
 
+  // Editores de degradado (módulos y fondo). Cada gesto de arrastre es un solo paso de deshacer.
+  const gradEditors = [];
+  function buildGradientEditors() {
+    $$(".grad[data-grad]").forEach((el) => {
+      const path = el.dataset.grad;
+      const partner = contrastPartner(path);
+      gradEditors.push(window.QRS.gradientEditor.mount(el, {
+        label: el.dataset.label,
+        get: () => getPath(doc, path + ".stops"),
+        set: (stops, key) => commitMany(key, (d) => { setPath(d, path + ".stops", stops); }),
+        contrastWith: partner ? partner.get : null,
+        contrastLabel: partner ? partner.label : ""
+      }));
+    });
+  }
+
   function wireBindings() {
     document.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-bind]");
@@ -423,6 +439,7 @@
       if (document.activeElement !== hex) hex.value = v.toUpperCase();
     });
     $$("[data-show]").forEach((el) => { el.hidden = !evalShow(el.dataset.show); });
+    gradEditors.forEach((g) => g.sync());
     const frameHasText = R.FRAMES[doc.frame.type] && R.FRAMES[doc.frame.type].text;
     $$("[data-show-text]").forEach((el) => { el.hidden = !frameHasText; });
 
@@ -1406,6 +1423,7 @@
     renderTypeGrid();
     renderForm();
     buildColorInputs();
+    buildGradientEditors();
     buildFrameTiles();
     buildPalettes();
     buildIconGrid();

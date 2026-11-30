@@ -116,6 +116,38 @@ function check(name, ok, detail) {
   await wait(150);
   check("un segundo clic en la muestra cierra la paleta", await page.$eval(".cp", (e) => e.hidden));
 
+  console.log("Degradados");
+  await page.click('[data-bind="style.fill.mode"][data-value="linear"]');
+  await wait(300);
+  const handles = await page.$$('.grad[data-grad="style.fill"] [role="slider"]');
+  check("el editor de degradado muestra 2 tiradores", handles.length === 2, String(handles.length));
+  // clic en el centro de la barra añade una parada
+  const bar = await page.$('.grad[data-grad="style.fill"] .grad-bar');
+  const bb = bar && await bar.boundingBox();
+  if (bb) await page.mouse.click(bb.x + bb.width * 0.5, bb.y + bb.height / 2);
+  await wait(300);
+  check("un clic en la barra añade una parada", (await page.evaluate(() => window.QRS.app.doc.style.fill.stops.length)) === 3);
+  // teclado: Mayús+flecha mueve 10 %
+  await page.focus('.grad[data-grad="style.fill"] [role="slider"][data-index="1"]');
+  await page.keyboard.down("Shift"); await page.keyboard.press("ArrowRight"); await page.keyboard.up("Shift");
+  await wait(200);
+  check("Mayús+flecha mueve la parada un 10 %", Math.abs((await page.evaluate(() => window.QRS.app.doc.style.fill.stops[1].offset)) - 0.6) < 0.001);
+  check("el tirador anuncia color y posición", /#[0-9A-F]{6} al 60 %/.test(await page.$eval('.grad[data-grad="style.fill"] [role="slider"][data-index="1"]', (e) => e.getAttribute("aria-valuetext"))));
+  await page.keyboard.press("Delete");
+  await wait(200);
+  check("Supr quita la parada", (await page.evaluate(() => window.QRS.app.doc.style.fill.stops.length)) === 2);
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-grad4", (d) => {
+    d.style.fill.stops = [{ offset: 0, color: "#17212B" }, { offset: 0.33, color: "#2B3BD6" }, { offset: 0.66, color: "#7A1E3A" }, { offset: 1, color: "#1F5135" }];
+  }));
+  await wait(2500);
+  check("un degradado de 4 colores se lee", (await page.$eval(".check-item .check-title", (e) => e.textContent)) === "Se lee correctamente");
+  check("el SVG lleva las 4 paradas", (await page.evaluate(() => (window.QRS.app.lastOut.svg.match(/<stop /g) || []).length)) >= 4);
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-grad-light", (d) => { d.style.fill.stops[2].color = "#F0F0F0"; }));
+  await wait(800);
+  check("una parada clara avisa de poco contraste", await page.evaluate(() => [...document.querySelectorAll(".check-title")].some((e) => /Poco contraste/.test(e.textContent))));
+  await page.click('[data-bind="style.fill.mode"][data-value="solid"]');
+  await wait(1500);
+
   console.log("Exportar");
   for (const fmt of ["png", "svg", "pdf"]) {
     await page.click('[data-pref=format][data-value="' + fmt + '"]');
