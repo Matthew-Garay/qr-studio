@@ -83,7 +83,7 @@ function check(name, ok, detail) {
       vcard: { firstName: "Ana", lastName: "López", org: "Taller, S.A.", mobile: "+52 55 1234 5678" },
       email: { to: "hola@ejemplo.com", subject: "Cita" }, sms: { phone: "+525512345678", message: "Hola" },
       tel: { phone: "+525512345678" }, whatsapp: { phone: "5215512345678", message: "¿Hay mesa?" },
-      location: { lat: "19.4326", lng: "-99.1332", mode: "maps" },
+      location: { lat: "19.4326", lng: "-99.1332" },
       event: { title: "Boda", start: "2026-12-05T18:30" }, social: { network: "instagram", handle: "@taller" },
       crypto: { coin: "bitcoin", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh" }
     };

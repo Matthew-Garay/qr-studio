@@ -111,7 +111,7 @@
       return { type: "sms", fields: { phone: m[1], message: dec(m[2] || "") } };
     }
     if ((m = /^tel:(.+)$/i.exec(t))) return { type: "tel", fields: { phone: m[1] } };
-    if ((m = /^geo:(-?[\d.]+),(-?[\d.]+)/i.exec(t))) return { type: "location", fields: { lat: m[1], lng: m[2], mode: "geo" } };
+    if ((m = /^geo:(-?[\d.]+),(-?[\d.]+)/i.exec(t))) return { type: "location", fields: { lat: m[1], lng: m[2] } };
     if ((m = /^(bitcoin|litecoin|ethereum):([a-z0-9]+)(?:@\d+)?(?:\?(.*))?$/i.exec(t))) {
       const coin = m[1].toLowerCase();
       const f = { coin, address: m[2] };

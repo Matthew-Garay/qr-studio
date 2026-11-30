@@ -35,8 +35,8 @@ test("parse: SMS, teléfono y WhatsApp", () => {
   assert.deepEqual(P.parseQrText("https://wa.me/5215512345678?text=%C2%BFHay%20mesa%3F"),
     { type: "whatsapp", fields: { phone: "5215512345678", message: "¿Hay mesa?" } });
 });
-test("parse: ubicación geo: y de Google Maps", () => {
-  assert.deepEqual(P.parseQrText("geo:19.43,-99.13"), { type: "location", fields: { lat: "19.43", lng: "-99.13", mode: "geo" } });
+test("parse: geo: se convierte en ubicación sin modo", () => {
+  assert.deepEqual(P.parseQrText("geo:19.43,-99.13"), { type: "location", fields: { lat: "19.43", lng: "-99.13" } });
   assert.equal(P.parseQrText("https://www.google.com/maps/search/?api=1&query=19.43,-99.13").type, "location");
 });
 test("parse: evento", () => {

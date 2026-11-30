@@ -87,14 +87,14 @@ test("whatsapp: número demasiado corto no es válido", () => {
   assert.equal(E.build("whatsapp", { phone: "123" }).valid, false);
 });
 
-test("ubicación: enlace de Google Maps o geo:", () => {
-  assert.equal(E.build("location", { lat: "19.4326", lng: "-99.1332", mode: "maps" }).data,
+test("ubicación: siempre enlace universal de Google Maps", () => {
+  assert.equal(E.build("location", { lat: "19.4326", lng: "-99.1332", mode: "geo" }).data,
     "https://www.google.com/maps/search/?api=1&query=19.4326,-99.1332");
-  assert.equal(E.build("location", { lat: "19.4326", lng: "-99.1332", mode: "geo" }).data, "geo:19.4326,-99.1332");
+  assert.ok(!E.TYPES.location.fields.some((f) => f.key === "mode"));
 });
 
 test("ubicación: rechaza coordenadas fuera de rango", () => {
-  const r = E.build("location", { lat: "95", lng: "10", mode: "geo" });
+  const r = E.build("location", { lat: "95", lng: "10" });
   assert.equal(r.valid, false);
   assert.ok(r.errors.lat);
 });
@@ -171,4 +171,17 @@ test("toQrBytes: convierte a UTF-8 byte a byte para que el QR no pierda acentos 
 test("redes: un enlace pegado sin https:// no se toma como usuario", () => {
   assert.equal(E.build("social", { network: "instagram", handle: "instagram.com/mi_tienda" }).data, "https://instagram.com/mi_tienda");
   assert.equal(E.build("social", { network: "x", handle: "www.x.com/mi_tienda" }).data, "https://www.x.com/mi_tienda");
+});
+
+test("evento: sin hora de fin añade DTEND una hora después", () => {
+  const r = E.build("event", { title: "Cena", start: "2026-12-05T23:30" });
+  assert.match(r.data, /DTSTART:20261205T233000\nDTEND:20261206T003000/);
+});
+
+test("evento de todo el día no cambia", () => {
+  assert.match(E.build("event", { title: "X", start: "2026-12-05", allDay: true }).data, /DTEND;VALUE=DATE:20261206/);
+});
+
+test("cripto: la ayuda menciona la billetera instalada", () => {
+  assert.match(E.TYPES.crypto.fields.find((f) => f.key === "address").help, /billetera .*instalada/);
 });

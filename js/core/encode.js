@@ -42,6 +42,9 @@
     if (!m) return null;
     return { date: m[1] + m[2] + m[3], time: (m[4] || "00") + (m[5] || "00") + "00", ms: Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) };
   }
+  function icalFromMs(ms) {
+    return new Date(ms).toISOString().slice(0, 16).replace(/[-:]/g, "") + "00";
+  }
   function nextDay(yyyymmdd) {
     const d = new Date(Date.UTC(+yyyymmdd.slice(0, 4), +yyyymmdd.slice(4, 6) - 1, +yyyymmdd.slice(6, 8) + 1));
     return d.toISOString().slice(0, 10).replace(/-/g, "");
@@ -217,10 +220,9 @@
       fields: [
         { key: "paste", label: "Pega un enlace de Google Maps", type: "text", placeholder: "Opcional: rellena las coordenadas solo", help: "También sirve escribir «19.4326, -99.1332»." },
         { key: "lat", label: "Latitud", type: "number", half: true, placeholder: "19.4326", required: true, step: "any" },
-        { key: "lng", label: "Longitud", type: "number", half: true, placeholder: "-99.1332", required: true, step: "any" },
-        { key: "mode", label: "Abrir con", type: "select", options: [["maps", "Google Maps (funciona en cualquier teléfono)"], ["geo", "La app de mapas del teléfono (geo:)"]] }
+        { key: "lng", label: "Longitud", type: "number", half: true, placeholder: "-99.1332", required: true, step: "any" }
       ],
-      defaults: { mode: "maps" },
+      // Siempre un enlace https: geo: no lo abre la cámara del iPhone.
       build(f) {
         const lat = parseFloat(f.lat), lng = parseFloat(f.lng);
         const errors = {};
@@ -228,8 +230,7 @@
         if (!isFinite(lng) || lng < -180 || lng > 180) errors.lng = "La longitud va de -180 a 180.";
         if (Object.keys(errors).length) return { errors };
         const ll = trim(f.lat) + "," + trim(f.lng);
-        const data = f.mode === "geo" ? "geo:" + ll : "https://www.google.com/maps/search/?api=1&query=" + ll;
-        return { data, label: ll };
+        return { data: "https://www.google.com/maps/search/?api=1&query=" + ll, label: ll };
       }
     },
     event: {
@@ -257,7 +258,8 @@
           L.push("DTEND;VALUE=DATE:" + nextDay(e ? e.date : s.date));
         } else {
           L.push("DTSTART:" + s.date + "T" + s.time);
-          if (e) L.push("DTEND:" + e.date + "T" + e.time);
+          // Algunos lectores exigen DTEND: sin fin, dura una hora.
+          L.push("DTEND:" + (e ? e.date + "T" + e.time : icalFromMs(s.ms + 3600000)));
         }
         if (trim(f.location)) L.push("LOCATION:" + escapeText(trim(f.location)));
         if (trim(f.description)) L.push("DESCRIPTION:" + escapeText(trim(f.description)));
@@ -288,7 +290,7 @@
       label: "Cripto", icon: "coin", hint: "Recibe un pago a tu billetera",
       fields: [
         { key: "coin", label: "Moneda", type: "select", options: Object.keys(COINS).map((k) => [k, COINS[k]]) },
-        { key: "address", label: "Dirección de la billetera", type: "text", required: true, autocomplete: "off" },
+        { key: "address", label: "Dirección de la billetera", type: "text", required: true, autocomplete: "off", help: "Se abre en el teléfono solo si tiene una billetera de esa moneda instalada." },
         { key: "amount", label: "Cantidad (opcional)", type: "number", step: "any", half: true, showIf: (f) => f.coin !== "ethereum" },
         { key: "label", label: "Concepto (opcional)", type: "text", half: true, showIf: (f) => f.coin !== "ethereum" }
       ],
