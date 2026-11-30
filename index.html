@@ -182,6 +182,12 @@
         <summary><span>Forma</span><span class="sum-val" id="sumShape"></span></summary>
         <h3 class="sub">Módulos</h3>
         <div class="tiles" id="dotTiles"></div>
+        <label class="range">
+          <span>Tamaño de los módulos</span>
+          <input type="range" id="dotScale" min="60" max="100" step="5" data-bind="style.dotScale" data-num data-scale="100">
+          <output data-out="style.dotScale" data-unit="%" data-scale="100"></output>
+        </label>
+        <p class="note" id="dotScaleNote" hidden>Disponible con Cuadrados y Puntos.</p>
         <h3 class="sub">Marco de las esquinas</h3>
         <div class="tiles" id="eyeFrameTiles"></div>
         <h3 class="sub">Centro de las esquinas</h3>

@@ -29,9 +29,10 @@
   const ECC_CAPACITY = { L: 7, M: 15, Q: 25, H: 30 };
   const MODULE_MM = 0.4; // tamaño de módulo cómodo para cámaras de teléfono
 
-  function minPrintCm(moduleCount, quiet) {
-    const cm = ((moduleCount + 2 * quiet) * MODULE_MM) / 10;
-    return Math.max(2, Math.ceil(cm * 10) / 10);
+  // Con módulos más pequeños (dotScale < 1) cada módulo necesita más sitio para verse igual de grande.
+  function minPrintCm(moduleCount, quiet, dotScale = 1) {
+    const cm = ((moduleCount + 2 * quiet) * MODULE_MM) / 10 / (dotScale || 1);
+    return Math.max(2, Math.ceil(Math.round(cm * 1000) / 100) / 10);
   }
 
   // input: { fg: [hex], bg: [hex] | null (transparente), ecc, logo (0..0.5), quiet, moduleCount }
@@ -78,7 +79,9 @@
 
     // Densidad
     const n = o.moduleCount;
-    const cm = minPrintCm(n, o.quiet);
+    const scale = o.dotScale || 1;
+    const cm = minPrintCm(n, o.quiet, scale);
+    if (scale < 0.76) out.push({ id: "dots", level: "warn", title: "Módulos finos", detail: "Se leen peor de lejos: imprímelo más grande." });
     if (n > 97) out.push({ id: "density", level: "bad", title: "Demasiado contenido", detail: "Con " + n + " × " + n + " módulos cuesta leerlo. Acorta el enlace o el texto." });
     else if (n > 57) out.push({ id: "density", level: "warn", title: "Código denso", detail: "Imprímelo de al menos " + cm + " cm por lado." });
     else out.push({ id: "density", level: "ok", title: "Tamaño mínimo " + cm + " cm", detail: "Para leerlo a más distancia, cuenta 1 cm por cada 10 cm de distancia." });

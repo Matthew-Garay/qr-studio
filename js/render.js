@@ -81,11 +81,17 @@ window.QRS.render = (function () {
     return o;
   }
 
-  // Retoques sobre el SVG de la librería: color propio en cada esquina.
-  function retouch(svgText, d, size) {
+  // Estilos de módulo sueltos, los únicos en los que se puede cambiar el tamaño sin romper las uniones.
+  const SCALABLE_DOTS = ["square", "dots"];
+
+  // Retoques sobre el SVG de la librería: color propio en cada esquina y tamaño de los módulos.
+  function retouch(svgText, d, size, n) {
     const st = d.style;
-    if (st.eyes.mode !== "each") return svgText;
+    const scale = SCALABLE_DOTS.includes(st.dots) ? st.dotScale || 1 : 1;
+    if (st.eyes.mode !== "each" && scale >= 1) return svgText;
     const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+    if (scale < 1) scaleModules(doc, size / n, scale, (n - 17) / 4);
+    if (st.eyes.mode !== "each") return new XMLSerializer().serializeToString(doc.documentElement);
     const { cornerIndex } = window.QRS.corners;
     doc.querySelectorAll("rect[clip-path]").forEach((r) => {
       const ref = r.getAttribute("clip-path");
@@ -95,6 +101,33 @@ window.QRS.render = (function () {
       r.setAttribute("fill", st.eyes.corners[i][kind]);
     });
     return new XMLSerializer().serializeToString(doc.documentElement);
+  }
+
+  // Achica cada módulo desde su centro. Solo toca piezas del tamaño de un módulo:
+  // las esquinas (3 módulos o más) y los patrones de alineación quedan enteros,
+  // porque los lectores se orientan con ellos.
+  function scaleModules(doc, mod, s, version) {
+    const clip = doc.querySelector('clipPath[id^="clip-path-dot-color"]');
+    if (!clip) return;
+    const { isAlignmentModule } = window.QRS.corners;
+    const fits = (v) => v > 0 && v <= mod * 1.05;
+    const keep = (cx, cy) => isAlignmentModule(Math.floor(cy / mod), Math.floor(cx / mod), version);
+    for (const el of Array.from(clip.children)) {
+      if (el.tagName === "circle") {
+        const r = Number(el.getAttribute("r"));
+        const cx = Number(el.getAttribute("cx")), cy = Number(el.getAttribute("cy"));
+        if (fits(r * 2) && !keep(cx, cy)) el.setAttribute("r", r * s);
+      } else if (el.tagName === "rect") {
+        const w = Number(el.getAttribute("width")), h = Number(el.getAttribute("height"));
+        if (!fits(w) || !fits(h)) continue;
+        const x = Number(el.getAttribute("x")), y = Number(el.getAttribute("y"));
+        if (keep(x + w / 2, y + h / 2)) continue;
+        el.setAttribute("x", x + (w * (1 - s)) / 2);
+        el.setAttribute("y", y + (h * (1 - s)) / 2);
+        el.setAttribute("width", w * s);
+        el.setAttribute("height", h * s);
+      }
+    }
   }
 
   async function libSvg(options) {
@@ -144,7 +177,7 @@ window.QRS.render = (function () {
     const qrOffset = (CARD - qrSize) / 2;
     const libSize = Math.round(qrSize * 100) / 100;
     const { text: rawQr } = await libSvg(libOptions(d, data, libSize, !opts.noLogo));
-    const qrText = retouch(rawQr, d, libSize);
+    const qrText = retouch(rawQr, d, libSize, n);
 
     const defs = [];
     const filled = frame === "border" || frame === "label-bottom" || frame === "label-top" || frame === "bubble";
@@ -297,5 +330,5 @@ window.QRS.render = (function () {
     return svgDataUrl(new XMLSerializer().serializeToString(root).replace(/^<\?xml[^>]*>\s*/, ""));
   }
 
-  return { compose, rasterize, canvasToBlob, verify, decodeImage, loadImage, tile, svgDataUrl, ensureFont, FRAMES, CARD };
+  return { SCALABLE_DOTS, compose, rasterize, canvasToBlob, verify, decodeImage, loadImage, tile, svgDataUrl, ensureFont, FRAMES, CARD };
 })();

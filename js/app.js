@@ -448,6 +448,9 @@
     }
     $$(".icon-pick").forEach((b) => b.setAttribute("aria-pressed", doc.logo.icon === b.dataset.iconName && !!doc.logo.src));
 
+    const scalable = R.SCALABLE_DOTS.includes(doc.style.dots);
+    $("#dotScale").disabled = !scalable;
+    $("#dotScaleNote").hidden = scalable;
     $("#eccNote").textContent = ECC_NOTES[doc.style.ecc];
     $("#logoCurrent").hidden = !doc.logo.src;
     if (doc.logo.src) $("#logoThumb").src = doc.logo.src;
@@ -779,7 +782,8 @@
       return;
     }
     const { fg, bg } = colorsForChecks();
-    const items = C.analyze({ fg, bg, ecc: doc.style.ecc, logo: doc.logo.src ? doc.logo.size : 0, quiet: doc.style.quiet, moduleCount: lastOut.moduleCount });
+    const dotScale = R.SCALABLE_DOTS.includes(doc.style.dots) ? doc.style.dotScale : 1;
+    const items = C.analyze({ fg, bg, ecc: doc.style.ecc, logo: doc.logo.src ? doc.logo.size : 0, quiet: doc.style.quiet, moduleCount: lastOut.moduleCount, dotScale });
     list.appendChild(checkItem(readingCheck()));
     items.forEach((c) => list.appendChild(checkItem(c)));
   }

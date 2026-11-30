@@ -15,3 +15,18 @@ test("cornerIndex usa la posición del rect de la librería", () => {
   assert.equal(Co.cornerIndex(227, 31, 300), 1);
   assert.equal(Co.cornerIndex(31, 227, 300), 2);
 });
+
+test("alignmentCenters: versión 1 no tiene, la 2 tiene uno y la 7 seis", () => {
+  assert.deepEqual(Co.alignmentCenters(1), []);
+  assert.deepEqual(Co.alignmentCenters(2), [[18, 18]]);
+  assert.equal(Co.alignmentCenters(7).length, 6);
+  // nunca encima de los patrones de las esquinas
+  assert.ok(!Co.alignmentCenters(7).some(([r, c]) => (r === 6 && c === 6) || (r === 6 && c === 38) || (r === 38 && c === 6)));
+});
+
+test("isAlignmentModule marca el cuadrado de 5×5 alrededor del centro", () => {
+  assert.equal(Co.isAlignmentModule(18, 18, 2), true);
+  assert.equal(Co.isAlignmentModule(16, 20, 2), true);
+  assert.equal(Co.isAlignmentModule(15, 18, 2), false);
+  assert.equal(Co.isAlignmentModule(10, 10, 1), false);
+});

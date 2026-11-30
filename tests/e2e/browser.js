@@ -174,6 +174,44 @@ function check(name, ok, detail) {
   await page.click('[data-bind="style.eyes.mode"][data-value="same"]');
   await wait(1200);
 
+  console.log("Tamaño de módulo");
+  await page.evaluate(() => { document.querySelector('[data-sect="shape"]').open = true; });
+  await page.click('#dotTiles .tile[data-value="rounded"]');
+  await wait(300);
+  check("con «Redondeados» el deslizador está desactivado", await page.$eval("#dotScale", (e) => e.disabled));
+  check("y explica con qué estilos funciona", await page.$eval("#dotScaleNote", (e) => !e.hidden && /Cuadrados y Puntos/.test(e.textContent)));
+  await page.click('#dotTiles .tile[data-value="dots"]');
+  await wait(300);
+  check("con «Puntos» el deslizador está activo", await page.$eval("#dotScale", (e) => !e.disabled));
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-scale", (d) => { d.style.dotScale = 0.6; }));
+  await wait(2500);
+  check("«Puntos» al 60 % se sigue leyendo", (await page.$eval(".check-item .check-title", (e) => e.textContent)) === "Se lee correctamente");
+  check("aparece el aviso «Módulos finos»", await page.evaluate(() => [...document.querySelectorAll(".check-title")].some((e) => e.textContent === "Módulos finos")));
+  const radiusRatio = await page.evaluate(async () => {
+    const { render: R } = window.QRS;
+    const d = JSON.parse(JSON.stringify(window.QRS.app.doc));
+    const full = await R.compose(Object.assign(d, { style: Object.assign(d.style, { dotScale: 1 }) }), window.QRS.app.lastOut.data);
+    const r1 = Number(full.svg.match(/<circle[^>]* r="([\d.]+)"/)[1]);
+    const r6 = Number(window.QRS.app.lastOut.svg.match(/<circle[^>]* r="([\d.]+)"/)[1]);
+    return r6 / r1;
+  });
+  check("el radio es el 60 % del original", Math.abs(radiusRatio - 0.6) < 0.02, radiusRatio.toFixed(3));
+  const longOk = await page.evaluate(async () => {
+    const { render: R } = window.QRS;
+    const data = "https://ejemplo.com/" + "carta-del-restaurante/".repeat(5) + "?mesa=12&idioma=es";
+    const res = {};
+    for (const dots of ["dots", "square"]) {
+      const d = JSON.parse(JSON.stringify(window.QRS.app.doc));
+      d.style.dots = dots; d.style.dotScale = 0.6;
+      const o = await R.compose(d, data);
+      res[dots] = o.version + ":" + (await R.verify(o, data)).ok;
+    }
+    return res;
+  });
+  check("un código largo con módulos al 60 % se lee", /:true$/.test(longOk.dots) && /:true$/.test(longOk.square), JSON.stringify(longOk));
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-scale-back", (d) => { d.style.dotScale = 1; d.style.dots = "rounded"; }));
+  await wait(1200);
+
   console.log("Exportar");
   for (const fmt of ["png", "svg", "pdf"]) {
     await page.click('[data-pref=format][data-value="' + fmt + '"]');
