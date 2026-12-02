@@ -364,6 +364,10 @@
             <input type="text" maxlength="28" data-bind="frame.text" id="frameText">
           </label>
           <div class="chips" id="frameChips" data-show-text></div>
+          <div data-show-text>
+            <h3 class="sub">Fuente</h3>
+            <div class="font-grid" id="fontGrid" role="group" aria-label="Fuente del texto del marco"></div>
+          </div>
           <div class="color-row">
             <div class="color" data-color="frame.color" data-label="Color del marco"></div>
             <div class="color" data-color="frame.textColor" data-label="Color del texto" data-show="frame.type!=viewfinder"></div>
@@ -557,6 +561,7 @@
   <script src="./js/vendor/jspdf.umd.min.js" defer></script>
   <script src="./js/vendor/jsQR.js" defer></script>
   <script src="./js/font-data.js"></script>
+  <script src="./js/fonts.js"></script>
   <script src="./js/icons.js"></script>
   <script src="./js/core/encode.js"></script>
   <script src="./js/core/checks.js"></script>

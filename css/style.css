@@ -749,3 +749,13 @@ kbd {
 .corner-row .color:nth-of-type(1) { grid-area: frame; }
 .corner-row .color:nth-of-type(2) { grid-area: dot; }
 .corner-rows .note { margin-top: 0; }
+
+/* ---------- fuente del marco ---------- */
+.font-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.font-pick {
+  min-height: 44px; padding: 6px 10px; border: 1px solid var(--borde); border-radius: var(--r-s);
+  background: var(--papel); color: var(--tinta); font-size: 16px; text-align: left; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.font-pick:hover { border-color: var(--cobalto); }
+.font-pick[aria-pressed="true"] { border-color: var(--cobalto); box-shadow: 0 0 0 2px var(--cobalto-tinte); background: var(--cobalto-tinte); }

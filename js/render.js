@@ -6,7 +6,6 @@ window.QRS.render = (function () {
   "use strict";
 
   const CARD = 1000; // lado del fondo del código, en unidades del SVG
-  const FONT_FAMILY = "QRS Bricolage";
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   const FRAMES = {
@@ -18,23 +17,25 @@ window.QRS.render = (function () {
     viewfinder: { label: "Visor", text: true }
   };
 
-  // ---------- fuente para medir y dibujar el texto del marco ----------
-  let fontReady = null;
+  // ---------- fuentes para medir y dibujar el texto del marco (js/fonts.js) ----------
+  const F = () => window.QRS.fonts;
+  // Fuente predeterminada (Bricolage): la usan las miniaturas de los estilos listos.
   function ensureFont() {
-    if (fontReady) return fontReady;
-    fontReady = (async () => {
-      try {
-        const face = new FontFace(FONT_FAMILY, "url(data:font/woff2;base64," + window.QRS.FONT_WOFF2 + ")", { weight: "200 800" });
-        await face.load();
-        document.fonts.add(face);
-      } catch (e) { console.warn("No se cargó la fuente del marco", e); }
-    })();
-    return fontReady;
+    return F().load("bricolage").catch((e) => console.warn("No se cargó la fuente del marco", e));
+  }
+  // Carga la fuente elegida; si no se puede (sin conexión y sin caché), usa la predeterminada.
+  async function frameFont(id) {
+    const font = F().byId(id);
+    try { await F().load(font.id); return { font, fallback: false }; } catch (e) {
+      console.warn("Fuente no disponible, se usa la predeterminada", e);
+      await ensureFont();
+      return { font: F().byId("bricolage"), fallback: font.id !== "bricolage" };
+    }
   }
   let measureCtx = null;
-  function textWidth(text, size, weight) {
+  function textWidth(text, size, weight, family) {
     measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
-    measureCtx.font = weight + " " + size + "px '" + FONT_FAMILY + "', sans-serif";
+    measureCtx.font = weight + " " + size + "px '" + (family || "QRS Bricolage") + "', sans-serif";
     return measureCtx.measureText(text).width;
   }
 
@@ -168,7 +169,11 @@ window.QRS.render = (function () {
     const st = d.style;
     const frame = FRAMES[d.frame.type] ? d.frame.type : "none";
     const hasText = FRAMES[frame].text && String(d.frame.text || "").trim().length > 0;
-    if (hasText) await ensureFont();
+    const { font, fallback: fontFallback } = hasText ? await frameFont(d.frame.font) : { font: F().byId("bricolage"), fallback: false };
+    const fitSize = (text, base, maxW) => {
+      const w = textWidth(text, base, font.weight, font.family);
+      return w > maxW ? Math.max(44, (base * maxW) / w) : base;
+    };
 
     let n;
     try { n = moduleCountFor(d, data); } catch (e) { throw overflowError(); }
@@ -215,7 +220,7 @@ window.QRS.render = (function () {
       H = pillY + pillH;
       if (hasText) {
         const fs = fitSize(label, 120, W - 220);
-        const pw = Math.min(W, Math.max(520, textWidth(label, fs, 700) + 170));
+        const pw = Math.min(W, Math.max(520, textWidth(label, fs, font.weight, font.family) + 170));
         const px = (W - pw) / 2, mid = W / 2;
         back.push('<path d="M' + (mid - 46) + " " + (pillY + 2) + " L" + mid + " " + (pillY - 52) + " L" + (mid + 46) + " " + (pillY + 2) + ' Z" fill="' + fc + '"/>');
         back.push('<rect x="' + px + '" y="' + pillY + '" width="' + pw + '" height="' + pillH + '" rx="' + pillH / 2 + '" fill="' + fc + '"/>');
@@ -235,8 +240,10 @@ window.QRS.render = (function () {
     if (hasText && textBox) {
       const fs = textBox.size || fitSize(label, frame === "viewfinder" ? 124 : 116, textBox.w - 160);
       const baseline = textBox.y + textBox.h / 2 + fs * 0.34;
-      defs.push("<style>@font-face{font-family:'" + FONT_FAMILY + "';src:url(data:font/woff2;base64," + window.QRS.FONT_WOFF2 + ") format('woff2');font-weight:200 800;}</style>");
-      front.push('<text x="' + (textBox.x + textBox.w / 2) + '" y="' + baseline.toFixed(1) + '" text-anchor="middle" font-family="\'' + FONT_FAMILY + '\', sans-serif" font-weight="700" font-size="' + fs.toFixed(1) + '" letter-spacing="1" fill="' + tc + '">' + esc(label) + "</text>");
+      // Solo se incrusta la fuente usada, para que el SVG se vea igual en cualquier equipo.
+      const b64 = await F().base64(font.id);
+      defs.push("<style>@font-face{font-family:'" + font.family + "';src:url(data:font/woff2;base64," + b64 + ") format('woff2');font-weight:" + (font.range || font.weight) + ";}</style>");
+      front.push('<text x="' + (textBox.x + textBox.w / 2) + '" y="' + baseline.toFixed(1) + '" text-anchor="middle" font-family="\'' + font.family + '\', sans-serif" font-weight="' + font.weight + '" font-size="' + fs.toFixed(1) + '" letter-spacing="1" fill="' + tc + '">' + esc(label) + "</text>");
     }
 
     let card = bgFill === "none" ? "" : '<rect x="' + cx + '" y="' + cy + '" width="' + CARD + '" height="' + CARD + '" rx="' + r + '" fill="' + bgFill + '"/>';
@@ -252,12 +259,7 @@ window.QRS.render = (function () {
     const svg = '<svg xmlns="' + SVG_NS + '" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '">' +
       (defs.length ? "<defs>" + defs.join("") + "</defs>" : "") + back.join("") + card + nested + front.join("") + "</svg>";
 
-    return { svg, width: W, height: H, moduleCount: n, version: (n - 17) / 4 };
-  }
-
-  function fitSize(text, base, maxW) {
-    const w = textWidth(text, base, 700);
-    return w > maxW ? Math.max(44, (base * maxW) / w) : base;
+    return { svg, width: W, height: H, moduleCount: n, version: (n - 17) / 4, fontFallback };
   }
 
   function overflowError() {
@@ -337,5 +339,5 @@ window.QRS.render = (function () {
     return svgDataUrl(new XMLSerializer().serializeToString(root).replace(/^<\?xml[^>]*>\s*/, ""));
   }
 
-  return { SCALABLE_DOTS, compose, rasterize, canvasToBlob, verify, decodeImage, loadImage, tile, svgDataUrl, ensureFont, FRAMES, CARD };
+  return { SCALABLE_DOTS, compose, rasterize, canvasToBlob, verify, decodeImage, loadImage, tile, svgDataUrl, ensureFont, textWidth, FRAMES, CARD };
 })();

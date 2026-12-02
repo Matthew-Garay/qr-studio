@@ -293,6 +293,35 @@ function check(name, ok, detail) {
   await wait(800);
   check("«Quitar logo» borra también el original", await page.evaluate(() => !window.QRS.app.doc.logo.src && !window.QRS.app.doc.logo.original));
 
+  console.log("Fuentes del marco");
+  await page.evaluate(() => { document.querySelector('[data-sect="frame"]').open = true; });
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-frame", (d) => { d.frame.type = "label-bottom"; d.frame.text = "Escanéame ñ"; }));
+  const fontIds = ["bricolage", "inter", "dm-serif", "space-mono", "caveat", "archivo-black"];
+  check("hay un botón por fuente", (await page.$$('[data-bind="frame.font"]')).length === 6);
+  const widths = {};
+  for (const id of fontIds) {
+    await page.click('[data-bind="frame.font"][data-value="' + id + '"]');
+    await wait(2200);
+    const r = await page.evaluate((id) => {
+      const svg = window.QRS.app.lastOut.svg;
+      const f = window.QRS.fonts.LIST.find((x) => x.id === id);
+      return {
+        faces: (svg.match(/@font-face/g) || []).length,
+        family: svg.includes("font-family:'" + f.family + "'"),
+        width: window.QRS.render.textWidth("Escanéame ñ", 100, f.weight, f.family),
+        read: document.querySelector(".check-item .check-title").textContent
+      };
+    }, id);
+    widths[id] = Math.round(r.width);
+    check("fuente " + id + ": una sola @font-face con su familia y se lee", r.faces === 1 && r.family && r.read === "Se lee correctamente", JSON.stringify(r));
+  }
+  check("el ancho del texto cambia entre fuentes", new Set(Object.values(widths)).size >= 5, JSON.stringify(widths));
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-emoji", (d) => { d.frame.text = "Hola 👋"; }));
+  await wait(1500);
+  check("un emoji en el marco no rompe la vista previa", await page.evaluate(() => !!window.QRS.app.lastOut && /Hola/.test(window.QRS.app.lastOut.svg)));
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-frame-off", (d) => { d.frame.type = "none"; d.frame.text = "Escanéame"; d.frame.font = "bricolage"; }));
+  await wait(1200);
+
   console.log("Exportar");
   for (const fmt of ["png", "svg", "pdf"]) {
     await page.click('[data-pref=format][data-value="' + fmt + '"]');

@@ -523,6 +523,33 @@
     return '<svg viewBox="0 0 56 56" aria-hidden="true">' + body[type] + "</svg>";
   }
 
+  // Botones de fuente: cada nombre se ve en su fuente en cuanto se carga (al abrir «Marco y texto»).
+  function buildFontGrid() {
+    const box = $("#fontGrid");
+    for (const f of window.QRS.fonts.LIST) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "font-pick";
+      b.dataset.bind = "frame.font";
+      b.dataset.value = f.id;
+      b.textContent = f.label;
+      box.appendChild(b);
+    }
+    const sect = $('[data-sect="frame"]');
+    const preview = () => {
+      for (const f of window.QRS.fonts.LIST) {
+        window.QRS.fonts.load(f.id).then(() => {
+          const b = $('.font-pick[data-value="' + f.id + '"]', box);
+          b.style.fontFamily = "'" + f.family + "', sans-serif";
+          b.style.fontWeight = f.weight;
+          if (f.uiSize) b.style.fontSize = f.uiSize + "px";
+        }).catch(() => {});
+      }
+    };
+    if (sect.open) preview();
+    else sect.addEventListener("toggle", () => { if (sect.open) preview(); }, { once: true });
+  }
+
   function buildFrameTiles() {
     const box = $("#frameTiles");
     for (const [value, f] of Object.entries(R.FRAMES)) {
@@ -748,6 +775,7 @@
   // DIBUJO Y COMPROBACIONES
   // =====================================================================
   let renderSeq = 0;
+  let fontWarned = false;
   let lastOut = null, lastBuilt = null, lastVerify = null, everRendered = false;
   let renderTimer = 0;
   function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(renderNow, 80); }
@@ -796,6 +824,7 @@
       out.data = built.data; // lo que debe leer la prueba de lectura para esta imagen
       lastOut = out;
       everRendered = true;
+      if (out.fontFallback && !fontWarned) { fontWarned = true; toast("No se pudo cargar la fuente; se usa la predeterminada.", { error: true }); }
       const img = $("#preview");
       img.src = R.svgDataUrl(out.svg);
       img.alt = "Código QR: " + built.label;
@@ -1508,6 +1537,7 @@
     buildColorInputs();
     buildGradientEditors();
     buildFrameTiles();
+    buildFontGrid();
     buildPalettes();
     buildIconGrid();
     wireBindings();
