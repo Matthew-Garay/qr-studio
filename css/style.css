@@ -759,3 +759,8 @@ kbd {
 }
 .font-pick:hover { border-color: var(--cobalto); }
 .font-pick[aria-pressed="true"] { border-color: var(--cobalto); box-shadow: 0 0 0 2px var(--cobalto-tinte); background: var(--cobalto-tinte); }
+
+/* ---------- marcos: subtítulo e iconos ---------- */
+.opt { font-style: normal; font-weight: 500; color: var(--grafito); }
+.frame-icons .no-icon { font-size: 16px; color: var(--grafito); line-height: 1; }
+.tiles.frames .tile img { width: 100%; height: 64px; object-fit: contain; }

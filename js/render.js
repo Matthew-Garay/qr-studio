@@ -8,13 +8,17 @@ window.QRS.render = (function () {
   const CARD = 1000; // lado del fondo del código, en unidades del SVG
   const SVG_NS = "http://www.w3.org/2000/svg";
 
+  // text: lleva texto; text2: admite subtítulo; icon: admite icono junto al texto.
   const FRAMES = {
-    none: { label: "Sin marco", text: false },
-    border: { label: "Borde", text: false },
-    "label-bottom": { label: "Etiqueta abajo", text: true },
-    "label-top": { label: "Etiqueta arriba", text: true },
-    bubble: { label: "Globo", text: true },
-    viewfinder: { label: "Visor", text: true }
+    none: { label: "Sin marco", text: false, text2: false, icon: false },
+    border: { label: "Borde", text: false, text2: false, icon: false },
+    "label-bottom": { label: "Etiqueta abajo", text: true, text2: true, icon: true },
+    "label-top": { label: "Etiqueta arriba", text: true, text2: true, icon: true },
+    bubble: { label: "Globo", text: true, text2: false, icon: true },
+    viewfinder: { label: "Visor", text: true, text2: false, icon: false },
+    "wifi-card": { label: "Tarjeta Wi-Fi", text: true, text2: true, icon: true },
+    sticker: { label: "Sticker", text: true, text2: false, icon: false },
+    "table-tent": { label: "Tarjeta de mesa", text: true, text2: true, icon: true }
   };
 
   // ---------- fuentes para medir y dibujar el texto del marco (js/fonts.js) ----------
@@ -168,11 +172,18 @@ window.QRS.render = (function () {
     opts = opts || {};
     const st = d.style;
     const frame = FRAMES[d.frame.type] ? d.frame.type : "none";
-    const hasText = FRAMES[frame].text && String(d.frame.text || "").trim().length > 0;
+    const spec = FRAMES[frame];
+    const label = String(d.frame.text || "").trim();
+    const sub = spec.text2 ? String(d.frame.text2 || "").trim() : "";
+    const paths = window.QRS.icons.paths;
+    const iconName = spec.icon && d.frame.icon && paths[d.frame.icon] ? d.frame.icon : "";
+    const wifi = frame === "wifi-card" ? window.QRS.framelines.wifiLines(d) : null;
+    const hasText = spec.text && (label.length > 0 || sub.length > 0 || !!wifi);
     const { font, fallback: fontFallback } = hasText ? await frameFont(d.frame.font) : { font: F().byId("bricolage"), fallback: false };
+    const tw = (text, size) => textWidth(text, size, font.weight, font.family);
     const fitSize = (text, base, maxW) => {
-      const w = textWidth(text, base, font.weight, font.family);
-      return w > maxW ? Math.max(44, (base * maxW) / w) : base;
+      const w = tw(text, base);
+      return w > maxW ? Math.max(40, (base * maxW) / w) : base;
     };
 
     let n;
@@ -185,7 +196,8 @@ window.QRS.render = (function () {
     const qrText = retouch(rawQr, d, libSize, n);
 
     const defs = [];
-    const filled = frame === "border" || frame === "label-bottom" || frame === "label-top" || frame === "bubble";
+    // Marcos con fondo propio: con «Sin fondo» la tarjeta del código se pinta blanca para que se lea.
+    const filled = ["border", "label-bottom", "label-top", "bubble", "wifi-card", "table-tent", "sticker"].includes(frame);
     let bgFill;
     if (st.bg.mode === "transparent") bgFill = filled ? "#ffffff" : "none";
     else if (st.bg.mode === "solid") bgFill = esc(st.bg.c1);
@@ -193,38 +205,62 @@ window.QRS.render = (function () {
 
     const r = Math.max(0, Math.min(50, st.bg.radius || 0)) * 10;
     const fc = esc(d.frame.color);
-    const tc = esc(frame === "viewfinder" ? d.frame.color : d.frame.textColor);
-    const label = String(d.frame.text || "").trim();
+    const tc = esc(d.frame.textColor);
 
     let W = CARD, H = CARD, cx = 0, cy = 0;
     const back = [], front = [];
-    let textBox = null; // { x, y, w, h }
+    let usedText = false;
+
+    // Icono de trazo (24×24) escalado a size, con su esquina superior izquierda en (x, y).
+    const iconSvg = (name, x, y, size, color) => '<g transform="translate(' + x.toFixed(1) + " " + y.toFixed(1) + ") scale(" + (size / 24).toFixed(4) +
+      ')" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + paths[name].replace(/currentColor/g, color) + "</g>";
+    // Una línea centrada en mx; con icono, el icono va a la izquierda, a la altura de la letra.
+    const line = (text, mx, baseline, size, color, icon) => {
+      usedText = true;
+      const iconSize = icon ? size * 0.95 : 0, gap = icon ? size * 0.3 : 0;
+      const x0 = mx - (tw(text, size) + iconSize + gap) / 2;
+      let out = icon ? iconSvg(icon, x0, baseline - size * 0.36 - iconSize / 2, iconSize, color) : "";
+      out += '<text x="' + (icon ? x0 + iconSize + gap : mx).toFixed(1) + '" y="' + baseline.toFixed(1) + '" text-anchor="' + (icon ? "start" : "middle") +
+        "\" font-family=\"'" + font.family + "', sans-serif\" font-weight=\"" + font.weight + '" font-size="' + size.toFixed(1) + '" letter-spacing="1" fill="' + color + '">' + esc(text) + "</text>";
+      return out;
+    };
+    // Título (con icono opcional) y subtítulo más pequeño debajo, centrados en la caja.
+    const titleBlock = (box, base, color) => {
+      const maxW = box.w - 160;
+      const fs = fitSize(label, base, maxW - (iconName ? base * 1.25 : 0));
+      const mx = box.x + box.w / 2;
+      if (!sub) return label ? line(label, mx, box.y + box.h / 2 + fs * 0.34, fs, color, iconName) : "";
+      if (!label) { const ss = fitSize(sub, base * 0.6, maxW); return line(sub, mx, box.y + box.h / 2 + ss * 0.34, ss, color, iconName); }
+      const ss = fitSize(sub, fs * 0.6, maxW);
+      const top = box.y + (box.h - (fs * 0.74 + fs * 0.34 + ss * 0.74)) / 2;
+      return line(label, mx, top + fs * 0.74, fs, color, iconName) + line(sub, mx, top + fs * 1.08 + ss * 0.74, ss, color, "");
+    };
 
     const T = 40; // grosor del marco
-    const LABEL = 220;
     const outerR = Math.max(r + T, 36);
 
     if (frame === "border") {
       W = H = CARD + 2 * T; cx = cy = T;
       back.push('<rect width="' + W + '" height="' + H + '" rx="' + outerR + '" fill="' + fc + '"/>');
     } else if (frame === "label-bottom" || frame === "label-top") {
+      const LABEL = sub && label ? 300 : 220;
       W = CARD + 2 * T; H = CARD + T + LABEL; cx = T;
       cy = frame === "label-top" ? LABEL : T;
       back.push('<rect width="' + W + '" height="' + H + '" rx="' + outerR + '" fill="' + fc + '"/>');
-      textBox = { x: 0, y: frame === "label-top" ? 0 : CARD + T, w: W, h: LABEL - T / 2 };
-      if (frame === "label-top") textBox.y = T / 2;
+      front.push(titleBlock({ x: 0, y: frame === "label-top" ? T / 2 : CARD + T, w: W, h: LABEL - T / 2 }, 116, tc));
     } else if (frame === "bubble") {
       W = CARD + 2 * T; cx = cy = T;
       back.push('<rect width="' + W + '" height="' + (CARD + 2 * T) + '" rx="' + outerR + '" fill="' + fc + '"/>');
       const pillY = CARD + 2 * T + 64, pillH = 190;
       H = pillY + pillH;
-      if (hasText) {
-        const fs = fitSize(label, 120, W - 220);
-        const pw = Math.min(W, Math.max(520, textWidth(label, fs, font.weight, font.family) + 170));
+      if (label) {
+        const iconW = iconName ? 120 * 1.25 : 0;
+        const fs = fitSize(label, 120, W - 220 - iconW);
+        const pw = Math.min(W, Math.max(520, tw(label, fs) + (iconName ? fs * 1.25 : 0) + 170));
         const px = (W - pw) / 2, mid = W / 2;
         back.push('<path d="M' + (mid - 46) + " " + (pillY + 2) + " L" + mid + " " + (pillY - 52) + " L" + (mid + 46) + " " + (pillY + 2) + ' Z" fill="' + fc + '"/>');
         back.push('<rect x="' + px + '" y="' + pillY + '" width="' + pw + '" height="' + pillH + '" rx="' + pillH / 2 + '" fill="' + fc + '"/>');
-        textBox = { x: 0, y: pillY, w: W, h: pillH, size: fs };
+        front.push(line(label, mid, pillY + pillH / 2 + fs * 0.34, fs, tc, iconName));
       } else H = CARD + 2 * T;
     } else if (frame === "viewfinder") {
       const pad = 80, gap = 34, len = 190, sw = 26;
@@ -233,17 +269,39 @@ window.QRS.render = (function () {
       const corner = (x, y, dx, dy) => '<path d="M' + x + " " + (y + dy * len) + " V" + (y + dy * 24) + " Q" + x + " " + y + " " + (x + dx * 24) + " " + y + " H" + (x + dx * len) + '"/>';
       front.push('<g fill="none" stroke="' + fc + '" stroke-width="' + sw + '" stroke-linecap="round">' +
         corner(a, a, 1, 1) + corner(b, a, -1, 1) + corner(a, b, 1, -1) + corner(b, b, -1, -1) + "</g>");
-      H = hasText ? CARD + pad + 250 : CARD + 2 * pad;
-      if (hasText) textBox = { x: 0, y: CARD + pad + 40, w: W, h: 200 };
+      H = label ? CARD + pad + 250 : CARD + 2 * pad;
+      if (label) { const fs = fitSize(label, 124, W - 160); front.push(line(label, W / 2, CARD + pad + 140 + fs * 0.34, fs, fc, "")); }
+    } else if (frame === "wifi-card") {
+      // Tarjeta vertical: cabecera con icono y título, el código y debajo la red y la contraseña.
+      const head = 230, lineH = 104, lines = wifi.lines;
+      W = CARD + 2 * T; cx = T; cy = head;
+      H = head + CARD + (lines.length ? 36 + lines.length * lineH + 34 : T);
+      back.push('<rect width="' + W + '" height="' + H + '" rx="' + outerR + '" fill="' + fc + '"/>');
+      const fs = fitSize(wifi.title, 112, W - 160 - 140);
+      front.push(line(wifi.title, W / 2, head / 2 + fs * 0.34 + 4, fs, tc, iconName || "wifi"));
+      lines.forEach((t, i) => {
+        const ls = fitSize(t, 76, W - 160);
+        front.push(line(t, W / 2, head + CARD + 36 + i * lineH + lineH / 2 + ls * 0.34, ls, tc, ""));
+      });
+    } else if (frame === "sticker") {
+      // Pegatina troquelada: contorno blanco grueso con un trazo fino de color por fuera.
+      const pad = 60, labelH = label ? 200 : 0;
+      W = CARD + 2 * pad; H = CARD + 2 * pad + labelH; cx = cy = pad;
+      back.push('<rect x="4" y="4" width="' + (W - 8) + '" height="' + (H - 8) + '" rx="' + Math.max(r + pad, 60) + '" fill="#FFFFFF" stroke="' + fc + '" stroke-width="8"/>');
+      if (label) { const fs = fitSize(label, 112, W - 200); front.push(line(label, W / 2, CARD + pad + labelH / 2 + fs * 0.34 - 6, fs, fc, "")); }
+    } else if (frame === "table-tent") {
+      // Tarjeta de mesa: título arriba, el código y un subtítulo abajo.
+      const side = 120, head = 360;
+      W = CARD + 2 * side; H = head + CARD + 370; cx = side; cy = head;
+      back.push('<rect width="' + W + '" height="' + H + '" rx="60" fill="' + fc + '"/>');
+      if (label) { const fs = fitSize(label, 128, W - 200 - (iconName ? 160 : 0)); front.push(line(label, W / 2, head / 2 + fs * 0.34 + 10, fs, tc, iconName)); }
+      if (sub) { const ss = fitSize(sub, 84, W - 200); front.push(line(sub, W / 2, head + CARD + 150 + ss * 0.34, ss, tc, "")); }
     }
 
-    if (hasText && textBox) {
-      const fs = textBox.size || fitSize(label, frame === "viewfinder" ? 124 : 116, textBox.w - 160);
-      const baseline = textBox.y + textBox.h / 2 + fs * 0.34;
+    if (usedText) {
       // Solo se incrusta la fuente usada, para que el SVG se vea igual en cualquier equipo.
       const b64 = await F().base64(font.id);
       defs.push("<style>@font-face{font-family:'" + font.family + "';src:url(data:font/woff2;base64," + b64 + ") format('woff2');font-weight:" + (font.range || font.weight) + ";}</style>");
-      front.push('<text x="' + (textBox.x + textBox.w / 2) + '" y="' + baseline.toFixed(1) + '" text-anchor="middle" font-family="\'' + font.family + '\', sans-serif" font-weight="' + font.weight + '" font-size="' + fs.toFixed(1) + '" letter-spacing="1" fill="' + tc + '">' + esc(label) + "</text>");
     }
 
     let card = bgFill === "none" ? "" : '<rect x="' + cx + '" y="' + cy + '" width="' + CARD + '" height="' + CARD + '" rx="' + r + '" fill="' + bgFill + '"/>';

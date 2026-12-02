@@ -364,6 +364,15 @@
             <input type="text" maxlength="28" data-bind="frame.text" id="frameText">
           </label>
           <div class="chips" id="frameChips" data-show-text></div>
+          <label class="field" data-show-text2>
+            <span>Subtítulo <em class="opt">(opcional)</em></span>
+            <input type="text" maxlength="40" data-bind="frame.text2" id="frameText2">
+          </label>
+          <label class="check" id="showPasswordRow" hidden><input type="checkbox" id="showPassword" data-bind="frame.showPassword"><span>Mostrar la contraseña en la tarjeta</span></label>
+          <div data-show-icon>
+            <h3 class="sub">Icono junto al texto</h3>
+            <div class="icon-grid frame-icons" id="frameIcons" role="group" aria-label="Icono junto al texto del marco"></div>
+          </div>
           <div data-show-text>
             <h3 class="sub">Fuente</h3>
             <div class="font-grid" id="fontGrid" role="group" aria-label="Fuente del texto del marco"></div>
@@ -576,6 +585,7 @@
   <script src="./js/core/color.js"></script>
   <script src="./js/core/imagestats.js"></script>
   <script src="./js/core/corners.js"></script>
+  <script src="./js/core/framelines.js"></script>
   <script src="./js/render.js"></script>
   <script src="./js/logo.js"></script>
   <script src="./js/core/stops.js"></script>

@@ -440,8 +440,11 @@
     });
     $$("[data-show]").forEach((el) => { el.hidden = !evalShow(el.dataset.show); });
     gradEditors.forEach((g) => g.sync());
-    const frameHasText = R.FRAMES[doc.frame.type] && R.FRAMES[doc.frame.type].text;
-    $$("[data-show-text]").forEach((el) => { el.hidden = !frameHasText; });
+    const fr = R.FRAMES[doc.frame.type] || {};
+    $$("[data-show-text]").forEach((el) => { el.hidden = !fr.text; });
+    $$("[data-show-text2]").forEach((el) => { el.hidden = !fr.text2; });
+    $$("[data-show-icon]").forEach((el) => { el.hidden = !fr.icon; });
+    $("#showPasswordRow").hidden = !(doc.frame.type === "wifi-card" && doc.type === "wifi");
 
     for (const [id, path] of [["#dotTiles", "style.dots"], ["#eyeFrameTiles", "style.eyeFrame"], ["#eyeDotTiles", "style.eyeDot"], ["#frameTiles", "frame.type"]]) {
       $$(".tile", $(id)).forEach((t) => t.setAttribute("aria-pressed", getPath(doc, path) === t.dataset.value));
@@ -506,23 +509,6 @@
     }
   }
 
-  function frameGlyph(type) {
-    const qr = (x, y, s) => {
-      const f = s * 0.3;
-      return '<g fill="currentColor"><rect x="' + x + '" y="' + y + '" width="' + f + '" height="' + f + '" rx="1"/><rect x="' + (x + s - f) + '" y="' + y + '" width="' + f + '" height="' + f + '" rx="1"/><rect x="' + x + '" y="' + (y + s - f) + '" width="' + f + '" height="' + f + '" rx="1"/><rect x="' + (x + s * 0.45) + '" y="' + (y + s * 0.45) + '" width="' + s * 0.18 + '" height="' + s * 0.18 + '"/><rect x="' + (x + s * 0.72) + '" y="' + (y + s * 0.72) + '" width="' + s * 0.28 + '" height="' + s * 0.28 + '" rx="1"/></g>';
-    };
-    const card = (x, y, s) => '<rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" rx="2" fill="#fff"/>' + qr(x + 3, y + 3, s - 6);
-    const body = {
-      none: '<rect x="12" y="12" width="32" height="32" rx="2" fill="#fff" stroke="currentColor" stroke-opacity=".2"/>' + qr(15, 15, 26),
-      border: '<rect x="8" y="8" width="40" height="40" rx="6" fill="currentColor"/>' + card(12, 12, 32),
-      "label-bottom": '<rect x="10" y="4" width="36" height="48" rx="5" fill="currentColor"/>' + card(13, 7, 30) + '<rect x="18" y="42" width="20" height="4" rx="2" fill="#fff"/>',
-      "label-top": '<rect x="10" y="4" width="36" height="48" rx="5" fill="currentColor"/>' + card(13, 19, 30) + '<rect x="18" y="10" width="20" height="4" rx="2" fill="#fff"/>',
-      bubble: '<rect x="10" y="3" width="36" height="36" rx="5" fill="currentColor"/>' + card(13, 6, 30) + '<path d="M25 44l3-4 3 4z" fill="currentColor"/><rect x="13" y="43" width="30" height="10" rx="5" fill="currentColor"/><rect x="19" y="46.5" width="18" height="3" rx="1.5" fill="#fff"/>',
-      viewfinder: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 16V9h7M40 9h7v7M9 34v7h7M47 34v7h-7"/></g>' + card(13, 13, 30) + '<rect x="16" y="48" width="24" height="3.5" rx="1.75" fill="currentColor"/>'
-    };
-    return '<svg viewBox="0 0 56 56" aria-hidden="true">' + body[type] + "</svg>";
-  }
-
   // Botones de fuente: cada nombre se ve en su fuente en cuanto se carga (al abrir «Marco y texto»).
   function buildFontGrid() {
     const box = $("#fontGrid");
@@ -550,6 +536,7 @@
     else sect.addEventListener("toggle", () => { if (sect.open) preview(); }, { once: true });
   }
 
+  // Miniaturas de marco dibujadas con el mismo motor, sobre un código de muestra.
   function buildFrameTiles() {
     const box = $("#frameTiles");
     for (const [value, f] of Object.entries(R.FRAMES)) {
@@ -557,10 +544,32 @@
       b.type = "button";
       b.className = "tile";
       b.dataset.value = value;
-      b.innerHTML = frameGlyph(value) + "<span></span>";
+      b.innerHTML = '<img alt=""><span></span>';
       $("span", b).textContent = f.label;
-      b.addEventListener("click", () => commit("frame.type", value));
+      b.addEventListener("click", () => commitMany("frame-type", (d) => {
+        d.frame.type = value;
+        // La tarjeta Wi-Fi propone su título e icono si el texto sigue siendo el predeterminado.
+        if (value === "wifi-card") {
+          if (!d.frame.text || d.frame.text === DEFAULT_DOC.frame.text) d.frame.text = "Wi-Fi gratis";
+          if (!d.frame.icon) d.frame.icon = "wifi";
+        }
+      }));
       box.appendChild(b);
+      const d = clone(DEFAULT_DOC);
+      d.style.quiet = 2;
+      Object.assign(d.frame, { type: value, text: value === "wifi-card" ? "Wi-Fi" : value === "table-tent" ? "Menú" : "Escanéame", text2: "" });
+      R.compose(d, SAMPLE).then((out) => { $("img", b).src = R.svgDataUrl(out.svg); }).catch(() => {});
+    }
+    const icons = $("#frameIcons");
+    for (const name of ["", ...I.LOGO_SET]) {
+      const c = document.createElement("button");
+      c.type = "button";
+      c.className = "icon-pick";
+      c.dataset.bind = "frame.icon";
+      c.dataset.value = name;
+      c.setAttribute("aria-label", name ? "Icono " + name : "Sin icono");
+      c.innerHTML = name ? I.svg(name) : '<span class="no-icon">—</span>';
+      icons.appendChild(c);
     }
     const chips = $("#frameChips");
     for (const text of FRAME_CHIPS) {
@@ -873,7 +882,7 @@
     if (st.eyes.mode === "custom") fg.push(st.eyes.frame, st.eyes.dot);
     if (st.eyes.mode === "each") st.eyes.corners.forEach((c) => fg.push(c.frame, c.dot));
     let bg;
-    const filledFrame = ["border", "label-bottom", "label-top", "bubble"].includes(doc.frame.type);
+    const filledFrame = ["border", "label-bottom", "label-top", "bubble", "wifi-card", "table-tent", "sticker"].includes(doc.frame.type);
     if (st.bg.mode === "transparent") bg = filledFrame ? ["#FFFFFF"] : null;
     else bg = st.bg.mode === "solid" ? [st.bg.c1] : st.bg.stops.map((s) => s.color);
     return { fg, bg };

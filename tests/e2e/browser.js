@@ -322,6 +322,42 @@ function check(name, ok, detail) {
   await page.evaluate(() => window.QRS.app.commitMany("e2e-frame-off", (d) => { d.frame.type = "none"; d.frame.text = "Escanéame"; d.frame.font = "bricolage"; }));
   await wait(1200);
 
+  console.log("Marcos");
+  const frameRes = await page.evaluate(async () => {
+    const { render: R } = window.QRS;
+    const out = {};
+    for (const id of Object.keys(R.FRAMES)) {
+      const d = JSON.parse(JSON.stringify(window.QRS.app.doc));
+      Object.assign(d.frame, { type: id, text: "Escanéame", text2: "Mesa 4", icon: "menu" });
+      const o = await R.compose(d, "https://ejemplo.com/carta");
+      out[id] = (await R.verify(o, "https://ejemplo.com/carta")).ok;
+    }
+    return out;
+  });
+  check("hay 9 marcos", Object.keys(frameRes).length === 9, Object.keys(frameRes).join(","));
+  for (const [id, ok] of Object.entries(frameRes)) check("marco " + id + " se lee", ok);
+  check("las miniaturas de marco son códigos reales", await page.evaluate(() => [...document.querySelectorAll("#frameTiles .tile img")].length === 9));
+  await page.evaluate(() => window.QRS.app.replaceDoc(Object.assign(JSON.parse(JSON.stringify(window.QRS.app.doc)), {
+    type: "wifi", content: { wifi: { ssid: "Casa", password: "clave123", enc: "WPA" } }
+  })));
+  await page.evaluate(() => { document.querySelector('[data-sect="frame"]').open = true; });
+  await page.click('#frameTiles .tile[data-value="wifi-card"]');
+  await wait(2000);
+  const wsvg = await page.evaluate(() => window.QRS.app.lastOut.svg);
+  check("la tarjeta Wi-Fi muestra la red", wsvg.includes("Red: Casa"));
+  check("la tarjeta Wi-Fi muestra la contraseña", wsvg.includes("Contraseña: clave123"));
+  check("la tarjeta Wi-Fi usa «Wi-Fi gratis» como título", wsvg.includes("Wi-Fi gratis"));
+  await page.click('#showPassword');
+  await wait(1500);
+  check("al desmarcar la casilla la contraseña desaparece", !(await page.evaluate(() => window.QRS.app.lastOut.svg)).includes("clave123"));
+  check("la tarjeta Wi-Fi se lee", (await page.$eval(".check-item .check-title", (e) => e.textContent)) === "Se lee correctamente");
+  await page.click('#frameTiles .tile[data-value="label-bottom"]');
+  await wait(300);
+  check("con «Etiqueta abajo» se puede escribir un subtítulo", await page.$eval("#frameText2", (e) => !e.closest("[hidden]")));
+  check("y elegir un icono", (await page.$$('#frameIcons [data-bind="frame.icon"]')).length > 5);
+  await page.click('#frameTiles .tile[data-value="none"]');
+  await wait(1200);
+
   console.log("Exportar");
   for (const fmt of ["png", "svg", "pdf"]) {
     await page.click('[data-pref=format][data-value="' + fmt + '"]');
