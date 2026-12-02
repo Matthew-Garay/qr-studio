@@ -1,5 +1,5 @@
 // QR Studio — service worker: guarda la app para que funcione sin conexión.
-const CACHE = "qr-studio-v14";
+const CACHE = "qr-studio-v2.1.0";
 const ASSETS = [
   "./", "./index.html", "./css/style.css", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/favicon-32.png",
   "./fonts/bricolage-latin-wght.woff2", "./fonts/inter-700.woff2", "./fonts/dm-serif-400.woff2", "./fonts/space-mono-700.woff2",

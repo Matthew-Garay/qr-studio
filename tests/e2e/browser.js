@@ -629,6 +629,49 @@ function check(name, ok, detail) {
     await wait(200);
   }
 
+  console.log("Sin conexión");
+  // La app no registra el service worker en localhost; aquí se sirve como «qrs.test», tratado como origen seguro.
+  const offDir = fs.mkdtempSync(path.join(os.tmpdir(), "qrs-off-"));
+  const offDl = fs.mkdtempSync(path.join(os.tmpdir(), "qrs-offdl-"));
+  const OFF = "http://qrs.test:" + PORT + "/";
+  const ob = await puppeteer.launch({ executablePath: CHROME, headless: "new", args: ["--no-sandbox", "--user-data-dir=" + offDir,
+    "--host-resolver-rules=MAP qrs.test 127.0.0.1", "--unsafely-treat-insecure-origin-as-secure=http://qrs.test:" + PORT] });
+  const op = await ob.newPage();
+  op.on("pageerror", (e) => errors.push("sin conexión: " + e.message));
+  await (await op.target().createCDPSession()).send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: offDl });
+  await op.setViewport({ width: 1440, height: 900 });
+  await op.goto(OFF, { waitUntil: "networkidle0" });
+  const swReady = await op.evaluate(async () => {
+    if (!("serviceWorker" in navigator)) return "sin serviceWorker";
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 10000))]);
+    if (!reg) return "no se registró";
+    for (let i = 0; i < 60; i++) {
+      const keys = await caches.keys();
+      if (keys.length) { const c = await caches.open(keys[0]); if (await c.match("./fonts/caveat-700.woff2")) return "ok"; }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return "sin caché";
+  });
+  check("el service worker guarda la app y las fuentes", swReady === "ok", swReady);
+  await op.setOfflineMode(true);
+  await op.reload({ waitUntil: "domcontentloaded" });
+  await wait(3000);
+  check("sin conexión la app carga", await op.evaluate(() => !!(window.QRS && window.QRS.app && window.QRS.app.lastOut)));
+  await op.evaluate(() => window.QRS.app.commitMany("e2e-offline", (d) => { d.frame.type = "label-bottom"; d.frame.text = "Sin red"; d.frame.font = "caveat"; }));
+  await wait(2500);
+  check("sin conexión se puede cambiar a una fuente guardada", await op.evaluate(() => window.QRS.app.lastOut.svg.includes("QRS Caveat") && !window.QRS.app.lastOut.fontFallback));
+  for (const fmt of ["png", "svg", "pdf"]) {
+    await op.click('[data-pref=format][data-value="' + fmt + '"]');
+    await op.click("#fileName", { clickCount: 3 });
+    await op.type("#fileName", "offline-" + fmt);
+    await op.click("#downloadBtn");
+    await wait(2000);
+    check("sin conexión se descarga " + fmt.toUpperCase(), fs.existsSync(path.join(offDl, "offline-" + fmt + "." + fmt)));
+  }
+  await ob.close();
+  fs.rmSync(offDir, { recursive: true, force: true });
+  fs.rmSync(offDl, { recursive: true, force: true });
+
   console.log("Seguridad y errores");
   const csp = await page.evaluate(() => window.__csp || []);
   check("ninguna violación de la política de seguridad", !csp.length, csp.join(", "));
