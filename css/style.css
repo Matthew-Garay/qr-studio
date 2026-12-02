@@ -764,3 +764,8 @@ kbd {
 .opt { font-style: normal; font-weight: 500; color: var(--grafito); }
 .frame-icons .no-icon { font-size: 16px; color: var(--grafito); line-height: 1; }
 .tiles.frames .tile img { width: 100%; height: 64px; object-fit: contain; }
+
+/* ---------- medida física en la descarga ---------- */
+.with-unit.phys { display: flex; gap: 6px; }
+.with-unit.phys input { width: 84px; }
+.with-unit.phys select { width: auto; }

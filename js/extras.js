@@ -153,7 +153,7 @@
 
   function sheetLayout() {
     const out = A.lastOut;
-    const sizeMm = Math.min(190, Math.max(15, (Number($("#sheetSize").value) || 5) * 10));
+    const sizeMm = Math.min(190, Math.max(15, window.QRS.units.toMm(Number($("#sheetSize").value) || 5, A.prefs.unit)));
     const gapMm = Math.min(30, Math.max(0, Number($("#sheetGap").value) || 0));
     const full = SH.layoutSheet({ page: sheetState.page, sizeMm, gapMm, marginMm: 10, aspect: out.height / out.width });
     const copiesInput = $("#sheetCopies");
@@ -196,6 +196,13 @@
   async function openSheet() {
     if (!(await A.requireCode()) || !(await A.confirmReadable())) return;
     sheetState.copiesTouched = false;
+    // La hoja usa la misma unidad que el panel de descarga.
+    const U = window.QRS.units, unit = A.prefs.unit;
+    if ($("#sheetUnit").textContent !== unit) {
+      const mm = U.toMm(Number($("#sheetSize").value) || 5, $("#sheetUnit").textContent);
+      $("#sheetUnit").textContent = unit;
+      $("#sheetSize").value = Math.round(U.fromMm(mm, unit) * 100) / 100;
+    }
     drawSheetPreview();
     $("#sheetDlg").showModal();
   }

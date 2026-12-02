@@ -127,6 +127,14 @@
             <button type="button" data-pref="format" data-value="svg">SVG</button>
             <button type="button" data-pref="format" data-value="pdf">PDF</button>
           </div>
+          <label class="mini-field" id="dpiField">
+            <span>Resolución</span>
+            <select id="exportDpi">
+              <option value="72">Pantalla</option>
+              <option value="300">300 ppp (imprenta)</option>
+              <option value="600">600 ppp</option>
+            </select>
+          </label>
           <label class="mini-field" id="sizeField">
             <span>Tamaño</span>
             <select id="exportSize">
@@ -137,9 +145,16 @@
               <option value="4096">4096 px</option>
             </select>
           </label>
-          <label class="mini-field" id="cmField" hidden>
+          <label class="mini-field" id="physField" hidden>
             <span>Ancho</span>
-            <span class="with-unit"><input type="number" id="exportCm" min="2" max="60" step="0.5" inputmode="decimal"><span>cm</span></span>
+            <span class="with-unit phys">
+              <input type="number" id="exportPhysical" min="0.5" max="600" step="0.1" inputmode="decimal">
+              <select id="exportUnit" aria-label="Unidad">
+                <option value="cm">cm</option>
+                <option value="mm">mm</option>
+                <option value="in">in</option>
+              </select>
+            </span>
           </label>
           <p class="vector-note" id="vectorNote" hidden>Vectorial: nítido a cualquier tamaño</p>
           <label class="mini-field grow">
@@ -528,7 +543,7 @@
           <button type="button" data-sheet-page="a4" aria-pressed="true">A4</button>
           <button type="button" data-sheet-page="letter" aria-pressed="false">Carta</button>
         </div>
-        <label class="field"><span>Ancho de cada código</span><span class="with-unit"><input type="number" id="sheetSize" min="1.5" max="19" step="0.5" value="5" inputmode="decimal"><span>cm</span></span></label>
+        <label class="field"><span>Ancho de cada código</span><span class="with-unit"><input type="number" id="sheetSize" min="0.5" max="190" step="0.1" value="5" inputmode="decimal"><span id="sheetUnit">cm</span></span></label>
         <label class="field"><span>Separación</span><span class="with-unit"><input type="number" id="sheetGap" min="0" max="30" step="1" value="6" inputmode="numeric"><span>mm</span></span></label>
         <label class="field"><span>Copias</span><span class="with-unit"><input type="number" id="sheetCopies" min="1" step="1" inputmode="numeric"><span id="sheetCap"></span></span></label>
         <label class="check"><input type="checkbox" id="sheetMarks" checked><span>Marcas de corte</span></label>
@@ -583,6 +598,8 @@
   <script src="./js/core/share.js"></script>
   <script src="./js/core/palette.js"></script>
   <script src="./js/core/color.js"></script>
+  <script src="./js/core/units.js"></script>
+  <script src="./js/core/dpi.js"></script>
   <script src="./js/core/imagestats.js"></script>
   <script src="./js/core/corners.js"></script>
   <script src="./js/core/framelines.js"></script>

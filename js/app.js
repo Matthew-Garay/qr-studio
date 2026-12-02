@@ -49,7 +49,19 @@
   // Todo diseño que llega de fuera (almacenamiento o archivo importado) pasa por aquí.
   const cleanDoc = (d) => S.sanitizeDoc(d, DEFAULT_DOC, Object.keys(E.TYPES));
   let doc = cleanDoc(store.get(K.doc, null) || DEFAULT_DOC);
-  const prefs = Object.assign({}, DEFAULT_PREFS, store.get(K.prefs, {}));
+  const prefs = (() => {
+    const saved = store.get(K.prefs, {}) || {};
+    const p = Object.assign({}, DEFAULT_PREFS, saved);
+    // Preferencias 2.0: el ancho del PDF estaba en «cm».
+    if (saved.physical == null && saved.cm) { p.physical = Number(saved.cm) || 5; p.unit = "cm"; }
+    if (![72, 300, 600].includes(Number(p.dpi))) p.dpi = 72;
+    if (!["cm", "mm", "in"].includes(p.unit)) p.unit = "cm";
+    if (p.format === "webp" && p.dpi > 72) p.dpi = 72;
+    return p;
+  })();
+  const Un = window.QRS.units;
+  const MAX_PX = 6000;
+  const TOO_BIG = "Demasiado grande: baja el tamaño o los ppp.";
   let currentLibId = null;
 
   // ---------- utilidades de rutas ----------
@@ -987,8 +999,12 @@
   function syncExportUI() {
     $$("[data-pref=format]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.value === prefs.format));
     const raster = ["png", "jpg", "webp"].includes(prefs.format);
-    $("#sizeField").hidden = !raster;
-    $("#cmField").hidden = prefs.format !== "pdf";
+    const printRaster = raster && prefs.format !== "webp" && prefs.dpi > 72;
+    $("#dpiField").hidden = !(prefs.format === "png" || prefs.format === "jpg");
+    $("#sizeField").hidden = !raster || printRaster;
+    $("#physField").hidden = !(printRaster || prefs.format === "pdf");
+    // WebP no guarda ppp: solo se ofrece en modo Pantalla.
+    $('[data-pref=format][data-value="webp"]').hidden = prefs.dpi > 72;
     $("#vectorNote").hidden = prefs.format !== "svg";
     $("#downloadBtn span").textContent = "Descargar " + FORMAT_LABEL[prefs.format];
     const ok = !!lastOut;
@@ -1025,7 +1041,7 @@
     if (fmt === "svg") return new File([out.svg], base + ".svg", { type: "image/svg+xml" });
     if (fmt === "pdf") {
       if (!window.jspdf) throw new Error("El módulo de PDF aún se está cargando. Inténtalo de nuevo.");
-      const wMm = Math.max(10, Math.min(600, Number(prefs.cm) * 10 || 50));
+      const wMm = Math.max(10, Math.min(600, Un.toMm(prefs.physical, prefs.unit) || 50));
       const hMm = (wMm * out.height) / out.width;
       const px = Math.min(4000, Math.max(600, Math.round((wMm / 25.4) * 300)));
       const canvas = await R.rasterize(out, px, null);
@@ -1034,12 +1050,25 @@
       pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, wMm, hMm, undefined, "FAST");
       return new File([pdf.output("blob")], base + ".pdf", { type: "application/pdf" });
     }
-    const size = Number(prefs.size) || 1024;
+    const dpiOn = fmt !== "webp" && prefs.dpi > 72;
+    const size = dpiOn ? Un.pxFor(prefs.physical, prefs.unit, prefs.dpi) : Number(prefs.size) || 1024;
+    if (Math.max(size, (size * out.height) / out.width) > MAX_PX) throw new Error(TOO_BIG);
     const mime = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" }[fmt];
-    const canvas = await R.rasterize(out, size, fmt === "jpg" ? "#FFFFFF" : null);
-    let blob = await R.canvasToBlob(canvas, mime, 0.95);
+    let blob;
+    try {
+      const canvas = await R.rasterize(out, size, fmt === "jpg" ? "#FFFFFF" : null);
+      blob = await R.canvasToBlob(canvas, mime, 0.95);
+    } catch (e) {
+      // Safari en iPhone limita el área del lienzo: en vez de una imagen en blanco, un aviso claro.
+      throw new Error(TOO_BIG);
+    }
     let ext = fmt;
     if (blob.type !== mime) { ext = "png"; toast("Tu navegador no crea WebP; se descargó en PNG."); }
+    if (dpiOn && (blob.type === "image/png" || blob.type === "image/jpeg")) {
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const D = window.QRS.dpi;
+      blob = new Blob([blob.type === "image/png" ? D.setPngDpi(bytes, prefs.dpi) : D.setJpegDpi(bytes, prefs.dpi)], { type: blob.type });
+    }
     return new File([blob], base + "." + ext, { type: blob.type });
   }
 
@@ -1078,7 +1107,7 @@
       downloadBlob(file, file.name);
       toast("Descargado " + file.name);
     } catch (e) {
-      console.error(e);
+      if (e.message !== TOO_BIG) console.error(e);
       toast(e.message || "No se pudo crear el archivo.", { error: true });
     } finally { btn.disabled = !lastOut; }
   }
@@ -1116,12 +1145,23 @@
       savePrefs();
       syncExportUI();
     });
-    const size = $("#exportSize"), cm = $("#exportCm"), name = $("#fileName");
+    const size = $("#exportSize"), name = $("#fileName"), dpi = $("#exportDpi"), phys = $("#exportPhysical"), unit = $("#exportUnit");
     size.value = String(prefs.size);
-    cm.value = prefs.cm;
+    dpi.value = String(prefs.dpi);
+    phys.value = prefs.physical;
+    unit.value = prefs.unit;
     name.value = prefs.name;
     size.addEventListener("change", () => { prefs.size = Number(size.value); savePrefs(); });
-    cm.addEventListener("input", () => { prefs.cm = Number(cm.value) || 5; savePrefs(); });
+    dpi.addEventListener("change", () => { prefs.dpi = Number(dpi.value); savePrefs(); syncExportUI(); });
+    phys.addEventListener("input", () => { const v = Number(phys.value); if (v > 0) { prefs.physical = v; savePrefs(); } });
+    // Al cambiar de unidad se convierte la medida, no se reinterpreta.
+    unit.addEventListener("change", () => {
+      const mm = Un.toMm(prefs.physical, prefs.unit);
+      prefs.unit = unit.value;
+      prefs.physical = Math.round(Un.fromMm(mm, prefs.unit) * 100) / 100;
+      phys.value = prefs.physical;
+      savePrefs();
+    });
     name.addEventListener("input", () => { prefs.name = name.value; savePrefs(); });
     $("#downloadBtn").addEventListener("click", download);
     $("#copyBtn").addEventListener("click", copyImage);
@@ -1576,6 +1616,7 @@
     get doc() { return doc; },
     get lastOut() { return lastOut; },
     get lastBuilt() { return lastBuilt; },
+    get prefs() { return prefs; },
     DEFAULT_DOC, hooks, commitMany, toast, requireCode, confirmReadable, downloadBlob, fileBase, hydrateIcons, mergeDeep, clone, store,
     // Sustituye el documento entero (abrir un enlace, editar un código leído). Ctrl+Z lo revierte.
     replaceDoc(next, key) {
