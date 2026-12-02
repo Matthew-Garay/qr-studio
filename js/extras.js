@@ -324,7 +324,7 @@
   let paletteFor = null;
   async function updateLogoPalette() {
     const logo = A.doc.logo;
-    const src = logo.src && !logo.icon ? logo.src : "";
+    const src = logo.original && !logo.icon ? logo.original : "";
     if (src === paletteFor) return;
     paletteFor = src;
     const box = $("#logoPalette");

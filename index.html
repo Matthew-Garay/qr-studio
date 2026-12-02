@@ -326,6 +326,32 @@
             <output data-out="logo.margin"></output>
           </label>
           <label class="check"><input type="checkbox" data-bind="logo.hideDots"><span>Despejar los módulos detrás del logo</span></label>
+
+          <h3 class="sub">Forma del logo</h3>
+          <div class="seg seg-wide" role="group" aria-label="Forma del logo">
+            <button type="button" data-bind="logo.shape" data-value="original">Original</button>
+            <button type="button" data-bind="logo.shape" data-value="circle">Círculo</button>
+            <button type="button" data-bind="logo.shape" data-value="rounded">Redondeada</button>
+          </div>
+          <label class="check"><input type="checkbox" data-bind="logo.plate.on"><span>Placa de fondo detrás del logo</span></label>
+          <div data-show="logo.plate.on">
+            <div class="color-row">
+              <div class="color" data-color="logo.plate.color" data-label="Color de la placa"></div>
+            </div>
+            <label class="range">
+              <span>Margen</span>
+              <input type="range" min="0" max="30" step="1" data-bind="logo.plate.padding" data-num data-scale="100">
+              <output data-out="logo.plate.padding" data-unit="%" data-scale="100"></output>
+            </label>
+          </div>
+          <label class="range">
+            <span>Borde</span>
+            <input type="range" min="0" max="10" step="1" data-bind="logo.border.width" data-num data-scale="100">
+            <output data-out="logo.border.width" data-unit="%" data-scale="100"></output>
+          </label>
+          <div class="color-row" id="logoBorderColor">
+            <div class="color" data-color="logo.border.color" data-label="Color del borde del logo"></div>
+          </div>
         </div>
       </details>
 
@@ -546,6 +572,7 @@
   <script src="./js/core/imagestats.js"></script>
   <script src="./js/core/corners.js"></script>
   <script src="./js/render.js"></script>
+  <script src="./js/logo.js"></script>
   <script src="./js/core/stops.js"></script>
   <script src="./js/colorpicker.js" defer></script>
   <script src="./js/gradient-editor.js" defer></script>

@@ -456,7 +456,8 @@
     $("#bgImageCurrent").hidden = !doc.style.bg.image.src;
     $("#bgImageDrop").hidden = !!doc.style.bg.image.src;
     if (doc.style.bg.image.src && $("#bgImageThumb").src !== doc.style.bg.image.src) $("#bgImageThumb").src = doc.style.bg.image.src;
-    if (doc.logo.src) $("#logoThumb").src = doc.logo.src;
+    if (doc.logo.original) $("#logoThumb").src = doc.logo.original;
+    $("#logoBorderColor").hidden = !(doc.logo.border.width > 0);
 
     // resúmenes de cada sección
     const dl = DOT_TYPES.find((d) => d[0] === doc.style.dots);
@@ -608,7 +609,7 @@
       b.innerHTML = I.svg(name);
       b.addEventListener("click", () => commitMany("logo", (d) => {
         d.logo.icon = name;
-        d.logo.src = iconLogo(name);
+        d.logo.src = d.logo.original = iconLogo(name);
         if (d.style.ecc === "L" || d.style.ecc === "M") d.style.ecc = "Q";
       }));
       box.appendChild(b);
@@ -634,7 +635,7 @@
       let src = await readAsDataURL(file);
       if (!(file.type === "image/svg+xml" && file.size < 300 * 1024)) src = await shrinkImage(src, 640);
       commitMany("logo", (d) => {
-        d.logo.src = src;
+        d.logo.src = d.logo.original = src;
         d.logo.icon = "";
         if (d.style.ecc === "L" || d.style.ecc === "M") d.style.ecc = "H";
       });
@@ -715,7 +716,7 @@
     $("#logoFile").addEventListener("change", (e) => { useLogoFile(e.target.files[0]); e.target.value = ""; });
     $("#bgImageFile").addEventListener("change", (e) => { useBgImageFile(e.target.files[0]); e.target.value = ""; });
     $("#bgImageRemove").addEventListener("click", () => commitMany("bg-image", (d) => { d.style.bg.image.src = ""; }));
-    $("#logoRemove").addEventListener("click", () => commitMany("logo", (d) => { d.logo.src = ""; d.logo.icon = ""; }));
+    $("#logoRemove").addEventListener("click", () => commitMany("logo", (d) => { d.logo.src = ""; d.logo.original = ""; d.logo.icon = ""; }));
     const mat = $("#mat");
     let depth = 0;
     const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
@@ -752,6 +753,23 @@
   function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(renderNow, 80); }
   const scheduleVerify = debounce(runVerify, 450);
 
+  // El logo que se dibuja (logo.src) sale del original con su forma, placa y borde.
+  // Se recompone solo cuando cambia algo de eso; no es un paso de deshacer aparte.
+  let logoKey = "";
+  async function composeLogo() {
+    const L = doc.logo;
+    if (!L.original) { logoKey = ""; return; }
+    const key = L.original.length + ":" + L.original.slice(-48) + ":" + JSON.stringify([L.shape, L.plate, L.border]);
+    if (key === logoKey && L.src) return;
+    try {
+      L.src = await window.QRS.logo.compose(L.original, { shape: L.shape, plate: L.plate, border: L.border });
+      logoKey = key;
+    } catch (e) {
+      console.error(e);
+      L.src = L.original;
+    }
+  }
+
   // Dibuja ya (cancelando el pendiente). Al terminar, lastOut corresponde al estado actual.
   async function renderNow() {
     clearTimeout(renderTimer);
@@ -761,7 +779,9 @@
     showFieldErrors(built.errors);
     updateRaw(built);
 
-    if (doc.logo.icon && doc.logo.src) doc.logo.src = iconLogo(doc.logo.icon);
+    if (doc.logo.icon && doc.logo.src) doc.logo.original = iconLogo(doc.logo.icon);
+    await composeLogo();
+    if (seq !== renderSeq) return;
 
     if (!built.valid) {
       const first = Object.values(built.errors)[0];

@@ -254,6 +254,45 @@ function check(name, ok, detail) {
   await wait(1200);
   check("«Quitar imagen» la quita", await page.evaluate(() => !window.QRS.app.doc.style.bg.image.src));
 
+  console.log("Logo con forma, placa y borde");
+  await page.evaluate(() => { document.querySelector('[data-sect="logo"]').open = true; });
+  await page.evaluate(async () => {
+    const c = document.createElement("canvas"); c.width = 400; c.height = 300;
+    const x = c.getContext("2d"); x.fillStyle = "#C0392B"; x.fillRect(0, 0, 400, 300);
+    const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+    const dt = new DataTransfer(); dt.items.add(new File([blob], "logo.png", { type: "image/png" }));
+    const input = document.querySelector("#logoFile"); input.files = dt.files; input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await wait(1500);
+  check("al subir un logo se guarda el original", await page.evaluate(() => /^data:image\//.test(window.QRS.app.doc.logo.original)));
+  await page.click('[data-bind="logo.shape"][data-value="circle"]');
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-logo", (d) => {
+    d.logo.plate = { on: true, color: "#FFFFFF", padding: 0.1 };
+    d.logo.border = { width: 0.05, color: "#2B3BD6" };
+  }));
+  await wait(2500);
+  const logoPx = await page.evaluate(async () => {
+    const src = window.QRS.app.doc.logo.src;
+    const img = await window.QRS.render.loadImage(src);
+    const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+    const at = (px, py) => Array.from(x.getImageData(px, py, 1, 1).data);
+    return { size: c.width, corner: at(0, 0), ring: at(256, 4), center: at(256, 256), plate: at(256, 40) };
+  });
+  check("el logo compuesto mide 512 px", logoPx.size === 512, String(logoPx.size));
+  check("fuera del círculo es transparente", logoPx.corner[3] === 0, logoPx.corner.join(","));
+  check("el borde es azul", Math.abs(logoPx.ring[0] - 43) < 20 && Math.abs(logoPx.ring[2] - 214) < 20, logoPx.ring.join(","));
+  check("la placa es blanca entre el borde y la imagen", logoPx.plate.slice(0, 3).every((v) => v > 240), logoPx.plate.join(","));
+  check("la imagen va en el centro", logoPx.center[0] > 180 && logoPx.center[1] < 80, logoPx.center.join(","));
+  check("con logo compuesto y corrección H el código se lee", (await page.$eval(".check-item .check-title", (e) => e.textContent)) === "Se lee correctamente");
+  await page.click('[data-bind="logo.shape"][data-value="original"]');
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-logo-plain", (d) => { d.logo.plate.on = false; d.logo.border.width = 0; }));
+  await wait(800);
+  check("sin forma, placa ni borde se usa la imagen original", await page.evaluate(() => window.QRS.app.doc.logo.src === window.QRS.app.doc.logo.original));
+  await page.click("#logoRemove");
+  await wait(800);
+  check("«Quitar logo» borra también el original", await page.evaluate(() => !window.QRS.app.doc.logo.src && !window.QRS.app.doc.logo.original));
+
   console.log("Exportar");
   for (const fmt of ["png", "svg", "pdf"]) {
     await page.click('[data-pref=format][data-value="' + fmt + '"]');
