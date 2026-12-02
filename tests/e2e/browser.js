@@ -469,6 +469,85 @@ function check(name, ok, detail) {
   await page.click('[data-pref=format][data-value="png"]');
   await wait(800);
 
+  console.log("EPS");
+  await page.click('[data-pref=format][data-value="eps"]');
+  await page.select("#exportUnit", "cm");
+  await page.click("#exportPhysical", { clickCount: 3 });
+  await page.type("#exportPhysical", "5");
+  await page.click("#fileName", { clickCount: 3 });
+  await page.type("#fileName", "prueba-eps");
+  await page.click("#downloadBtn");
+  await wait(4000);
+  const epsFile = path.join(dl, "prueba-eps.eps");
+  const epsSrc = fs.existsSync(epsFile) ? fs.readFileSync(epsFile, "latin1") : "";
+  check("se descarga EPS", !!epsSrc);
+  check("el EPS empieza con la cabecera EPSF-3.0", epsSrc.startsWith("%!PS-Adobe-3.0 EPSF-3.0"));
+  check("el EPS de 5 cm mide 142 pt", /%%BoundingBox: 0 0 142 142/.test(epsSrc), (/%%BoundingBox:[^\n]*/.exec(epsSrc) || [""])[0]);
+  await page.click("#fileName", { clickCount: 3 });
+  await page.keyboard.press("Backspace");
+  await page.click('[data-pref=format][data-value="png"]');
+
+  // Cada diseño se convierte a EPS, se dibuja con un intérprete mínimo y se lee con jsQR.
+  await page.addScriptTag({ url: BASE + "tests/e2e/ps-mini.js" });
+  const epsCases = await page.evaluate(async () => {
+    const { render: R, app: A, defaults: DF } = window.QRS;
+    const data = "https://ejemplo.com/carta";
+    const base = () => JSON.parse(JSON.stringify(A.DEFAULT_DOC));
+    const cases = DF.PRESETS.map((p) => { const d = base(); A.mergeDeep(d.style, JSON.parse(JSON.stringify(p.style))); A.mergeDeep(d.frame, JSON.parse(JSON.stringify(p.frame))); return ["estilo " + p.name, d]; });
+    const extra = (name, fn) => { const d = base(); fn(d); cases.push([name, d]); };
+    extra("marco con texto e icono", (d) => Object.assign(d.frame, { type: "label-bottom", text: "Ver la carta", text2: "Mesa 4", icon: "menu", font: "dm-serif" }));
+    extra("degradado de 4 colores", (d) => Object.assign(d.style.fill, { mode: "linear", angle: 30, stops: [{ offset: 0, color: "#17212B" }, { offset: 0.33, color: "#2B3BD6" }, { offset: 0.66, color: "#7A1E3A" }, { offset: 1, color: "#1F5135" }] }));
+    extra("logo", (d) => { d.logo.src = d.logo.original = window.QRS.icons.logoDataUrl("wifi", "#17212B", "#FFFFFF"); d.style.ecc = "H"; });
+    extra("tarjeta Wi-Fi", (d) => { d.type = "wifi"; d.content.wifi = { ssid: "Casa", password: "clave", enc: "WPA" }; Object.assign(d.frame, { type: "wifi-card", text: "Wi-Fi gratis", icon: "wifi" }); });
+    extra("texto con emoji", (d) => Object.assign(d.frame, { type: "label-bottom", text: "Hola 👋" }));
+    extra("módulos al 60 %", (d) => { d.style.dots = "dots"; d.style.dotScale = 0.6; });
+    const res = [];
+    for (const [name, d] of cases) {
+      try {
+        const o = await R.compose(d, data);
+        const eps = await A.epsText(o, d, "prueba");
+        // Como la prueba de lectura de la app: varios tamaños (jsQR es sensible a la escala con puntos).
+        let ok = false, errors = [];
+        for (const px of [800, 560, 480, 400, 336, 240, 624, 1040]) {
+          const rr = window.psMini.render(eps, px);
+          errors = rr.errors;
+          const ctx = rr.canvas.getContext("2d");
+          const img = ctx.getImageData(0, 0, rr.canvas.width, rr.canvas.height);
+          const r = jsQR(img.data, rr.canvas.width, rr.canvas.height, { inversionAttempts: "attemptBoth" });
+          if (r && r.data === data) { ok = true; break; }
+        }
+        res.push({ name, ok, errors, kb: Math.round(eps.length / 1024), eps: name === "marco con texto e icono" || name === "estilo Océano" ? eps : null });
+      } catch (e) { res.push({ name, ok: false, errors: [String(e && e.message || e)] }); }
+    }
+    return res;
+  });
+  for (const c of epsCases) check("EPS " + c.name + " se lee (" + c.kb + " KB)", c.ok && !c.errors.length, c.errors.join(","));
+  // Con Ghostscript (en CI siempre; en local si está instalado) se valida el archivo de verdad.
+  const gs = [process.env.GS_PATH, "gs", "gswin64c"].find((g) => { try { return g && require("child_process").spawnSync(g, ["--version"]).status === 0; } catch (_) { return false; } });
+  if (!gs) console.log("  · EPS: Ghostscript no encontrado, prueba con Ghostscript omitida");
+  else {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "qrs-eps-"));
+    const fileList = [["descargado", epsSrc], ...epsCases.filter((c) => c.eps).map((c) => [c.name, c.eps])];
+    for (const [name, src] of fileList) {
+      const inF = path.join(tmp, "in.eps"), outF = path.join(tmp, "out.png");
+      fs.writeFileSync(inF, src, "latin1");
+      const r = require("child_process").spawnSync(gs, ["-q", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-dEPSCrop", "-sDEVICE=png16m", "-r300", "-o", outF, inF]);
+      const okPng = r.status === 0 && fs.existsSync(outF);
+      let read = false;
+      if (okPng) {
+        read = await page.evaluate(async (b64) => {
+          const img = await window.QRS.render.loadImage("data:image/png;base64," + b64);
+          const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+          const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+          const res = jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+          return !!res;
+        }, fs.readFileSync(outF).toString("base64"));
+      }
+      check("Ghostscript abre y lee el EPS " + name, okPng && read, String(r.stderr || "").slice(0, 200));
+    }
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+
   console.log("Enlaces de entrada");
   await page.goto(BASE + "?enlace=" + encodeURIComponent("https://wa.me/5215512345678"), { waitUntil: "networkidle0" });
   await wait(800);

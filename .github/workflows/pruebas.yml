@@ -19,6 +19,8 @@ jobs:
           node-version: 22
       - name: Pruebas unitarias
         run: npm test
+      - name: Instalar Ghostscript (para comprobar los EPS)
+        run: sudo apt-get update && sudo apt-get install -y ghostscript
       - name: Instalar puppeteer-core
         run: npm install --no-save --no-package-lock puppeteer-core@23.11.1
       - name: Pruebas en Chrome (pantallas, lectura, exportar, seguridad)

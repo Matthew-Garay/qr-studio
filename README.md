@@ -157,6 +157,7 @@ sw.js                 Funcionamiento sin conexión
 - [qr-code-styling](https://github.com/kozakdenys/qr-code-styling) 1.9.2: dibujo del código.
 - [jsQR](https://github.com/cozmo/jsQR) 1.4.0: prueba de lectura.
 - [jsPDF](https://github.com/parallax/jsPDF): exportación a PDF.
+- [opentype.js](https://github.com/opentypejs/opentype.js) 1.3.4 (MIT): convierte el texto del marco en curvas al exportar EPS. Solo se descarga al usar EPS.
 - Fuentes del marco (SIL OFL 1.1, incluidas en `fonts/` con su licencia): [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque), [Inter](https://fonts.google.com/specimen/Inter), [DM Serif Display](https://fonts.google.com/specimen/DM+Serif+Display), [Space Mono](https://fonts.google.com/specimen/Space+Mono), [Caveat](https://fonts.google.com/specimen/Caveat) y [Archivo Black](https://fonts.google.com/specimen/Archivo+Black).
 - HTML, CSS y JavaScript sin frameworks ni compilación.
 

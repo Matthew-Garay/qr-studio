@@ -995,14 +995,14 @@
   // =====================================================================
   // EXPORTAR
   // =====================================================================
-  const FORMAT_LABEL = { png: "PNG", jpg: "JPG", webp: "WebP", svg: "SVG", pdf: "PDF" };
+  const FORMAT_LABEL = { png: "PNG", jpg: "JPG", webp: "WebP", svg: "SVG", pdf: "PDF", eps: "EPS" };
   function syncExportUI() {
     $$("[data-pref=format]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.value === prefs.format));
     const raster = ["png", "jpg", "webp"].includes(prefs.format);
     const printRaster = raster && prefs.format !== "webp" && prefs.dpi > 72;
     $("#dpiField").hidden = !(prefs.format === "png" || prefs.format === "jpg");
     $("#sizeField").hidden = !raster || printRaster;
-    $("#physField").hidden = !(printRaster || prefs.format === "pdf");
+    $("#physField").hidden = !(printRaster || prefs.format === "pdf" || prefs.format === "eps");
     // WebP no guarda ppp: solo se ofrece en modo Pantalla.
     $('[data-pref=format][data-value="webp"]').hidden = prefs.dpi > 72;
     const isPdf = prefs.format === "pdf";
@@ -1010,7 +1010,8 @@
     $("#bleedField").hidden = $("#marksField").hidden = !isPdf;
     $("#exportBleed").disabled = !outer;
     $("#bleedNote").hidden = !isPdf || !!outer;
-    $("#vectorNote").hidden = prefs.format !== "svg";
+    $("#vectorNote").hidden = prefs.format !== "svg" && prefs.format !== "eps";
+    $("#vectorNote").textContent = prefs.format === "eps" ? "Vectorial, con el texto en curvas: listo para imprenta" : "Vectorial: nítido a cualquier tamaño";
     $("#downloadBtn span").textContent = "Descargar " + FORMAT_LABEL[prefs.format];
     const ok = !!lastOut;
     ["#downloadBtn", "#copyBtn", "#shareBtn", "#saveBtn"].forEach((s) => { $(s).disabled = !ok; });
@@ -1044,6 +1045,7 @@
     const out = lastOut;
     const base = fileBase();
     if (fmt === "svg") return new File([out.svg], base + ".svg", { type: "image/svg+xml" });
+    if (fmt === "eps") return new File([await epsText(out, doc, base)], base + ".eps", { type: "application/postscript" });
     if (fmt === "pdf") {
       if (!window.jspdf) throw new Error("El módulo de PDF aún se está cargando. Inténtalo de nuevo.");
       const wMm = Math.max(10, Math.min(600, Un.toMm(prefs.physical, prefs.unit) || 50));
@@ -1088,6 +1090,43 @@
       blob = new Blob([blob.type === "image/png" ? D.setPngDpi(bytes, prefs.dpi) : D.setJpegDpi(bytes, prefs.dpi)], { type: blob.type });
     }
     return new File([blob], base + "." + ext, { type: blob.type });
+  }
+
+  // ---------- EPS ----------
+  // opentype.js (170 KB) solo se descarga la primera vez que alguien exporta en EPS.
+  let opentypeReady = null;
+  function loadOpentype() {
+    if (window.opentype) return Promise.resolve();
+    if (!opentypeReady) {
+      opentypeReady = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "./js/vendor/opentype.min.js";
+        s.onload = resolve;
+        s.onerror = () => { opentypeReady = null; reject(new Error("No se pudo cargar el módulo de EPS. Revisa la conexión e inténtalo de nuevo.")); };
+        document.head.appendChild(s);
+      });
+    }
+    return opentypeReady;
+  }
+  const epsFonts = {};
+  async function epsFont(family) {
+    const f = window.QRS.fonts.LIST.find((x) => x.family === family) || window.QRS.fonts.LIST[0];
+    if (!epsFonts[f.id]) {
+      await loadOpentype();
+      epsFonts[f.id] = window.QRS.fonts.woffBuffer(f.id).then((buf) => window.opentype.parse(buf));
+      epsFonts[f.id].catch(() => { delete epsFonts[f.id]; });
+    }
+    return epsFonts[f.id];
+  }
+  // Color sobre el que se mezclan las imágenes (EPS no tiene transparencia).
+  function epsBase(d) {
+    const bg = d.style.bg;
+    return bg.mode === "transparent" ? "#FFFFFF" : bg.mode === "solid" ? bg.c1 : bg.stops[0].color;
+  }
+  async function epsText(out, d, title) {
+    await loadOpentype();
+    const widthPt = (Un.toMm(prefs.physical, prefs.unit) / 25.4) * 72;
+    return window.QRS.eps.fromSvg(out.svg, { widthPt, getFont: epsFont, baseColor: epsBase(d), title });
   }
 
   // Antes de exportar, dibuja con el estado actual para no usar una imagen desfasada.
@@ -1640,7 +1679,7 @@
     get lastOut() { return lastOut; },
     get lastBuilt() { return lastBuilt; },
     get prefs() { return prefs; },
-    DEFAULT_DOC, hooks, commitMany, toast, requireCode, confirmReadable, downloadBlob, fileBase, hydrateIcons, mergeDeep, clone, store,
+    DEFAULT_DOC, hooks, commitMany, toast, requireCode, confirmReadable, epsText, epsFont, epsBase, downloadBlob, fileBase, hydrateIcons, mergeDeep, clone, store,
     // Sustituye el documento entero (abrir un enlace, editar un código leído). Ctrl+Z lo revierte.
     replaceDoc(next, key) {
       checkpoint(key || "replace");
