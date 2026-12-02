@@ -88,11 +88,13 @@ window.QRS.render = (function () {
 
   // Estilos de módulo sueltos, los únicos en los que se puede cambiar el tamaño sin romper las uniones.
   const SCALABLE_DOTS = ["square", "dots"];
+  // Con la silueta circular la librería redondea y desplaza la cuadrícula, así que no se escala.
+  const canScale = (st) => SCALABLE_DOTS.includes(st.dots) && st.shape !== "circle";
 
   // Retoques sobre el SVG de la librería: color propio en cada esquina y tamaño de los módulos.
   function retouch(svgText, d, size, n) {
     const st = d.style;
-    const scale = SCALABLE_DOTS.includes(st.dots) ? st.dotScale || 1 : 1;
+    const scale = canScale(st) ? st.dotScale || 1 : 1;
     if (st.eyes.mode !== "each" && scale >= 1) return svgText;
     const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
     if (scale < 1) scaleModules(doc, size / n, scale, (n - 17) / 4);
@@ -312,6 +314,7 @@ window.QRS.render = (function () {
       card += '<image href="' + esc(bgImg.src) + '" xlink:href="' + esc(bgImg.src) + '" x="' + cx + '" y="' + cy + '" width="' + CARD + '" height="' + CARD +
         '" preserveAspectRatio="xMidYMid slice" opacity="' + Number(bgImg.opacity) + '" clip-path="url(#qrs-bgclip)"/>';
     }
+    if (card) card = '<g id="qrs-card">' + card + "</g>";
     const nested = nestSvg(qrText, cx + qrOffset, cy + qrOffset, qrSize, Math.round(qrSize * 100) / 100);
 
     const svg = '<svg xmlns="' + SVG_NS + '" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '">' +
@@ -397,5 +400,5 @@ window.QRS.render = (function () {
     return svgDataUrl(new XMLSerializer().serializeToString(root).replace(/^<\?xml[^>]*>\s*/, ""));
   }
 
-  return { SCALABLE_DOTS, compose, rasterize, canvasToBlob, verify, decodeImage, loadImage, tile, svgDataUrl, ensureFont, textWidth, FRAMES, CARD };
+  return { SCALABLE_DOTS, canScale, compose, rasterize, canvasToBlob, verify, decodeImage, loadImage, tile, svgDataUrl, ensureFont, textWidth, FRAMES, CARD };
 })();

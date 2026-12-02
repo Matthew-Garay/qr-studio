@@ -24,7 +24,9 @@
     // Solo el contenido del tipo activo, para que el enlace sea corto.
     d.content = { [d.type]: (d.content || {})[d.type] || {} };
     // Los iconos incluidos ocupan poco y viajan en el enlace; las imágenes subidas no.
-    if (d.logo && !d.logo.icon) { d.logo.src = ""; d.logo.original = ""; }
+    // Las imágenes subidas no caben en un enlace. Con un icono viaja solo el original (un SVG pequeño):
+    // el logo compuesto (PNG con forma, placa o borde) se rehace al abrir el enlace.
+    if (d.logo) { d.logo.src = ""; if (!d.logo.icon) d.logo.original = ""; }
     if (d.style && d.style.bg && d.style.bg.image) d.style.bg.image.src = "";
     return toBase64Url(JSON.stringify(d));
   }

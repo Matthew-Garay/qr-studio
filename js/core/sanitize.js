@@ -118,7 +118,7 @@
         src: logoSrc,
         // Diseños 2.0: la imagen subida era directamente la que se dibujaba.
         original: dataImage(logo.original) || logoSrc,
-        icon: logoSrc && typeof logo.icon === "string" && /^[a-z]{1,20}$/.test(logo.icon) ? logo.icon : "",
+        icon: (logoSrc || dataImage(logo.original)) && typeof logo.icon === "string" && /^[a-z]{1,20}$/.test(logo.icon) ? logo.icon : "",
         size: num(logo.size, 0.1, 0.5, D.logo.size),
         margin: num(logo.margin, 0, 30, D.logo.margin),
         hideDots: bool(logo.hideDots, D.logo.hideDots),

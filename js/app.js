@@ -463,9 +463,10 @@
     }
     $$(".icon-pick").forEach((b) => b.setAttribute("aria-pressed", doc.logo.icon === b.dataset.iconName && !!doc.logo.src));
 
-    const scalable = R.SCALABLE_DOTS.includes(doc.style.dots);
+    const scalable = R.canScale(doc.style);
     $("#dotScale").disabled = !scalable;
     $("#dotScaleNote").hidden = scalable;
+    $("#dotScaleNote").textContent = doc.style.shape === "circle" ? "No disponible con la silueta circular." : "Disponible con Cuadrados y Puntos.";
     $("#eccNote").textContent = ECC_NOTES[doc.style.ecc];
     $("#logoCurrent").hidden = !doc.logo.src;
     $("#bgImageCurrent").hidden = !doc.style.bg.image.src;
@@ -715,7 +716,9 @@
         c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
         if (!photo) return resolve(c.toDataURL("image/png"));
         const webp = c.toDataURL("image/webp", 0.85);
-        resolve(webp.startsWith("data:image/webp") ? webp : c.toDataURL("image/jpeg", 0.85));
+        const IS = window.QRS.imagestats;
+        const fmt = IS.photoFormat(webp.startsWith("data:image/webp"), IS.hasAlpha(c.getContext("2d").getImageData(0, 0, c.width, c.height).data));
+        resolve(fmt === "webp" ? webp : fmt === "png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.85));
       };
       img.onerror = reject;
       img.src = src;
@@ -808,7 +811,7 @@
   async function composeLogo() {
     const L = doc.logo;
     if (!L.original) { logoKey = ""; return; }
-    const key = L.original.length + ":" + L.original.slice(-48) + ":" + JSON.stringify([L.shape, L.plate, L.border]);
+    const key = L.original + "|" + JSON.stringify([L.shape, L.plate, L.border]);
     if (key === logoKey && L.src) return;
     try {
       L.src = await window.QRS.logo.compose(L.original, { shape: L.shape, plate: L.plate, border: L.border });
@@ -908,7 +911,7 @@
       return;
     }
     const { fg, bg } = colorsForChecks();
-    const dotScale = R.SCALABLE_DOTS.includes(doc.style.dots) ? doc.style.dotScale : 1;
+    const dotScale = R.canScale(doc.style) ? doc.style.dotScale : 1;
     if (bgStatsKey() !== bgStats.key) refreshBgStats();
     const bgImage = bgStatsKey() && bgStats.value ? bgStats.value : null;
     const items = C.analyze({ fg, bg, ecc: doc.style.ecc, logo: doc.logo.src ? doc.logo.size : 0, quiet: doc.style.quiet, moduleCount: lastOut.moduleCount, dotScale, bgImage });
@@ -1020,7 +1023,7 @@
   const savePrefs = debounce(() => store.set(K.prefs, prefs), 300);
 
   function slug(s) {
-    return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
       .replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
   }
   function autoName() {
@@ -1041,7 +1044,8 @@
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
-  async function makeFile(fmt) {
+  // opts.screen: tamaño de pantalla (compartir), sin los ajustes de imprenta del panel.
+  async function makeFile(fmt, opts = {}) {
     const out = lastOut;
     const base = fileBase();
     if (fmt === "svg") return new File([out.svg], base + ".svg", { type: "image/svg+xml" });
@@ -1070,18 +1074,13 @@
       }
       return new File([pdf.output("blob")], base + ".pdf", { type: "application/pdf" });
     }
-    const dpiOn = fmt !== "webp" && prefs.dpi > 72;
-    const size = dpiOn ? Un.pxFor(prefs.physical, prefs.unit, prefs.dpi) : Number(prefs.size) || 1024;
+    const dpiOn = !opts.screen && fmt !== "webp" && prefs.dpi > 72;
+    const size = opts.screen ? 1024 : dpiOn ? Un.pxFor(prefs.physical, prefs.unit, prefs.dpi) : Number(prefs.size) || 1024;
     if (Math.max(size, (size * out.height) / out.width) > MAX_PX) throw new Error(TOO_BIG);
     const mime = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" }[fmt];
-    let blob;
-    try {
-      const canvas = await R.rasterize(out, size, fmt === "jpg" ? "#FFFFFF" : null);
-      blob = await R.canvasToBlob(canvas, mime, 0.95);
-    } catch (e) {
-      // Safari en iPhone limita el área del lienzo: en vez de una imagen en blanco, un aviso claro.
-      throw new Error(TOO_BIG);
-    }
+    const canvas = await R.rasterize(out, size, fmt === "jpg" ? "#FFFFFF" : null);
+    // Si el lienzo no se puede convertir (Safari en iPhone limita su área), un aviso claro en vez de una imagen en blanco.
+    let blob = await R.canvasToBlob(canvas, mime, 0.95).catch(() => { throw new Error(TOO_BIG); });
     let ext = fmt;
     if (blob.type !== mime) { ext = "png"; toast("Tu navegador no crea WebP; se descargó en PNG."); }
     if (dpiOn && (blob.type === "image/png" || blob.type === "image/jpeg")) {
@@ -1123,10 +1122,30 @@
     const bg = d.style.bg;
     return bg.mode === "transparent" ? "#FFFFFF" : bg.mode === "solid" ? bg.c1 : bg.stops[0].color;
   }
+  // EPS no tiene transparencia: con un degradado de fondo y una imagen encima, la tarjeta (fondo + imagen)
+  // se convierte en una sola imagen para que el degradado se siga viendo a través de la foto.
+  async function flattenCard(svg, d) {
+    const bg = d.style.bg;
+    if (bg.mode === "solid" || bg.mode === "transparent" || !bg.image.src) return svg;
+    const doc2 = new DOMParser().parseFromString(svg, "image/svg+xml");
+    const g = doc2.getElementById("qrs-card");
+    const rect = g && g.querySelector("rect");
+    if (!rect) return svg;
+    const x = rect.getAttribute("x"), y = rect.getAttribute("y"), w = rect.getAttribute("width"), h = rect.getAttribute("height");
+    const defs = doc2.querySelector("defs");
+    const ser = new XMLSerializer();
+    const cardSvg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + w + '" height="' + h + '" viewBox="' + x + " " + y + " " + w + " " + h + '">' +
+      (defs ? ser.serializeToString(defs) : "") + ser.serializeToString(g) + "</svg>";
+    const canvas = await R.rasterize({ svg: cardSvg, width: Number(w), height: Number(h) }, 1200, null);
+    const img = doc2.createElementNS("http://www.w3.org/2000/svg", "image");
+    for (const [k, v] of [["href", canvas.toDataURL("image/png")], ["x", x], ["y", y], ["width", w], ["height", h], ["preserveAspectRatio", "none"]]) img.setAttribute(k, v);
+    g.replaceChildren(img);
+    return ser.serializeToString(doc2.documentElement);
+  }
   async function epsText(out, d, title) {
     await loadOpentype();
     const widthPt = (Un.toMm(prefs.physical, prefs.unit) / 25.4) * 72;
-    return window.QRS.eps.fromSvg(out.svg, { widthPt, getFont: epsFont, baseColor: epsBase(d), title });
+    return window.QRS.eps.fromSvg(await flattenCard(out.svg, d), { widthPt, getFont: epsFont, baseColor: epsBase(d), title });
   }
 
   // Antes de exportar, dibuja con el estado actual para no usar una imagen desfasada.
@@ -1186,7 +1205,7 @@
   async function share() {
     if (!(await requireCode()) || !(await confirmReadable())) return;
     try {
-      const file = await makeFile("png");
+      const file = await makeFile("png", { screen: true });
       await navigator.share({ files: [file], title: "Código QR" });
     } catch (e) {
       if (e && e.name === "AbortError") return;

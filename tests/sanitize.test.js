@@ -181,3 +181,9 @@ test("los estilos listos ya vienen en el formato nuevo", () => {
     if (p.style.fill.mode !== "solid") assert.ok(p.style.fill.stops.length >= 2, p.name);
   }
 });
+
+test("un icono sin logo compuesto (enlace compartido) conserva el icono", () => {
+  const d = san({ logo: { src: "", original: "data:image/svg+xml,a", icon: "wifi" } });
+  assert.equal(d.logo.icon, "wifi");
+  assert.equal(d.logo.original, "data:image/svg+xml,a");
+});

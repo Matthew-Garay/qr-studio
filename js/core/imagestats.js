@@ -27,5 +27,13 @@
     return { p10: at(0.1), p90: at(0.9), mean: n ? sum / n : 0 };
   }
 
-  return { lumaStats };
+  function hasAlpha(rgba) {
+    for (let i = 3; i < rgba.length; i += 4) if (rgba[i] < 255) return true;
+    return false;
+  }
+  // Formato para guardar una foto: WebP si el navegador lo crea; si no, PNG cuando tiene
+  // transparencia (JPEG la volvería negra) y JPEG cuando no la tiene.
+  const photoFormat = (webpOk, alpha) => (webpOk ? "webp" : alpha ? "png" : "jpeg");
+
+  return { lumaStats, hasAlpha, photoFormat };
 });

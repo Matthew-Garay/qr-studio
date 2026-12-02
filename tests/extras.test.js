@@ -115,3 +115,12 @@ test("share: el enlace no lleva bg.image ni logo.original subidos", () => {
   const icon = SC.decodeShare(SC.encodeShare(Object.assign({}, doc, { logo: { src: "data:image/svg+xml,a", original: "data:image/svg+xml,a", icon: "wifi" } })));
   assert.equal(icon.logo.original, "data:image/svg+xml,a");
 });
+
+test("share: con un icono el enlace lleva el original y no el PNG compuesto", () => {
+  const doc = { type: "url", content: { url: { url: "a.com" } }, style: {},
+    logo: { src: "data:image/png;base64," + "A".repeat(5000), original: "data:image/svg+xml,a", icon: "wifi", shape: "circle" } };
+  const back = SC.decodeShare(SC.encodeShare(doc));
+  assert.equal(back.logo.src, "");
+  assert.equal(back.logo.original, "data:image/svg+xml,a");
+  assert.ok(SC.encodeShare(doc).length < 1000);
+});

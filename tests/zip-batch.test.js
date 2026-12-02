@@ -54,7 +54,7 @@ test("safeName: limpia caracteres no válidos y evita duplicados", () => {
 const EN = require("../js/core/encode.js");
 
 test("parseCsv: BOM, ; y comillas con salto de línea", () => {
-  assert.deepEqual(B.parseCsv('﻿Red;Contraseña\n"Casa; 2";"a\nb"\n'), [["Red", "Contraseña"], ["Casa; 2", "a\nb"]]);
+  assert.deepEqual(B.parseCsv('\uFEFFRed;Contraseña\n"Casa; 2";"a\nb"\n'), [["Red", "Contraseña"], ["Casa; 2", "a\nb"]]);
 });
 
 test("parseCsv: comas, comillas dobles escapadas y filas vacías", () => {
@@ -75,7 +75,7 @@ test("buildRows: fila sin contraseña WPA da error en la fila 2 y las demás sal
   const r = B.buildRows(rows, ["ssid", "password", "enc"], "wifi", EN);
   assert.equal(r.ok.length, 2);
   assert.equal(r.errors.length, 1);
-  assert.equal(r.errors[0].row, 2);
+  assert.equal(r.errors[0].row, 3); // fila de la hoja: el encabezado es la 1
   assert.match(r.errors[0].message, /contraseña/i);
   assert.equal(r.ok[0].data, "WIFI:T:WPA;S:Casa;P:clave1;;");
   assert.equal(r.ok[1].name, "codigo-003");
@@ -94,7 +94,7 @@ test("buildRows: los valores de un select se aceptan por su texto", () => {
 
 test("templateCsv(wifi) incluye Nombre de la red;Seguridad;Contraseña", () => {
   const t = B.templateCsv("wifi", EN);
-  assert.ok(t.startsWith("﻿"));
+  assert.ok(t.startsWith("\uFEFF"));
   const [head, sample] = t.slice(1).trim().split("\n");
   assert.match(head, /^Nombre de la red;Seguridad;Contraseña;La red está oculta;Nombre del archivo;Texto del marco$/);
   assert.equal(sample.split(";").length, head.split(";").length);
@@ -109,4 +109,19 @@ test("la plantilla de cada tipo se puede volver a leer sin errores", () => {
     assert.equal(r.errors.length, 0, type + ": " + JSON.stringify(r.errors));
     assert.equal(r.ok.length, 1, type);
   }
+});
+
+test("parseCsv recuerda la fila de la hoja aunque haya líneas vacías", () => {
+  const rows = B.parseCsv("Red;Contraseña\nA;1\n\nB;\n");
+  assert.equal(rows[1].line, 2);
+  assert.equal(rows[2].line, 4);
+  const r = B.buildRows(rows.slice(1), ["ssid", "password"], "wifi", EN);
+  assert.equal(r.errors[0].row, 4);
+});
+
+test("buildRows: un valor de lista que no existe es un error de esa fila", () => {
+  const r = B.buildRows([["Casa", "x", "WPA2-Personal"], ["Otra", "y", ""]], ["ssid", "password", "enc"], "wifi", EN);
+  assert.equal(r.ok.length, 1);
+  assert.equal(r.ok[0].fields.enc, undefined); // vacío: se usa el valor predeterminado
+  assert.match(r.errors[0].message, /Seguridad: no se reconoce «WPA2-Personal»/);
 });

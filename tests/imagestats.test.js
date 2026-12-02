@@ -42,3 +42,14 @@ test("imagen clara al 0.35: sin problema", () => {
 test("sin imagen no hay comprobación de imagen", () => {
   assert.equal(C.analyze(base).some((x) => x.id === "bg-image"), false);
 });
+
+test("photoFormat: WebP si se puede; si no, PNG cuando hay transparencia y JPEG si no", () => {
+  assert.equal(IS.photoFormat(true, true), "webp");
+  assert.equal(IS.photoFormat(false, true), "png");
+  assert.equal(IS.photoFormat(false, false), "jpeg");
+});
+
+test("hasAlpha detecta píxeles transparentes", () => {
+  assert.equal(IS.hasAlpha(new Uint8ClampedArray([1, 2, 3, 255, 4, 5, 6, 255])), false);
+  assert.equal(IS.hasAlpha(new Uint8ClampedArray([1, 2, 3, 255, 4, 5, 6, 200])), true);
+});

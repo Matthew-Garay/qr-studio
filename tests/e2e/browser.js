@@ -553,13 +553,13 @@ function check(name, ok, detail) {
   await wait(400);
   await page.click('[data-batch-mode="csv"]');
   await page.select("#batchType", "wifi");
-  const csv = "﻿Nombre de la red;CONTRASEÑA;Seguridad;Archivo\nCasa;clave1;WPA;casa\nOficina;;WPA;oficina\nLibre;;Sin contraseña;libre\n";
+  const csv = "\uFEFFNombre de la red;CONTRASEÑA;Seguridad;Archivo\nCasa;clave1;WPA;casa\nOficina;;WPA;oficina\nLibre;;Sin contraseña;libre\n";
   await page.evaluate((t) => { const a = document.querySelector("#batchCsv"); a.value = t; a.dispatchEvent(new Event("input", { bubbles: true })); }, csv);
   await wait(400);
   const mapSel = await page.$$eval("#batchMap select", (ss) => ss.map((s) => s.value));
   check("las columnas se asignan solas", JSON.stringify(mapSel) === JSON.stringify(["ssid", "password", "enc", "_name"]), JSON.stringify(mapSel));
   check("el resumen cuenta listos y errores", /2 códigos listos, 1 fila con errores/.test(await page.$eval("#batchSummary", (e) => e.textContent)), await page.$eval("#batchSummary", (e) => e.textContent));
-  check("se lista el error de la fila 2", /Fila 2: .*contraseña/i.test(await page.$eval("#batchErrors", (e) => e.textContent)));
+  check("se lista el error de la fila 3 de la hoja", /Fila 3: .*contraseña/i.test(await page.$eval("#batchErrors", (e) => e.textContent)));
   check("hay formato EPS en el lote", !!(await page.$('[data-batch-fmt="eps"]')));
   check("hay plantilla CSV", !!(await page.$("#batchTemplate")));
   await page.click("#batchRun");
@@ -671,6 +671,73 @@ function check(name, ok, detail) {
   await ob.close();
   fs.rmSync(offDir, { recursive: true, force: true });
   fs.rmSync(offDl, { recursive: true, force: true });
+
+  console.log("Correcciones de la revisión");
+  await page.setViewport({ width: 1440, height: 900 });
+  await page.goto(BASE, { waitUntil: "networkidle0" });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: "networkidle0" });
+  await wait(1200);
+  // 1. El icono del logo sigue el color de los módulos.
+  await page.evaluate(() => { document.querySelector('[data-sect="logo"]').open = true; });
+  await page.click('.icon-pick[data-icon-name="wifi"]');
+  await wait(1200);
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-icon-color", (d) => { d.style.fill.c1 = "#B3124F"; }));
+  await wait(1500);
+  check("el icono del logo cambia con el color de los módulos", await page.evaluate(() => decodeURIComponent(window.QRS.app.doc.logo.src).includes("#B3124F")));
+  await page.click("#logoRemove");
+  await wait(600);
+  // 2. Con silueta circular no se ofrece el tamaño de módulo.
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-circle", (d) => { d.style.shape = "circle"; d.style.dots = "dots"; d.style.dotScale = 0.6; }));
+  await wait(1500);
+  check("con silueta circular el tamaño de módulo se desactiva", await page.evaluate(() => document.querySelector("#dotScale").disabled && /circular/i.test(document.querySelector("#dotScaleNote").textContent)));
+  check("y se lee", (await page.$eval(".check-item .check-title", (e) => e.textContent)) === "Se lee correctamente");
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-square", (d) => { d.style.shape = "square"; d.style.dotScale = 1; d.style.dots = "rounded"; }));
+  await wait(1000);
+  // 4. EPS: la imagen de fondo deja ver el degradado.
+  await page.addScriptTag({ url: BASE + "tests/e2e/ps-mini.js" });
+  const gradPx = await page.evaluate(async () => {
+    const { render: R, app: A } = window.QRS;
+    const d = JSON.parse(JSON.stringify(A.DEFAULT_DOC));
+    d.style.bg = Object.assign(d.style.bg, { mode: "linear", angle: 0, radius: 0, stops: [{ offset: 0, color: "#FF0000" }, { offset: 1, color: "#0000FF" }] });
+    const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#808080"; x.fillRect(0, 0, 64, 64);
+    d.style.bg.image = { src: c.toDataURL("image/png"), opacity: 0.35 };
+    const o = await R.compose(d, "https://ejemplo.com");
+    const { canvas } = window.psMini.render(await A.epsText(o, d, "x"), 400);
+    const at = (px, py) => Array.from(canvas.getContext("2d").getImageData(px, py, 1, 1).data.slice(0, 3));
+    return { left: at(4, 200), right: at(395, 200) };
+  });
+  check("EPS: la imagen de fondo deja ver el degradado", gradPx.left[0] > 150 && gradPx.left[2] < 120 && gradPx.right[2] > 150 && gradPx.right[0] < 120, JSON.stringify(gradPx));
+  // 7. Un fallo al crear la imagen muestra su causa, no «Demasiado grande».
+  const errsBefore = errors.length;
+  await page.evaluate(() => { window.__raster = window.QRS.render.rasterize; window.QRS.render.rasterize = async () => { throw new Error("Fallo de prueba al dibujar"); }; });
+  await page.click('[data-pref=format][data-value="png"]');
+  await page.select("#exportDpi", "72");
+  await page.click("#downloadBtn");
+  await wait(800);
+  const toasts = await page.evaluate(() => [...document.querySelectorAll(".toast")].map((t) => t.textContent).join(" | "));
+  check("un fallo al dibujar muestra su causa", /Fallo de prueba al dibujar/.test(toasts) && !/Demasiado grande/.test(toasts), toasts);
+  await page.evaluate(() => { window.QRS.render.rasterize = window.__raster; });
+  errors.splice(errsBefore); // el error provocado a propósito se registra en consola, como debe
+  // 8. Compartir usa un tamaño de pantalla aunque la descarga esté a 600 ppp y 30 cm.
+  await page.evaluate(() => {
+    window.__shared = null;
+    navigator.canShare = () => true;
+    navigator.share = async (o) => { window.__shared = o.files[0]; };
+  });
+  await page.select("#exportDpi", "600");
+  await page.select("#exportUnit", "cm");
+  await page.click("#exportPhysical", { clickCount: 3 });
+  await page.type("#exportPhysical", "30");
+  await page.evaluate(() => document.querySelector("#shareBtn").click());
+  await wait(1500);
+  const shared = await page.evaluate(async () => {
+    const f = window.__shared; if (!f) return null;
+    const img = await window.QRS.render.loadImage(URL.createObjectURL(f));
+    return img.naturalWidth;
+  });
+  check("compartir funciona con ajustes de imprenta y usa 1024 px", shared === 1024, String(shared));
+  await page.select("#exportDpi", "72");
 
   console.log("Seguridad y errores");
   const csp = await page.evaluate(() => window.__csp || []);

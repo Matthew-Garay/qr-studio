@@ -32,7 +32,10 @@ test("outerColor: marco con relleno, sticker, fondo liso, degradado y transparen
   assert.equal(BL.outerColor(doc((d) => { d.frame.type = "label-bottom"; d.frame.color = "#1F5135"; })), "#1F5135");
   assert.equal(BL.outerColor(doc((d) => { d.frame.type = "sticker"; })), "#FFFFFF");
   assert.equal(BL.outerColor(doc((d) => { d.style.bg.c1 = "#FFF7F0"; })), "#FFF7F0");
-  assert.equal(BL.outerColor(doc((d) => { d.style.bg.mode = "linear"; d.style.bg.stops = [{ offset: 0, color: "#EEEEEE" }, { offset: 1, color: "#000000" }]; })), "#EEEEEE");
+  // Un degradado no tiene un único color de borde: sin marco, no se ofrece sangrado.
+  assert.equal(BL.outerColor(doc((d) => { d.style.bg.mode = "linear"; d.style.bg.stops = [{ offset: 0, color: "#EEEEEE" }, { offset: 1, color: "#000000" }]; })), null);
+  assert.equal(BL.outerColor(doc((d) => { d.style.bg.mode = "radial"; })), null);
+  assert.equal(BL.outerColor(doc((d) => { d.style.bg.mode = "radial"; d.frame.type = "border"; d.frame.color = "#0B2F73"; })), "#0B2F73");
   assert.equal(BL.outerColor(doc((d) => { d.style.bg.mode = "transparent"; })), null);
   assert.equal(BL.outerColor(doc((d) => { d.style.bg.mode = "transparent"; d.frame.type = "viewfinder"; })), null);
 });

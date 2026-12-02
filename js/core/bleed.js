@@ -29,14 +29,13 @@
 
   const FILLED = ["border", "label-bottom", "label-top", "bubble", "wifi-card", "table-tent"];
 
-  // Color con el que se extiende el diseño hasta el borde del sangrado. null: no hay fondo que extender.
+  // Color con el que se extiende el diseño hasta el borde del sangrado.
+  // null: no hay un único color en el borde (sin fondo, o un degradado sin marco) y no se ofrece sangrado.
   function outerColor(doc) {
     const f = doc.frame || {}, bg = (doc.style && doc.style.bg) || {};
     if (FILLED.includes(f.type)) return f.color;
     if (f.type === "sticker") return "#FFFFFF";
-    if (bg.mode === "transparent") return null;
-    if (bg.mode === "solid") return bg.c1;
-    return bg.stops && bg.stops.length ? bg.stops[0].color : bg.c1;
+    return bg.mode === "solid" ? bg.c1 : null;
   }
 
   return { pageBox, outerColor };
