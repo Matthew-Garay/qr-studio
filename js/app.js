@@ -1005,6 +1005,11 @@
     $("#physField").hidden = !(printRaster || prefs.format === "pdf");
     // WebP no guarda ppp: solo se ofrece en modo Pantalla.
     $('[data-pref=format][data-value="webp"]').hidden = prefs.dpi > 72;
+    const isPdf = prefs.format === "pdf";
+    const outer = window.QRS.bleed.outerColor(doc);
+    $("#bleedField").hidden = $("#marksField").hidden = !isPdf;
+    $("#exportBleed").disabled = !outer;
+    $("#bleedNote").hidden = !isPdf || !!outer;
     $("#vectorNote").hidden = prefs.format !== "svg";
     $("#downloadBtn span").textContent = "Descargar " + FORMAT_LABEL[prefs.format];
     const ok = !!lastOut;
@@ -1045,9 +1050,22 @@
       const hMm = (wMm * out.height) / out.width;
       const px = Math.min(4000, Math.max(600, Math.round((wMm / 25.4) * 300)));
       const canvas = await R.rasterize(out, px, null);
-      const pdf = new window.jspdf.jsPDF({ unit: "mm", format: [wMm, hMm], orientation: hMm > wMm ? "portrait" : "landscape" });
+      // Sangrado: el color exterior del diseño se extiende más allá del corte; las marcas van fuera.
+      const outer = window.QRS.bleed.outerColor(doc);
+      const bleedMm = outer ? Number(prefs.bleedMm) || 0 : 0;
+      const box = window.QRS.bleed.pageBox({ wMm, hMm, bleedMm, marks: !!prefs.cropMarks });
+      const pdf = new window.jspdf.jsPDF({ unit: "mm", format: [box.pageW, box.pageH], orientation: box.pageH > box.pageW ? "portrait" : "landscape" });
       pdf.setProperties({ title: base, creator: "QR Studio" });
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, wMm, hMm, undefined, "FAST");
+      if (bleedMm) {
+        pdf.setFillColor(outer);
+        pdf.rect(box.artX - bleedMm, box.artY - bleedMm, wMm + 2 * bleedMm, hMm + 2 * bleedMm, "F");
+      }
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", box.artX, box.artY, wMm, hMm, undefined, "FAST");
+      if (box.marks.length) {
+        pdf.setDrawColor(0, 0, 0);
+        pdf.setLineWidth(0.25 * 25.4 / 72); // 0,25 pt
+        for (const m of box.marks) pdf.line(m.x1, m.y1, m.x2, m.y2);
+      }
       return new File([pdf.output("blob")], base + ".pdf", { type: "application/pdf" });
     }
     const dpiOn = fmt !== "webp" && prefs.dpi > 72;
@@ -1152,6 +1170,11 @@
     unit.value = prefs.unit;
     name.value = prefs.name;
     size.addEventListener("change", () => { prefs.size = Number(size.value); savePrefs(); });
+    const bleed = $("#exportBleed"), marks = $("#exportMarks");
+    bleed.value = String(prefs.bleedMm);
+    marks.checked = !!prefs.cropMarks;
+    bleed.addEventListener("change", () => { prefs.bleedMm = Number(bleed.value); savePrefs(); });
+    marks.addEventListener("change", () => { prefs.cropMarks = marks.checked; savePrefs(); });
     dpi.addEventListener("change", () => { prefs.dpi = Number(dpi.value); savePrefs(); syncExportUI(); });
     phys.addEventListener("input", () => { const v = Number(phys.value); if (v > 0) { prefs.physical = v; savePrefs(); } });
     // Al cambiar de unidad se convierte la medida, no se reinterpreta.

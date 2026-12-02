@@ -156,6 +156,16 @@
               </select>
             </span>
           </label>
+          <label class="mini-field" id="bleedField" hidden>
+            <span>Sangrado</span>
+            <select id="exportBleed">
+              <option value="0">Sin sangrado</option>
+              <option value="3">3 mm</option>
+              <option value="5">5 mm</option>
+            </select>
+          </label>
+          <label class="check mini-check" id="marksField" hidden><input type="checkbox" id="exportMarks"><span>Marcas de corte</span></label>
+          <p class="vector-note" id="bleedNote" hidden>Sin fondo no hace falta sangrado.</p>
           <p class="vector-note" id="vectorNote" hidden>Vectorial: nítido a cualquier tamaño</p>
           <label class="mini-field grow">
             <span>Nombre del archivo</span>
@@ -600,6 +610,7 @@
   <script src="./js/core/color.js"></script>
   <script src="./js/core/units.js"></script>
   <script src="./js/core/dpi.js"></script>
+  <script src="./js/core/bleed.js"></script>
   <script src="./js/core/imagestats.js"></script>
   <script src="./js/core/corners.js"></script>
   <script src="./js/core/framelines.js"></script>

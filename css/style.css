@@ -769,3 +769,5 @@ kbd {
 .with-unit.phys { display: flex; gap: 6px; }
 .with-unit.phys input { width: 84px; }
 .with-unit.phys select { width: auto; }
+
+.mini-check { align-self: end; margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--grafito); }

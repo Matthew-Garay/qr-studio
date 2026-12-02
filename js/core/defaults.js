@@ -31,7 +31,7 @@
     frame: { type: "none", text: "Escanéame", text2: "", icon: "", font: "bricolage", showPassword: true, color: "#17212B", textColor: "#FFFFFF" }
   };
 
-  const DEFAULT_PREFS = { format: "png", size: 1024, dpi: 72, unit: "cm", physical: 5, cm: 5, bleedMm: 0, cropMarks: true, name: "" };
+  const DEFAULT_PREFS = { format: "png", size: 1024, dpi: 72, unit: "cm", physical: 5, cm: 5, bleedMm: 0, cropMarks: false, name: "" };
 
   const PRESETS = [
     { name: "Clásico", style: { shape: "square", dots: "square", eyeFrame: "square", eyeDot: "square", fill: { mode: "solid", c1: "#000000" }, eyes: { mode: "same" }, bg: { mode: "solid", c1: "#FFFFFF", radius: 0 } }, frame: { type: "none" } },

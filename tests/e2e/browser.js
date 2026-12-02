@@ -438,6 +438,37 @@ function check(name, ok, detail) {
   await page.keyboard.press("Escape");
   await wait(200);
 
+  console.log("PDF con sangrado");
+  await page.click('[data-pref=format][data-value="pdf"]');
+  await wait(200);
+  check("el PDF ofrece sangrado y marcas", await page.$eval("#bleedField", (e) => !e.hidden));
+  await page.select("#exportUnit", "cm");
+  await page.click("#exportPhysical", { clickCount: 3 });
+  await page.type("#exportPhysical", "5");
+  await page.select("#exportBleed", "3");
+  await page.evaluate(() => { const c = document.querySelector("#exportMarks"); if (!c.checked) c.click(); });
+  await page.click("#fileName", { clickCount: 3 });
+  await page.type("#fileName", "sangrado");
+  await page.click("#downloadBtn");
+  await wait(2500);
+  const box = (() => {
+    const f = path.join(dl, "sangrado.pdf");
+    if (!fs.existsSync(f)) return null;
+    const m = /\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(fs.readFileSync(f, "latin1"));
+    return m ? [Number(m[1]), Number(m[2])] : null;
+  })();
+  const expectPt = (72 * 72) / 25.4; // 72 mm = 50 + 2×3 + 2×8
+  check("la página mide 72 mm (diseño + sangrado + marcas)", !!box && Math.abs(box[0] - expectPt) < 0.5 && Math.abs(box[1] - expectPt) < 0.5, JSON.stringify(box));
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-transp", (d) => { d.style.bg.mode = "transparent"; d.frame.type = "none"; }));
+  await wait(400);
+  check("sin fondo el sangrado se desactiva con una nota", await page.evaluate(() => document.querySelector("#exportBleed").disabled && !document.querySelector("#bleedNote").hidden));
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-solid", (d) => { d.style.bg.mode = "solid"; }));
+  await page.select("#exportBleed", "0");
+  await page.click("#fileName", { clickCount: 3 });
+  await page.keyboard.press("Backspace");
+  await page.click('[data-pref=format][data-value="png"]');
+  await wait(800);
+
   console.log("Enlaces de entrada");
   await page.goto(BASE + "?enlace=" + encodeURIComponent("https://wa.me/5215512345678"), { waitUntil: "networkidle0" });
   await wait(800);
