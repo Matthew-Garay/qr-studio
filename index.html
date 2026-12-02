@@ -480,9 +480,14 @@
       <h2 id="batchTitle">Crear muchos códigos a la vez</h2>
       <button type="button" class="icon-btn" data-close data-icon="close" aria-label="Cerrar"></button>
     </div>
-    <p class="dlg-lead">Escribe un contenido por línea o sube un CSV. Todos usarán el diseño actual y se descargarán juntos en un ZIP.</p>
+    <p class="dlg-lead">Todos usarán el diseño actual y se descargarán juntos en un ZIP.</p>
+    <div class="seg seg-wide batch-mode" role="group" aria-label="Cómo escribir los contenidos">
+      <button type="button" data-batch-mode="list" aria-pressed="true">Lista simple</button>
+      <button type="button" data-batch-mode="csv" aria-pressed="false">CSV con columnas</button>
+    </div>
+    <div id="batchListBox">
     <label class="field">
-      <span>Contenidos</span>
+      <span>Contenidos, uno por línea</span>
       <textarea id="batchText" rows="8" spellcheck="false" placeholder="https://tunegocio.com/mesa-1&#10;https://tunegocio.com/mesa-2&#10;https://tunegocio.com/mesa-3"></textarea>
     </label>
     <div class="batch-tools">
@@ -490,10 +495,33 @@
       <input type="file" id="batchFile" accept=".csv,.txt,text/csv,text/plain" class="visually-hidden">
       <label class="check"><input type="checkbox" id="batchNames"><span>La primera columna es el nombre del archivo</span></label>
     </div>
+    </div>
+    <div id="batchCsvBox" hidden>
+      <p class="note">Cada fila es un código. Las columnas rellenan los campos del tipo elegido; también puedes poner el nombre del archivo y el texto del marco.</p>
+      <div class="batch-tools">
+        <label class="mini-field">
+          <span>Tipo de contenido</span>
+          <select id="batchType"></select>
+        </label>
+        <label class="btn btn-quiet" for="batchCsvFile"><span data-icon="file"></span><span>Subir CSV</span></label>
+        <input type="file" id="batchCsvFile" accept=".csv,.txt,text/csv,text/plain" class="visually-hidden">
+        <button type="button" class="btn btn-quiet" id="batchTemplate" data-icon="download"><span>Descargar plantilla CSV</span></button>
+      </div>
+      <label class="field">
+        <span>CSV (la primera fila son los encabezados)</span>
+        <textarea id="batchCsv" rows="6" wrap="off" spellcheck="false" placeholder="Nombre de la red;Contraseña;Nombre del archivo&#10;Casa;clave1234;casa"></textarea>
+      </label>
+      <div class="batch-map" id="batchMapBox" hidden>
+        <h3 class="sub">Qué es cada columna</h3>
+        <div class="batch-map-grid" id="batchMap"></div>
+      </div>
+      <ul class="batch-errors" id="batchErrors" hidden></ul>
+    </div>
     <div class="batch-opts">
       <div class="seg" role="group" aria-label="Formato del lote">
         <button type="button" data-batch-fmt="png" aria-pressed="true">PNG</button>
         <button type="button" data-batch-fmt="svg" aria-pressed="false">SVG</button>
+        <button type="button" data-batch-fmt="eps" aria-pressed="false">EPS</button>
       </div>
       <label class="mini-field">
         <span>Tamaño PNG</span>

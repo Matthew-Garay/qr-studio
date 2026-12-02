@@ -1470,15 +1470,75 @@
   // LOTE
   // =====================================================================
   let batchFmt = "png", batchCancel = false, batchRunning = false;
+  // Dos modos: lista simple (un contenido por línea, el tipo actual) o CSV con columnas
+  // que rellenan los campos de cualquier tipo, el nombre del archivo y el texto del marco.
+  let batchMode = "list";
+  const csvState = { headers: [], rows: [], map: [], type: "" };
+  const BATCH_SPECIAL = [["_name", "Nombre del archivo"], ["_frameText", "Texto del marco"], ["_frameText2", "Subtítulo del marco"]];
+
   function batchItems() {
+    if (batchMode === "csv") {
+      if (!csvState.rows.length) return [];
+      return B.buildRows(csvState.rows, csvState.map, csvState.type, E).ok.map((r) => Object.assign({ type: csvState.type }, r));
+    }
     return B.parseBatch($("#batchText").value, { namesInFirstColumn: $("#batchNames").checked });
   }
+
+  function parseCsvInput() {
+    const all = B.parseCsv($("#batchCsv").value);
+    const headers = all[0] || [];
+    const type = $("#batchType").value;
+    // Si cambian los encabezados o el tipo, se vuelve a asignar cada columna automáticamente.
+    if (JSON.stringify(headers) !== JSON.stringify(csvState.headers) || type !== csvState.type) {
+      csvState.map = B.autoMap(headers, E.TYPES[type].fields);
+    }
+    Object.assign(csvState, { headers, rows: all.slice(1), type });
+    renderCsvMap();
+    updateBatchSummary();
+  }
+
+  function renderCsvMap() {
+    const box = $("#batchMap");
+    box.innerHTML = "";
+    $("#batchMapBox").hidden = !csvState.headers.length;
+    const fields = E.TYPES[csvState.type].fields;
+    csvState.headers.forEach((h, i) => {
+      const label = document.createElement("label");
+      label.className = "mini-field";
+      const span = document.createElement("span");
+      span.textContent = h || "Columna " + (i + 1);
+      const sel = document.createElement("select");
+      const opts = [["", "No usar"], ...fields.map((f) => [f.key, f.label]), ...BATCH_SPECIAL];
+      for (const [v, t] of opts) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
+      sel.value = csvState.map[i] || "";
+      sel.addEventListener("change", () => { csvState.map[i] = sel.value || null; updateBatchSummary(); });
+      label.append(span, sel);
+      box.appendChild(label);
+    });
+  }
+
   function updateBatchSummary() {
     const items = batchItems();
-    $("#batchSummary").textContent = items.length ? items.length + (items.length === 1 ? " código listo." : " códigos listos.") + " Se usará el diseño actual." : "Escribe al menos un contenido.";
+    const errBox = $("#batchErrors");
+    errBox.hidden = true;
+    errBox.innerHTML = "";
+    if (batchMode === "csv") {
+      const res = csvState.rows.length ? B.buildRows(csvState.rows, csvState.map, csvState.type, E) : { ok: [], errors: [] };
+      const n = res.ok.length, m = res.errors.length;
+      $("#batchSummary").textContent = !csvState.rows.length ? "Pega o sube un CSV con encabezados y al menos una fila."
+        : (n === 1 ? "1 código listo" : n + " códigos listos") + (m ? ", " + m + (m === 1 ? " fila con errores" : " filas con errores") : "") + ". Se usará el diseño actual.";
+      if (m) {
+        for (const e of res.errors.slice(0, 20)) { const li = document.createElement("li"); li.textContent = "Fila " + e.row + ": " + e.message; errBox.appendChild(li); }
+        if (m > 20) { const li = document.createElement("li"); li.textContent = "Y " + (m - 20) + " más."; errBox.appendChild(li); }
+        errBox.hidden = false;
+      }
+    } else {
+      $("#batchSummary").textContent = items.length ? items.length + (items.length === 1 ? " código listo." : " códigos listos.") + " Se usará el diseño actual." : "Escribe al menos un contenido.";
+    }
     $("#batchRun").disabled = !items.length || batchRunning;
     $("#batchRun span").textContent = items.length ? "Descargar ZIP con " + items.length : "Descargar ZIP";
   }
+
   async function runBatch() {
     const items = batchItems();
     if (!items.length || !(await confirmReadable())) return;
@@ -1492,9 +1552,19 @@
     for (const it of items) {
       if (batchCancel) break;
       try {
-        const out = await R.compose(doc, it.data);
+        // Con columnas, cada fila es un documento propio: su tipo, sus campos y su texto del marco.
+        let d = doc;
+        if (it.type) {
+          d = clone(doc);
+          d.type = it.type;
+          d.content[it.type] = Object.assign({}, E.TYPES[it.type].defaults || {}, it.fields);
+          if (it.frameText) d.frame.text = it.frameText.slice(0, 28);
+          if (it.frameText2) d.frame.text2 = it.frameText2.slice(0, 40);
+        }
+        const out = await R.compose(d, it.data);
         const name = B.safeName(it.name, used);
         if (batchFmt === "svg") files.push({ name: name + ".svg", data: new TextEncoder().encode(out.svg) });
+        else if (batchFmt === "eps") files.push({ name: name + ".eps", data: new TextEncoder().encode(await epsText(out, d, name)) });
         else {
           const c = await R.rasterize(out, size, null);
           const blob = await R.canvasToBlob(c, "image/png");
@@ -1513,10 +1583,28 @@
     $("#batchSummary").textContent = failed.length ? "No cupieron " + failed.length + ": " + failed.slice(0, 5).join(", ") + (failed.length > 5 ? "…" : "") : "";
     if (!failed.length) updateBatchSummary(); else $("#batchRun").disabled = false;
   }
+
+  function setBatchMode(mode) {
+    batchMode = mode;
+    $$("[data-batch-mode]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.batchMode === mode)));
+    $("#batchListBox").hidden = mode !== "list";
+    $("#batchCsvBox").hidden = mode !== "csv";
+    if (mode === "csv") parseCsvInput(); else updateBatchSummary();
+  }
+
   function wireBatch() {
-    $("#batchBtn").addEventListener("click", () => { updateBatchSummary(); $("#batchDlg").showModal(); });
+    const typeSel = $("#batchType");
+    for (const [id, t] of Object.entries(E.TYPES)) { const o = document.createElement("option"); o.value = id; o.textContent = t.label; typeSel.appendChild(o); }
+    $("#batchBtn").addEventListener("click", () => {
+      if (!csvState.rows.length) typeSel.value = doc.type;
+      if (batchMode === "csv") parseCsvInput(); else updateBatchSummary();
+      $("#batchDlg").showModal();
+    });
+    $$("[data-batch-mode]").forEach((b) => b.addEventListener("click", () => setBatchMode(b.dataset.batchMode)));
     $("#batchText").addEventListener("input", updateBatchSummary);
     $("#batchNames").addEventListener("change", updateBatchSummary);
+    $("#batchCsv").addEventListener("input", parseCsvInput);
+    typeSel.addEventListener("change", parseCsvInput);
     $("#batchFile").addEventListener("change", async (e) => {
       const f = e.target.files[0];
       e.target.value = "";
@@ -1526,10 +1614,21 @@
       if (/\.csv$/i.test(f.name)) $("#batchNames").checked = /[,;\t]/.test(text.split(/\r?\n/)[0] || "");
       updateBatchSummary();
     });
+    $("#batchCsvFile").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      $("#batchCsv").value = await f.text();
+      parseCsvInput();
+    });
+    $("#batchTemplate").addEventListener("click", () => {
+      const type = typeSel.value;
+      downloadBlob(new Blob([B.templateCsv(type, E)], { type: "text/csv;charset=utf-8" }), "plantilla-" + type + ".csv");
+    });
     $$("[data-batch-fmt]").forEach((b) => b.addEventListener("click", () => {
       batchFmt = b.dataset.batchFmt;
       $$("[data-batch-fmt]").forEach((x) => x.setAttribute("aria-pressed", x === b));
-      $("#batchSize").closest(".mini-field").hidden = batchFmt === "svg";
+      $("#batchSize").closest(".mini-field").hidden = batchFmt !== "png";
     }));
     $("#batchRun").addEventListener("click", runBatch);
     $("#batchDlg").addEventListener("close", () => { batchCancel = true; });

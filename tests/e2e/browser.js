@@ -548,6 +548,52 @@ function check(name, ok, detail) {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 
+  console.log("Lote con columnas");
+  await page.evaluate(() => document.querySelector("#batchBtn").click());
+  await wait(400);
+  await page.click('[data-batch-mode="csv"]');
+  await page.select("#batchType", "wifi");
+  const csv = "﻿Nombre de la red;CONTRASEÑA;Seguridad;Archivo\nCasa;clave1;WPA;casa\nOficina;;WPA;oficina\nLibre;;Sin contraseña;libre\n";
+  await page.evaluate((t) => { const a = document.querySelector("#batchCsv"); a.value = t; a.dispatchEvent(new Event("input", { bubbles: true })); }, csv);
+  await wait(400);
+  const mapSel = await page.$$eval("#batchMap select", (ss) => ss.map((s) => s.value));
+  check("las columnas se asignan solas", JSON.stringify(mapSel) === JSON.stringify(["ssid", "password", "enc", "_name"]), JSON.stringify(mapSel));
+  check("el resumen cuenta listos y errores", /2 códigos listos, 1 fila con errores/.test(await page.$eval("#batchSummary", (e) => e.textContent)), await page.$eval("#batchSummary", (e) => e.textContent));
+  check("se lista el error de la fila 2", /Fila 2: .*contraseña/i.test(await page.$eval("#batchErrors", (e) => e.textContent)));
+  check("hay formato EPS en el lote", !!(await page.$('[data-batch-fmt="eps"]')));
+  check("hay plantilla CSV", !!(await page.$("#batchTemplate")));
+  await page.click("#batchRun");
+  await wait(5000);
+  const zipFile = path.join(dl, "codigos-qr.zip");
+  const entries = (() => {
+    if (!fs.existsSync(zipFile)) return [];
+    const b = fs.readFileSync(zipFile), out = [];
+    for (let i = 0; i + 30 < b.length && b.readUInt32LE(i) === 0x04034b50;) {
+      const size = b.readUInt32LE(i + 18), nlen = b.readUInt16LE(i + 26), xlen = b.readUInt16LE(i + 28);
+      const name = b.toString("utf8", i + 30, i + 30 + nlen);
+      out.push({ name, data: b.subarray(i + 30 + nlen + xlen, i + 30 + nlen + xlen + size).toString("base64") });
+      i += 30 + nlen + xlen + size;
+    }
+    return out;
+  })();
+  check("el ZIP trae 2 PNG con su nombre", JSON.stringify(entries.map((e) => e.name).sort()) === JSON.stringify(["casa.png", "libre.png"]), entries.map((e) => e.name).join(","));
+  const decoded = await page.evaluate(async (list) => {
+    const out = [];
+    for (const e of list) {
+      const img = await window.QRS.render.loadImage("data:image/png;base64," + e.data);
+      for (const w of [img.naturalWidth, 600, 400]) {
+        const c = document.createElement("canvas"); c.width = c.height = w;
+        const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, w); x.drawImage(img, 0, 0, w, w);
+        const r = jsQR(x.getImageData(0, 0, w, w).data, w, w);
+        if (r) { out.push(r.data); break; }
+      }
+    }
+    return out;
+  }, entries);
+  check("cada PNG se lee como su Wi-Fi", decoded.length === 2 && decoded.every((t) => /^WIFI:/.test(t)) && decoded.some((t) => /S:Casa;P:clave1/.test(t)), JSON.stringify(decoded));
+  await page.keyboard.press("Escape");
+  await wait(200);
+
   console.log("Enlaces de entrada");
   await page.goto(BASE + "?enlace=" + encodeURIComponent("https://wa.me/5215512345678"), { waitUntil: "networkidle0" });
   await wait(800);

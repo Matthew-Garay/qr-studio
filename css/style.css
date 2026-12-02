@@ -771,3 +771,10 @@ kbd {
 .with-unit.phys select { width: auto; }
 
 .mini-check { align-self: end; margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--grafito); }
+
+/* ---------- lote con columnas ---------- */
+.batch-mode { margin: 4px 0 12px; }
+.batch-map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.batch-map-grid .mini-field span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.batch-errors { margin: 10px 0 0; padding: 10px 12px 10px 28px; border-radius: var(--r-s); background: color-mix(in srgb, var(--mal) 10%, transparent); color: var(--mal); font-size: 13px; max-height: 140px; overflow: auto; }
+.batch-errors li + li { margin-top: 4px; }

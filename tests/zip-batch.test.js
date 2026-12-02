@@ -49,3 +49,64 @@ test("safeName: limpia caracteres no válidos y evita duplicados", () => {
   assert.equal(B.safeName("Mesa: 1/2", used), "Mesa_ 1_2");
   assert.equal(B.safeName("Mesa: 1/2", used), "Mesa_ 1_2-2");
 });
+
+// ---------- lote con columnas ----------
+const EN = require("../js/core/encode.js");
+
+test("parseCsv: BOM, ; y comillas con salto de línea", () => {
+  assert.deepEqual(B.parseCsv('﻿Red;Contraseña\n"Casa; 2";"a\nb"\n'), [["Red", "Contraseña"], ["Casa; 2", "a\nb"]]);
+});
+
+test("parseCsv: comas, comillas dobles escapadas y filas vacías", () => {
+  assert.deepEqual(B.parseCsv('a,b\r\n"x ""y""",2\r\n\r\n3,4'), [["a", "b"], ['x "y"', "2"], ["3", "4"]]);
+});
+
+test("autoMap: «Nombre de la red» y «CONTRASEÑA» se asignan a ssid y password", () => {
+  const map = B.autoMap(["Nombre de la red", "CONTRASEÑA", "Seguridad", "Archivo", "Texto del marco", "Subtítulo", "Otra"], EN.TYPES.wifi.fields);
+  assert.deepEqual(map, ["ssid", "password", "enc", "_name", "_frameText", "_frameText2", null]);
+});
+
+test("autoMap: acepta la clave interna del campo", () => {
+  assert.deepEqual(B.autoMap(["ssid", "password"], EN.TYPES.wifi.fields), ["ssid", "password"]);
+});
+
+test("buildRows: fila sin contraseña WPA da error en la fila 2 y las demás salen", () => {
+  const rows = [["Casa", "clave1", "WPA"], ["Oficina", "", "WPA"], ["Libre", "", "nopass"]];
+  const r = B.buildRows(rows, ["ssid", "password", "enc"], "wifi", EN);
+  assert.equal(r.ok.length, 2);
+  assert.equal(r.errors.length, 1);
+  assert.equal(r.errors[0].row, 2);
+  assert.match(r.errors[0].message, /contraseña/i);
+  assert.equal(r.ok[0].data, "WIFI:T:WPA;S:Casa;P:clave1;;");
+  assert.equal(r.ok[1].name, "codigo-003");
+});
+
+test("buildRows: nombre de archivo y texto del marco por fila", () => {
+  const r = B.buildRows([["mesa-1", "https://a.com/1", "Mesa 1", "Terraza"]], ["_name", "url", "_frameText", "_frameText2"], "url", EN);
+  assert.deepEqual(r.ok[0], { name: "mesa-1", fields: { url: "https://a.com/1" }, data: "https://a.com/1", frameText: "Mesa 1", frameText2: "Terraza" });
+});
+
+test("buildRows: los valores de un select se aceptan por su texto", () => {
+  const r = B.buildRows([["Casa", "x", "WPA, WPA2 o WPA3"], ["Libre", "", "Sin contraseña"]], ["ssid", "password", "enc"], "wifi", EN);
+  assert.equal(r.errors.length, 0);
+  assert.match(r.ok[1].data, /T:nopass/);
+});
+
+test("templateCsv(wifi) incluye Nombre de la red;Seguridad;Contraseña", () => {
+  const t = B.templateCsv("wifi", EN);
+  assert.ok(t.startsWith("﻿"));
+  const [head, sample] = t.slice(1).trim().split("\n");
+  assert.match(head, /^Nombre de la red;Seguridad;Contraseña;La red está oculta;Nombre del archivo;Texto del marco$/);
+  assert.equal(sample.split(";").length, head.split(";").length);
+  const back = B.buildRows(B.parseCsv(t).slice(1), B.autoMap(B.parseCsv(t)[0], EN.TYPES.wifi.fields), "wifi", EN);
+  assert.equal(back.errors.length, 0, JSON.stringify(back.errors));
+});
+
+test("la plantilla de cada tipo se puede volver a leer sin errores", () => {
+  for (const type of Object.keys(EN.TYPES)) {
+    const rows = B.parseCsv(B.templateCsv(type, EN));
+    const r = B.buildRows(rows.slice(1), B.autoMap(rows[0], EN.TYPES[type].fields), type, EN);
+    assert.equal(r.errors.length, 0, type + ": " + JSON.stringify(r.errors));
+    assert.equal(r.ok.length, 1, type);
+  }
+});
