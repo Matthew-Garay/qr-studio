@@ -1,9 +1,9 @@
 // QR Studio — service worker: guarda la app para que funcione sin conexión.
-const CACHE = "qr-studio-v8";
+const CACHE = "qr-studio-v9";
 const ASSETS = [
   "./", "./index.html", "./css/style.css", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/favicon-32.png",
   "./fonts/bricolage-latin-wght.woff2",
-  "./js/boot.js", "./js/i18n.js", "./js/i18n/en.js", "./js/i18n/fr.js", "./js/i18n/de.js", "./js/app.js", "./js/extras.js", "./js/render.js", "./js/icons.js", "./js/font-data.js",
+  "./js/boot.js", "./js/i18n.js", "./js/i18n/en.js", "./js/i18n/fr.js", "./js/i18n/de.js", "./js/i18n/pt.js", "./js/i18n/zh.js", "./js/i18n/hi.js", "./js/i18n/ar.js", "./js/i18n/ru.js", "./js/i18n/ja.js", "./js/app.js", "./js/extras.js", "./js/render.js", "./js/icons.js", "./js/font-data.js",
   "./js/core/encode.js", "./js/core/checks.js", "./js/core/zip.js", "./js/core/batch.js", "./js/core/sanitize.js",
   "./js/core/parse.js", "./js/core/sheet.js", "./js/core/share.js", "./js/core/palette.js", "./js/core/color.js", "./js/colorpicker.js",
   "./js/vendor/qr-code-styling.js", "./js/vendor/jspdf.umd.min.js", "./js/vendor/jsQR.js"

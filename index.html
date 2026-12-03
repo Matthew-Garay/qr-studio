@@ -79,7 +79,10 @@
         <button type="button" class="bar-btn" id="batchBtn" data-icon="stack"><span>Lote</span></button>
         <button type="button" class="bar-btn" id="installBtn" data-icon="download" hidden><span>Instalar app</span></button>
         <span class="bar-sep" aria-hidden="true"></span>
-        <button type="button" class="lang-btn" id="langBtn" aria-label="Cambiar idioma" title="Cambiar idioma"></button>
+        <div class="lang-wrap">
+          <button type="button" class="lang-btn" id="langBtn" aria-label="Cambiar idioma" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" title="Cambiar idioma"></button>
+          <ul class="lang-menu" id="langMenu" role="menu" aria-label="Idioma" hidden></ul>
+        </div>
         <button type="button" class="icon-btn" id="themeBtn" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro u oscuro"></button>
         <button type="button" class="icon-btn" id="helpBtn" data-icon="help" aria-label="Atajos de teclado y ayuda" title="Ayuda (?)"><span class="menu-label">Ayuda y atajos</span></button>
       </div>
@@ -477,6 +480,12 @@
   <script src="./js/i18n/en.js"></script>
   <script src="./js/i18n/fr.js"></script>
   <script src="./js/i18n/de.js"></script>
+  <script src="./js/i18n/pt.js"></script>
+  <script src="./js/i18n/zh.js"></script>
+  <script src="./js/i18n/hi.js"></script>
+  <script src="./js/i18n/ar.js"></script>
+  <script src="./js/i18n/ru.js"></script>
+  <script src="./js/i18n/ja.js"></script>
   <script src="./js/i18n.js"></script>
   <script src="./js/font-data.js"></script>
   <script src="./js/icons.js"></script>
