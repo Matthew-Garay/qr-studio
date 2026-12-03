@@ -1111,7 +1111,7 @@
     }
   }
 
-  const fmtDate = (ms) => new Date(ms).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" });
+  const fmtDate = (ms) => new Date(ms).toLocaleDateString(window.QRS.i18n.locale(), { day: "numeric", month: "short", year: "numeric" });
 
   function renderLibrary() {
     $("#libCount").textContent = library.length;
