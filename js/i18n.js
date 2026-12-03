@@ -1,5 +1,5 @@
-// QR Studio — idioma de la interfaz: español, inglés, francés y alemán
-// (los mismos idiomas que el instalador de Microsoft Office).
+// QR Studio — idioma de la interfaz: diez idiomas con los más hablados (y los del instalador de Office:
+// inglés, español, francés y alemán). El árabe se muestra de derecha a izquierda.
 // Las claves de los diccionarios son el texto en español: si una clave no tiene
 // traducción en el idioma activo, se muestra en español. Diccionarios en js/i18n/*.js.
 // Ver docs/adr/0005-interfaz-multilingue.md.
@@ -10,15 +10,23 @@
 })(typeof self !== "undefined" ? self : this, function (root) {
   "use strict";
 
-  // Orden de los idiomas = orden del botón (igual que en el instalador de Office).
+  // Orden del menú. El nombre se muestra en su propio idioma, como en cualquier selector de idioma.
   const LANGS = [
-    { code: "en", label: "EN", name: "English", flag: "us" },
-    { code: "es", label: "ES", name: "Español", flag: "mx" },
-    { code: "fr", label: "FR", name: "Français", flag: "fr" },
-    { code: "de", label: "DE", name: "Deutsch", flag: "de" }
+    { code: "en", label: "EN", name: "English", flag: "us", locale: "en-US" },
+    { code: "es", label: "ES", name: "Español", flag: "mx", locale: "es-MX" },
+    { code: "fr", label: "FR", name: "Français", flag: "fr", locale: "fr-FR" },
+    { code: "de", label: "DE", name: "Deutsch", flag: "de", locale: "de-DE" },
+    { code: "pt", label: "PT", name: "Português (Brasil)", flag: "br", locale: "pt-BR" },
+    { code: "zh", label: "ZH", name: "中文 (简体)", flag: "cn", locale: "zh-CN" },
+    { code: "hi", label: "HI", name: "हिन्दी", flag: "in", locale: "hi-IN" },
+    { code: "ar", label: "AR", name: "العربية", flag: "sa", locale: "ar-SA" },
+    { code: "ru", label: "RU", name: "Русский", flag: "ru", locale: "ru-RU" },
+    { code: "ja", label: "JA", name: "日本語", flag: "jp", locale: "ja-JP" }
   ];
   const CODES = LANGS.map((l) => l.code);
   const DEFAULT_LANG = "en";
+  // Idiomas que se escriben de derecha a izquierda.
+  const RTL = { ar: true };
 
   // ---------------------------------------------------------------- diccionarios
   // El español no tiene diccionario: la clave ya es el texto en español.
@@ -26,7 +34,8 @@
     if (typeof require === "function" && typeof module === "object" && module.exports) return require("./i18n/" + code + ".js");
     return (root.QRS && root.QRS.i18nDict && root.QRS.i18nDict[code]) || {};
   }
-  const DICT = { es: {}, en: load("en"), fr: load("fr"), de: load("de") };
+  const DICT = { es: {} };
+  for (const code of CODES) if (!DICT[code]) DICT[code] = load(code);
 
   // Conjunto de claves (textos en español) y mapa inverso (traducción -> clave),
   // para poder cambiar de idioma sin perder el texto que ya está en pantalla.
@@ -75,8 +84,12 @@
   function getLang() { return lang; }
 
   // Configuración regional para fechas y números (el español es el de México, como la bandera).
-  const LOCALES = { en: "en-US", es: "es-MX", fr: "fr-FR", de: "de-DE" };
-  function locale() { return LOCALES[lang] || "en-US"; }
+  function locale() {
+    const l = LANGS.find((x) => x.code === lang);
+    return l ? l.locale : "en-US";
+  }
+
+  function isRtl(code) { return RTL[code] === true; }
 
   // ---------------------------------------------------------------- DOM
   const ATTRS = ["placeholder", "title", "aria-label", "alt", "aria-valuetext"];
@@ -154,7 +167,9 @@
     paused(() => translateTree(document.body));
     translateHead();
     document.documentElement.lang = lang;
+    document.documentElement.dir = isRtl(lang) ? "rtl" : "ltr";
     renderFlag();
+    renderMenuState();
   }
 
   // ---------------------------------------------------------------- banderas
@@ -165,17 +180,91 @@
       '<rect width="10.8" height="8.6" fill="#3C3B6E"/></svg>',
     mx: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="8" height="16" fill="#006847"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#CE1126"/><circle cx="12" cy="8" r="1.9" fill="#8B5A2B"/></svg>',
     fr: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="8" height="16" fill="#002395"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#ED2939"/></svg>',
-    de: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="5.34" fill="#000"/><rect y="5.33" width="24" height="5.34" fill="#DD0000"/><rect y="10.66" width="24" height="5.34" fill="#FFCE00"/></svg>'
+    de: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="5.34" fill="#000"/><rect y="5.33" width="24" height="5.34" fill="#DD0000"/><rect y="10.66" width="24" height="5.34" fill="#FFCE00"/></svg>',
+    br: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="16" fill="#009C3B"/><polygon points="12,1.6 22.4,8 12,14.4 1.6,8" fill="#FFDF00"/><circle cx="12" cy="8" r="3.6" fill="#002776"/></svg>',
+    cn: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="16" fill="#DE2910"/><polygon points="4.5,1.6 5.15,3.31 6.97,3.4 5.55,4.54 6.03,6.3 4.5,5.3 2.97,6.3 3.45,4.54 2.03,3.4 3.85,3.31" fill="#FFDE00"/></svg>',
+    in: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="5.34" fill="#FF9933"/><rect y="5.33" width="24" height="5.34" fill="#fff"/><rect y="10.66" width="24" height="5.34" fill="#138808"/><circle cx="12" cy="8" r="1.6" fill="none" stroke="#000080" stroke-width="0.4"/></svg>',
+    sa: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="16" fill="#006C35"/><rect x="6" y="10" width="12" height="1" fill="#fff"/></svg>',
+    ru: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="5.34" fill="#fff"/><rect y="5.33" width="24" height="5.34" fill="#0039A6"/><rect y="10.66" width="24" height="5.34" fill="#D52B1E"/></svg>',
+    jp: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4.8" fill="#BC002D"/></svg>'
   };
 
+  // ---------------------------------------------------------------- menú de idiomas
+  let btn = null, menu = null;
+
   function renderFlag() {
-    const btn = document.getElementById("langBtn");
     if (!btn) return;
     const cur = LANGS.find((l) => l.code === lang);
     btn.innerHTML = FLAGS[cur.flag] + '<span class="lang-code">' + cur.label + "</span>";
     const label = t("Cambiar idioma") + ": " + cur.name;
     btn.setAttribute("aria-label", label);
     btn.setAttribute("title", label);
+  }
+
+  function items() { return menu ? Array.prototype.slice.call(menu.querySelectorAll("[role=menuitemradio]")) : []; }
+
+  function renderMenuState() {
+    for (const item of items()) item.setAttribute("aria-checked", item.dataset.lang === lang ? "true" : "false");
+  }
+
+  function buildMenu() {
+    menu.innerHTML = "";
+    for (const l of LANGS) {
+      const li = document.createElement("li");
+      li.setAttribute("role", "none");
+      const item = document.createElement("button");
+      item.type = "button";
+      item.setAttribute("role", "menuitemradio");
+      item.setAttribute("lang", l.code);
+      item.dataset.lang = l.code;
+      item.innerHTML = FLAGS[l.flag] + '<span class="lang-name">' + l.name + "</span>";
+      item.addEventListener("click", () => choose(l.code));
+      li.appendChild(item);
+      menu.appendChild(li);
+    }
+  }
+
+  function isOpen() { return !menu.hidden; }
+
+  function openMenu(focusCurrent) {
+    menu.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    if (focusCurrent) {
+      const cur = items().find((i) => i.dataset.lang === lang);
+      if (cur) cur.focus();
+    }
+  }
+
+  function closeMenu(returnFocus) {
+    if (!isOpen()) return;
+    menu.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    if (returnFocus) btn.focus();
+  }
+
+  function choose(code) {
+    closeMenu(true);
+    setLang(code);
+  }
+
+  function moveFocus(delta) {
+    const list = items();
+    const i = list.indexOf(document.activeElement);
+    const next = i === -1 ? 0 : (i + delta + list.length) % list.length;
+    list[next].focus();
+  }
+
+  function onButtonKey(e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); openMenu(true); }
+  }
+
+  function onMenuKey(e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); moveFocus(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); moveFocus(-1); }
+    else if (e.key === "Home") { e.preventDefault(); items()[0].focus(); }
+    else if (e.key === "End") { e.preventDefault(); items()[items().length - 1].focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); closeMenu(true); }
+    else if (e.key === "Tab") { closeMenu(false); }
   }
 
   function setLang(next) {
@@ -186,16 +275,26 @@
     if (root.dispatchEvent && root.CustomEvent) root.dispatchEvent(new root.CustomEvent("qrstudio:idioma", { detail: next }));
   }
 
-  // Siguiente idioma en el orden del botón: EN → ES → FR → DE → EN.
-  function toggle() {
-    const i = CODES.indexOf(lang);
-    setLang(CODES[(i + 1) % CODES.length]);
+  function initMenu() {
+    btn = document.getElementById("langBtn");
+    menu = document.getElementById("langMenu");
+    if (!btn || !menu) return;
+    buildMenu();
+    menu.hidden = true;
+    btn.setAttribute("aria-haspopup", "menu");
+    btn.setAttribute("aria-expanded", "false");
+    btn.addEventListener("click", () => (isOpen() ? closeMenu(true) : openMenu(false)));
+    btn.addEventListener("keydown", onButtonKey);
+    menu.addEventListener("keydown", onMenuKey);
+    // Clic fuera del menú: se cierra sin robar el foco.
+    document.addEventListener("click", (e) => {
+      if (isOpen() && !menu.parentNode.contains(e.target)) closeMenu(false);
+    });
   }
 
   function init() {
     lang = detect();
-    const btn = document.getElementById("langBtn");
-    if (btn) btn.addEventListener("click", toggle);
+    initMenu();
     startObserver();
     apply();
     // Si la página arranca en otro idioma, los textos con valores (avisos, resumen) se armaron antes de
@@ -210,5 +309,5 @@
     else init();
   }
 
-  return { t, getLang, setLang, toggle, init, locale, LANGS, DICT, KEYS, REV, FLAGS };
+  return { t, getLang, setLang, init, locale, isRtl, LANGS, DICT, KEYS, REV, FLAGS };
 });

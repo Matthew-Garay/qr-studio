@@ -4,7 +4,8 @@ const I = require("../js/i18n.js");
 const C = require("../js/core/checks.js");
 const E = require("../js/core/encode.js");
 
-const LANGS = ["en", "fr", "de"];
+// Todos los idiomas con diccionario (el español usa la clave como texto).
+const LANGS = I.LANGS.map((l) => l.code).filter((c) => c !== "es");
 const placeholders = (s) => [...new Set(String(s).match(/\{\d+\}/g) || [])].sort();
 const SPANISH_KEYS = Object.keys(I.DICT.en);
 
@@ -15,7 +16,17 @@ test("t: devuelve el español por defecto y rellena los marcadores", () => {
 });
 
 test("t: cada idioma usa su diccionario y conserva los marcadores", () => {
-  const expected = { en: ["Style 2 applied", "Library"], fr: ["Style 2 appliqué", "Bibliothèque"], de: ["Stil 2 angewendet", "Bibliothek"] };
+  const expected = {
+    en: ["Style 2 applied", "Library"],
+    fr: ["Style 2 appliqué", "Bibliothèque"],
+    de: ["Stil 2 angewendet", "Bibliothek"],
+    pt: ["Estilo 2 aplicado", "Biblioteca"],
+    zh: ["已应用样式 2", "资料库"],
+    hi: ["शैली 2 लागू की गई", "लाइब्रेरी"],
+    ar: ["تم تطبيق النمط 2", "المكتبة"],
+    ru: ["Стиль 2 применён", "Библиотека"],
+    ja: ["スタイル 2 を適用しました", "ライブラリ"]
+  };
   for (const code of LANGS) {
     I.setLang(code);
     assert.equal(I.t("Estilo {0} aplicado", 2), expected[code][0], code);
@@ -27,13 +38,23 @@ test("t: cada idioma usa su diccionario y conserva los marcadores", () => {
 test("t: una clave sin traducción se muestra en español", () => {
   for (const code of LANGS) {
     I.setLang(code);
-    assert.equal(I.t("Clave que no existe {0}", 1), "Clave que no existe 1");
+    assert.equal(I.t("Clave que no existe {0}", 1), "Clave que no existe 1", code);
   }
   I.setLang("es");
 });
 
-test("los idiomas son los mismos que el instalador de Office, en su orden", () => {
-  assert.deepEqual(I.LANGS.map((l) => l.code), ["en", "es", "fr", "de"]);
+test("los idiomas del menú están en el orden acordado: Office primero, luego los más hablados", () => {
+  assert.deepEqual(I.LANGS.map((l) => l.code), ["en", "es", "fr", "de", "pt", "zh", "hi", "ar", "ru", "ja"]);
+});
+
+test("cada código de idioma es único y tiene etiqueta, nombre y configuración regional", () => {
+  const codes = I.LANGS.map((l) => l.code);
+  assert.equal(new Set(codes).size, codes.length);
+  for (const l of I.LANGS) {
+    assert.match(l.label, /^[A-Z]{2}$/, l.code);
+    assert.ok(l.name.trim().length > 0, l.code);
+    assert.match(l.locale, /^[a-z]{2}-[A-Z]{2}$/, l.code);
+  }
 });
 
 test("cada diccionario tiene exactamente las mismas claves que el inglés", () => {
@@ -90,12 +111,32 @@ test("un texto traducido a otro idioma se reconoce para volver al español", () 
   assert.equal(I.REV["Bibliothèque"], "Biblioteca");
   assert.equal(I.REV["Bibliothek"], "Biblioteca");
   assert.equal(I.REV["Library"], "Biblioteca");
+  assert.equal(I.REV["Biblioteca"] === undefined, true);
+  assert.equal(I.REV["المكتبة"], "Biblioteca");
+  assert.equal(I.REV["ライブラリ"], "Biblioteca");
 });
 
-test("las banderas existen para los cuatro idiomas", () => {
+test("las banderas existen para los diez idiomas", () => {
   for (const l of I.LANGS) {
     assert.ok(I.FLAGS[l.flag], `falta la bandera ${l.flag}`);
     assert.ok(I.FLAGS[l.flag].startsWith("<svg"), l.flag);
   }
   assert.equal(I.LANGS.find((l) => l.code === "es").flag, "mx");
+  assert.equal(I.LANGS.find((l) => l.code === "pt").flag, "br");
+});
+
+test("el árabe se escribe de derecha a izquierda y los demás de izquierda a derecha", () => {
+  assert.equal(I.isRtl("ar"), true);
+  for (const code of ["es", "en", "fr", "de", "pt", "zh", "hi", "ru", "ja"]) {
+    assert.equal(I.isRtl(code), false, code);
+  }
+});
+
+test("las fechas usan la configuración regional del idioma activo", () => {
+  I.setLang("pt");
+  assert.equal(I.locale(), "pt-BR");
+  I.setLang("ja");
+  assert.equal(I.locale(), "ja-JP");
+  I.setLang("es");
+  assert.equal(I.locale(), "es-MX");
 });

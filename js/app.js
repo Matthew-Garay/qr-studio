@@ -1336,7 +1336,8 @@
       btn.setAttribute("aria-expanded", String(open));
     };
     btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!menu.classList.contains("open")); });
-    menu.addEventListener("click", (e) => { if (e.target.closest("button")) setOpen(false); });
+    // Al pulsar una acción el menú se cierra; el selector de idioma tiene su propio menú desplegable y no lo cierra.
+    menu.addEventListener("click", (e) => { if (e.target.closest("button") && !e.target.closest(".lang-wrap")) setOpen(false); });
     document.addEventListener("click", (e) => { if (!e.target.closest("#barMore")) setOpen(false); });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && menu.classList.contains("open")) { setOpen(false); btn.focus(); }
