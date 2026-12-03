@@ -67,6 +67,10 @@ node scripts/traducciones.js --importar traducciones.csv   # escribe los diccion
 
 La importación rechaza claves nuevas, celdas vacías y marcadores `{n}` cambiados, y en ese caso no escribe nada. Si hablas uno de estos idiomas y quieres ayudar, abre un issue con la plantilla «Revisión de traducción».
 
+### Regenerar la demo
+
+`docs/img/demo.gif` se genera con `npm run demo`. Hacen falta Chrome y Python con Pillow (`pip install pillow`). El script `scripts/demo-gif.js` captura los fotogramas y `scripts/demo-gif.py` los une en el GIF.
+
 ## Código de conducta
 
 Participar en el proyecto implica seguir el [código de conducta](CODE_OF_CONDUCT.md).
