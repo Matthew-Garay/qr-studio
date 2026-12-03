@@ -296,7 +296,8 @@ img { display: block; max-width: 100%; }
 
 .mat-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; font-size: 13px; color: var(--grafito); }
 .mat-meta div { display: flex; gap: 6px; }
-.mat-meta dt { font-weight: 500; }
+/* Sobre la mesa (#d5dbdf) el gris de --grafito queda justo por debajo de 4.5:1; la mezcla lo oscurece (claro) o lo aclara (oscuro). */
+.mat-meta dt { font-weight: 500; color: color-mix(in srgb, var(--grafito), var(--tinta) 25%); }
 .mat-meta dd { color: var(--tinta); font-weight: 650; font-variant-numeric: tabular-nums; }
 
 /* ---------- exportar ---------- */
