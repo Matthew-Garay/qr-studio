@@ -120,37 +120,43 @@ scripts del propio sitio.
 
 ```bash
 npm test            # pruebas unitarias (Node)
-npm run test:e2e    # pruebas en Chrome: 8 tamaños de pantalla, lectura de los 12 tipos,
+npm run test:e2e    # pruebas en Chrome: 10 tamaños de pantalla, lectura de los 12 tipos,
                     # selector de color, descargas, enlaces de entrada y seguridad
 ```
 
 Las dos se ejecutan solas en GitHub en cada push (`.github/workflows/pruebas.yml`).
 Para las de Chrome hace falta `npm install` y tener Chrome; si no está en la ruta habitual, indica `CHROME_PATH`.
 
-75 pruebas unitarias: codificación y lectura de los 12 tipos, legibilidad, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP y CSV.
+76 pruebas unitarias: codificación y lectura de los 12 tipos, legibilidad, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP y CSV.
 
 ## Estructura
 
 ```
-index.html            Estructura de la interfaz
-css/style.css         Estilos (tema claro y oscuro)
-js/app.js             Estado, deshacer, formularios, exportar, biblioteca y lote
-js/extras.js          Leer códigos, hoja para imprimir, mis estilos, colores del logo, enlaces e instalación
-js/colorpicker.js     Selector de color
-js/boot.js            Arranque: tema, política de seguridad y manifiesto
-js/render.js          Compone el código, el fondo y el marco en un SVG; rasteriza y prueba la lectura
-js/core/encode.js     Convierte cada formulario en el texto del QR (probado en Node)
-js/core/checks.js     Comprobaciones de legibilidad
-js/core/zip.js        ZIP sin dependencias
-js/core/batch.js      Lectura de listas y CSV
-js/core/parse.js      Reconoce el tipo de un código leído
-js/core/sheet.js      Reparto de copias en la hoja
-js/core/share.js      Enlace del diseño
-js/core/palette.js    Colores principales de una imagen
-js/core/sanitize.js   Limpieza de diseños importados
-js/core/color.js      Conversión HEX, RGB, HSV y HSL
-js/icons.js           Iconos
-sw.js                 Funcionamiento sin conexión
+index.html              Interfaz
+css/style.css           Estilos (tema claro y oscuro)
+js/app.js               Estado, deshacer, formularios, exportar, biblioteca y lote
+js/extras.js            Leer códigos, hoja para imprimir, mis estilos, colores del logo, enlaces e instalación
+js/colorpicker.js       Selector de color
+js/boot.js              Arranque: tema, política de seguridad y manifiesto
+js/render.js            Compone el código, el fondo y el marco en un SVG; rasteriza y prueba la lectura
+js/icons.js             Iconos de la interfaz y los 14 logos incluidos
+js/font-data.js         Fuente de los marcos incrustada (generada desde fonts/)
+js/core/encode.js       Convierte cada formulario en el texto del QR (probado en Node)
+js/core/checks.js       Comprobaciones de legibilidad
+js/core/color.js        Conversión HEX, RGB, HSV y HSL
+js/core/zip.js          ZIP sin dependencias
+js/core/batch.js        Lectura de listas y CSV
+js/core/parse.js        Reconoce el tipo de un código leído
+js/core/sheet.js        Reparto de copias en la hoja
+js/core/share.js        Enlace del diseño
+js/core/palette.js      Colores principales de una imagen
+js/core/sanitize.js     Limpieza de diseños importados
+js/vendor/              Librerías de terceros (ver Licencia)
+sw.js                   Service worker: funcionamiento sin conexión
+manifest.webmanifest    Datos para instalar la app
+fonts/ icons/ docs/     Fuente, iconos y capturas
+tests/                  Pruebas unitarias (Node) y pruebas en Chrome
+netlify.toml, vercel.json   Cabeceras de seguridad y caché
 ```
 
 ## Tecnologías
@@ -161,4 +167,10 @@ sw.js                 Funcionamiento sin conexión
 - HTML, CSS y JavaScript sin frameworks ni compilación.
 
 ## Licencia
-MIT. Consulta [LICENSE](LICENSE).
+Código bajo la [licencia MIT](LICENSE).
+
+Componentes de terceros incluidos en el proyecto:
+- qr-code-styling: MIT
+- jsPDF: MIT
+- jsQR: Apache-2.0
+- Bricolage Grotesque: SIL Open Font License 1.1
