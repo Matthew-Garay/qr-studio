@@ -117,7 +117,8 @@ const leftovers = (page) => page.evaluate(() => {
 
   console.log("Accesibilidad (axe-core, WCAG 2.x A y AA)");
   if (fs.existsSync(AXE)) {
-    await page.addScriptTag({ path: AXE });
+    // Como archivo externo del mismo origen: la CSP de la app (script-src 'self') bloquea el script en línea.
+    await page.addScriptTag({ url: BASE + "node_modules/axe-core/axe.min.js" });
     for (const code of ["es", "ar", "zh-TW"]) {
       await page.evaluate((c) => window.QRS.i18n.setLang(c), code);
       await wait(300);

@@ -5,6 +5,15 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+### Corregido
+
+- Contraste de las etiquetas de medidas bajo la vista previa (axe-core marcaba infracciones en español, árabe y chino tradicional).
+- La prueba de accesibilidad carga axe-core como archivo externo, porque la política de seguridad de la app bloquea los scripts en línea.
+
+### Cambiado
+
+- Caché sin conexión `qr-studio-v11`.
+
 ## [2.4.0] - 2026-12-03
 
 ### Añadido
