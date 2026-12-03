@@ -1,87 +1,127 @@
+<div align="center">
+
+<img src="icons/icon-192.png" alt="Logo de QR Studio" width="96" height="96">
+
 # QR Studio
 
-**[Probar en línea](https://matthew-garay.github.io/qr-studio/)**
+<p align="center">
+  <b>Generador de códigos QR personalizados que funciona por completo en el navegador: sin cuentas, sin servidor y sin enviar tus datos a ningún lado.</b>
+</p>
 
-![QR Studio: formulario de contenido a la izquierda, el código sobre la mesa de trabajo al centro y las opciones de diseño a la derecha](docs/captura.png)
+<p>
+  <a href="https://matthew-garay.github.io/qr-studio/"><b>Probar en línea</b></a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Novedades</a>
+  &nbsp;·&nbsp;
+  <a href="CONTRIBUTING.md">Contribuir</a>
+  &nbsp;·&nbsp;
+  <a href="SECURITY.md">Seguridad</a>
+</p>
 
-Generador de códigos QR personalizados que funciona por completo en el navegador.
-Nada de lo que escribes sale de tu equipo, no necesita cuenta y, una vez cargado, funciona sin conexión.
+</div>
 
-## Qué puedes hacer
+<p align="center">
+  <img src="docs/captura.png" alt="QR Studio: formulario a la izquierda, código al centro y opciones de diseño a la derecha" width="900">
+</p>
+
+---
+
+## Acerca del proyecto
+
+**QR Studio** es una aplicación web para crear, personalizar, comprobar y descargar códigos QR.
+Está escrita en HTML, CSS y JavaScript sin frameworks ni compilación. Una vez cargada, funciona sin conexión y puede instalarse como app en el ordenador o el móvil.
+
+Lo que la diferencia:
+
+- **Privacidad por diseño.** Lo que escribes se procesa en tu navegador. No hay cuentas, analíticas ni llamadas a servidores propios.
+- **Comprobación de lectura.** Cada diseño se prueba con un lector real antes de descargarlo, y avisa si el logo, el contraste o el margen pueden impedir la lectura.
+- **Diseño completo.** Formas, degradados, logos, marcos, textos y colores, con un selector de color profesional.
+- **Pensado para imprimir.** Exporta en PNG, JPG, WebP, SVG y PDF con medidas en centímetros, y genera hojas de etiquetas con marcas de corte.
+
+---
+
+## Funciones
 
 ### 12 tipos de contenido
 
 | Tipo | Qué hace al escanearlo |
-|------|------------------------|
-| Enlace | Abre una página web (añade `https://` si falta). Puedes agregar parámetros UTM para medir las visitas |
-| Texto | Muestra un texto (acentos, ñ y emojis incluidos) |
-| Wi-Fi | Conecta a la red sin escribir la contraseña. Admite WPA/WPA2/WPA3, WEP, redes abiertas y ocultas |
+| --- | --- |
+| Enlace | Abre una página web (añade `https://` si falta). Admite parámetros UTM para medir las visitas |
+| Texto | Muestra un texto, con acentos, ñ y emojis |
+| Wi-Fi | Conecta a la red sin escribir la contraseña. WPA/WPA2/WPA3, WEP, redes abiertas y ocultas |
 | Contacto | Guarda una vCard: nombre, empresa, puesto, teléfonos, correo, web, dirección y nota |
 | Correo | Abre un correo con destinatario, asunto y mensaje |
 | SMS | Prepara un mensaje de texto |
 | Llamada | Marca un número |
 | WhatsApp | Abre un chat con un mensaje inicial |
-| Ubicación | Abre un punto en Google Maps o en la app de mapas. Puedes pegar un enlace de Maps y saca las coordenadas |
+| Ubicación | Abre un punto en Google Maps o en la app de mapas. Acepta un enlace de Maps y extrae las coordenadas |
 | Evento | Agrega una cita al calendario, con hora o de todo el día |
 | Redes | Lleva a un perfil de Instagram, Facebook, X, TikTok, YouTube, LinkedIn, Telegram, GitHub o Threads |
 | Cripto | Pide un pago en Bitcoin o Litecoin (con cantidad) o comparte una dirección de Ethereum |
 
-Cada formulario valida lo que escribes y te dice qué falta. Los caracteres especiales se escapan
-según cada formato: una contraseña Wi-Fi con `;` o `:` funciona.
+Cada formulario valida lo que escribes y te dice qué falta. Los caracteres especiales se escapan según el formato: una contraseña Wi-Fi con `;` o `:` funciona.
 
 ### Diseño
 
-- **8 estilos listos** para empezar con un clic.
-- **Forma**: 6 tipos de módulo, 6 marcos y 6 centros para las esquinas, y silueta cuadrada o circular.
-- **Color**: liso, degradado lineal con ángulo o radial, tanto en los módulos como en el fondo.
-  Color propio para las esquinas, fondo transparente, esquinas redondeadas y 8 combinaciones probadas.
-- **Selector de color propio**: área de saturación y brillo, barra de tono, campos HEX, RGB y HSL,
-  cuentagotas (Chrome y Edge), colores recientes, básicos y el contraste en vivo con el fondo.
-  En el campo de cada color también puedes pegar `#1E3A8A`, `rgb(30, 58, 138)`, `30 58 138` o `hsl(224 64% 33%)`.
-- **Logo**: sube una imagen (o arrástrala o pégala con Ctrl+V) o elige uno de los 14 iconos incluidos.
-  Puedes ajustar el tamaño y la separación, y despejar los módulos que quedan detrás.
-- **Marco y texto**: borde, etiqueta arriba o abajo, globo o visor, con texto y colores a elegir.
-- **Ajustes técnicos**: nivel de corrección de errores (L, M, Q, H) y margen libre.
+| Área | Opciones |
+| --- | --- |
+| Estilos | 8 estilos listos para empezar con un clic |
+| Forma | 6 tipos de módulo, 6 marcos y 6 centros para las esquinas; silueta cuadrada o circular |
+| Color | Liso, degradado lineal (con ángulo) o radial, en módulos y fondo. Color propio para las esquinas y fondo transparente |
+| Selector de color | Saturación y brillo, tono, HEX, RGB, HSL, cuentagotas (Chrome y Edge), recientes y contraste en vivo |
+| Logo | Sube una imagen (arrástrala o pégala con `Ctrl` `V`) o elige uno de los 14 iconos incluidos. Ajusta tamaño, separación y despeja los módulos detrás |
+| Marco y texto | Borde, etiqueta arriba o abajo, globo o visor, con texto y colores a elegir |
+| Ajustes técnicos | Corrección de errores (L, M, Q, H) y margen libre |
+
+En el campo de cada color también puedes pegar `#1E3A8A`, `rgb(30, 58, 138)`, `30 58 138` o `hsl(224 64% 33%)`.
 
 ### ¿Se podrá escanear?
 
-Mientras diseñas, el código se lee con un lector real (jsQR) y se comprueba que el contenido coincida.
-Además revisa el contraste, si el logo es demasiado grande para la corrección elegida, el margen y la densidad,
-y te dice el tamaño mínimo de impresión. Cada aviso trae un botón para corregirlo.
+Mientras diseñas, el código se lee con jsQR y se comprueba que el contenido coincida. Además:
+
+- Revisa el contraste entre módulos y fondo.
+- Avisa si el logo es demasiado grande para el nivel de corrección elegido.
+- Comprueba el margen y la densidad del código.
+- Indica el tamaño mínimo de impresión.
+
+Cada aviso trae un botón para corregirlo.
 
 ### Descargar y compartir
 
 - **PNG, JPG y WebP** de 256 a 4096 px.
 - **SVG** vectorial, con la fuente del marco incrustada para que se vea igual en cualquier equipo.
-- **PDF** del ancho que pidas en centímetros, a 300 ppp.
-- Copiar la imagen al portapapeles y compartirla desde el móvil.
+- **PDF** del ancho que indiques en centímetros, a 300 ppp.
+- Copiar la imagen al portapapeles o compartirla desde el móvil.
 
 ### Leer un código
 
-Sube una foto o una captura, o usa la cámara. QR Studio reconoce el tipo (Wi-Fi, contacto, evento…),
-rellena el formulario y puedes rediseñarlo en el estudio.
+Sube una foto o una captura, o usa la cámara. QR Studio reconoce el tipo (Wi-Fi, contacto, evento…), rellena el formulario y puedes rediseñarlo en el estudio.
 
 ### Hoja para imprimir
 
-Un PDF A4 o Carta con todas las copias que quepan del tamaño que elijas, con marcas de corte.
-Ideal para etiquetas, mesas de un restaurante o tarjetas. Hay plantillas de tamaño listas: etiqueta de 2 cm, tarjeta de 3 cm, mesa de 5 cm y cartel de 10 cm.
+Un PDF A4 o Carta con todas las copias que quepan del tamaño elegido, con marcas de corte. Plantillas listas:
+
+| Plantilla | Tamaño |
+| --- | --- |
+| Etiqueta | 2 cm |
+| Tarjeta | 3 cm |
+| Mesa | 5 cm |
+| Cartel | 10 cm |
 
 ### Más
 
-- **Mis estilos**: guarda tu diseño como estilo propio y aplícalo a cualquier código con un clic.
+- **Mis estilos**: guarda tu diseño y aplícalo a cualquier código con un clic.
 - **Colores de tu logo**: al subir un logo, propone sus colores para los módulos.
-- **Enlace del diseño**: copia un enlace que abre el estudio con tu diseño ya configurado.
-  Va en el fragmento `#` de la URL, así que nunca llega a ningún servidor.
-- **Biblioteca**: guarda tus códigos con miniatura, búscalos, ábrelos, duplícalos, renómbralos y
-  expórtalos o impórtalos en JSON.
+- **Enlace del diseño**: copia un enlace que abre el estudio con tu diseño configurado. Va en el fragmento `#` de la URL, así que nunca llega a un servidor.
+- **Biblioteca**: guarda tus códigos con miniatura, búscalos, ábrelos, duplícalos, renómbralos y expórtalos o impórtalos en JSON.
 - **Lote**: crea hasta 500 códigos con el mismo diseño desde una lista, un CSV o celdas pegadas desde Excel o Google Sheets, y descárgalos en un ZIP.
 - **Deshacer y rehacer** cualquier cambio.
-- Tema claro y oscuro, diseño adaptado a móvil, navegación por teclado e instalable como app.
+- Tema claro y oscuro, diseño adaptado a móvil, navegación por teclado e **idioma español o inglés**.
 
 ### Atajos
 
 | Teclas | Acción |
-|--------|--------|
+| --- | --- |
 | `Ctrl` `Z` / `Ctrl` `Y` | Deshacer / rehacer |
 | `Ctrl` `S` | Guardar en la biblioteca |
 | `Ctrl` `D` | Descargar |
@@ -89,108 +129,175 @@ Ideal para etiquetas, mesas de un restaurante o tarjetas. Hay plantillas de tama
 | `Ctrl` `V` | Pegar una imagen como logo |
 | `?` | Ayuda |
 
-## Instalar como app
+---
 
-En Chrome, Edge o Android aparece **Instalar app** (en el móvil, dentro del menú ⋯). Una vez instalada:
+## Cómo empezar
 
-- Funciona sin conexión.
-- Mantén pulsado el icono para ir directo a **Leer QR**, **Wi-Fi** o **Lote**.
-- En Android, desde cualquier app pulsa **Compartir → QR Studio** y se crea el código con ese enlace o texto.
+### Opción 1: usar la versión en línea (recomendada)
 
-## Idioma
+Abre **[matthew-garay.github.io/qr-studio](https://matthew-garay.github.io/qr-studio/)** en Chrome, Edge, Firefox o Safari.
 
-Pulsa la bandera en la barra (en el móvil, dentro del menú ⋯) para cambiar entre español e inglés. La elección queda guardada en el navegador.
+> Para instalarla como app: en Chrome o Edge, pulsa **Instalar app** en la barra de direcciones; en Android, usa el menú ⋯ del navegador. Una vez instalada, funciona sin conexión.
 
-## Uso
+### Opción 2: abrirla en tu equipo
 
-Abre `index.html` con doble clic o sirve la carpeta:
+1. Descarga el repositorio: **Code → Download ZIP** y extráelo. (O ejecuta `git clone https://github.com/Matthew-Garay/qr-studio.git`.)
+2. Abre `index.html` con doble clic.
+
+Para servirla con un servidor local:
 
 ```bash
 npm start        # http://localhost:5173
 ```
 
-No hay que instalar ni compilar nada. En GitHub Pages se instala como app y funciona sin conexión.
+No hay que instalar ni compilar nada para usarla.
+
+### Idioma
+
+Pulsa la bandera en la barra (en el móvil, dentro del menú ⋯) para cambiar entre español e inglés. La elección queda guardada en el navegador. Si es la primera vez, se usa el idioma del navegador.
+
+### Instalar como app
+
+- Funciona sin conexión.
+- Mantén pulsado el icono para ir directo a **Leer QR**, **Wi-Fi** o **Lote**.
+- En Android, desde cualquier app pulsa **Compartir → QR Studio** y se crea el código con ese enlace o texto.
+
+---
+
+## Requisitos
+
+| Requisito | Detalle |
+| --- | --- |
+| Navegador | Un navegador moderno: Chrome, Edge, Firefox o Safari |
+| Node.js y npm | Solo para las pruebas y `npm start`. Opcional para usar la app |
+| Sistema | Cualquiera: Windows, macOS, Linux, Android o iOS |
+| Cuenta | No hace falta |
+
+---
 
 ## Publicarlo
 
 Es un sitio estático: no necesita servidor, base de datos ni compilación.
 
 | Dónde | Cómo |
-|-------|------|
+| --- | --- |
 | **GitHub Pages** | Settings → Pages → rama `main`, carpeta `/`. Es donde vive la demo. |
-| **Netlify** | Importa el repositorio. `netlify.toml` ya trae las cabeceras de seguridad y caché, y ejecuta las pruebas antes de publicar. |
-| **Vercel** | Importa el repositorio. `vercel.json` ya trae las cabeceras. |
-| **Cualquier hosting** | Sube la carpeta tal cual (sin `node_modules` ni `tests`). |
+| **Netlify** | Importa el repositorio. `netlify.toml` ya incluye las cabeceras de seguridad y de caché, y ejecuta las pruebas antes de publicar. |
+| **Vercel** | Importa el repositorio. `vercel.json` ya incluye las cabeceras. |
+| **Cualquier hosting** | Sube la carpeta tal cual, sin `node_modules` ni `tests`. |
 
-Si lo publicas en otra dirección, cambia `https://matthew-garay.github.io/qr-studio/` en `index.html`
-(etiquetas `canonical`, `og:` y `twitter:`), `robots.txt`, `sitemap.xml` y `js/extras.js` (`PUBLIC_URL`).
+Si lo publicas en otra dirección, cambia `https://matthew-garay.github.io/qr-studio/` en `index.html` (etiquetas `canonical`, `og:` y `twitter:`), `robots.txt`, `sitemap.xml` y `PUBLIC_URL` en `js/extras.js`.
 
-Incluye lo necesario para que se encuentre y se comparta bien: título y descripción para buscadores,
-vista previa al compartir el enlace (`icons/og-image.png`), datos estructurados, `robots.txt`, `sitemap.xml`,
-página 404 propia, iconos para Android e iPhone y una política de seguridad de contenido que solo permite
-scripts del propio sitio.
+La página incluye título y descripción para buscadores, vista previa al compartir el enlace, datos estructurados, `robots.txt`, `sitemap.xml`, página 404 propia, iconos para Android e iPhone y una política de seguridad de contenido que solo permite scripts del propio sitio.
+
+---
 
 ## Pruebas
 
 ```bash
-npm test            # pruebas unitarias (Node)
-npm run test:e2e    # pruebas en Chrome: 10 tamaños de pantalla, lectura de los 12 tipos,
-                    # selector de color, descargas, enlaces de entrada y seguridad
+npm install          # solo la primera vez (dependencias de las pruebas en Chrome)
+npm test             # pruebas unitarias en Node
+npm run test:e2e     # pruebas en Chrome
 ```
 
-Las dos se ejecutan solas en GitHub en cada push (`.github/workflows/pruebas.yml`).
-Para las de Chrome hace falta `npm install` y tener Chrome; si no está en la ruta habitual, indica `CHROME_PATH`.
+| Tipo | Qué cubre | Cantidad |
+| --- | --- | --- |
+| Unitarias (`npm test`) | Codificación y lectura de los 12 tipos, UTM, legibilidad, idioma, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP, CSV y pegado desde hojas de cálculo | 88 |
+| Navegador (`npm run test:e2e`) | 10 tamaños de pantalla, lectura de los 12 tipos, selector de color, descargas, enlaces de entrada y seguridad | — |
 
-80 pruebas unitarias: codificación y lectura de los 12 tipos, parámetros UTM, legibilidad, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP, CSV y pegado desde hojas de cálculo.
+Las pruebas se ejecutan en GitHub en cada cambio (`.github/workflows/pruebas.yml`). Para las de Chrome hace falta tener Chrome instalado; si no está en la ruta habitual, indícala en `CHROME_PATH`.
 
-## Estructura
+---
+
+## Estructura del proyecto
 
 ```text
-index.html              Interfaz
-css/style.css           Estilos (tema claro y oscuro)
-js/app.js               Estado, deshacer, formularios, exportar, biblioteca y lote
-js/extras.js            Leer códigos, hoja para imprimir, mis estilos, colores del logo, enlaces e instalación
-js/colorpicker.js       Selector de color
-js/boot.js              Arranque: tema, política de seguridad y manifiesto
-js/render.js            Compone el código, el fondo y el marco en un SVG; rasteriza y prueba la lectura
-js/icons.js             Iconos de la interfaz y los 14 logos incluidos
-js/font-data.js         Fuente de los marcos incrustada (generada desde fonts/)
-js/core/encode.js       Convierte cada formulario en el texto del QR (probado en Node)
-js/core/checks.js       Comprobaciones de legibilidad
-js/core/color.js        Conversión HEX, RGB, HSV y HSL
-js/core/zip.js          ZIP sin dependencias
-js/core/batch.js        Lectura de listas y CSV
-js/core/parse.js        Reconoce el tipo de un código leído
-js/core/sheet.js        Reparto de copias en la hoja
-js/core/share.js        Enlace del diseño
-js/core/palette.js      Colores principales de una imagen
-js/core/sanitize.js     Limpieza de diseños importados
-js/vendor/              Librerías de terceros (ver Licencia)
-sw.js                   Service worker: funcionamiento sin conexión
-manifest.webmanifest    Datos para instalar la app
-fonts/ icons/          Fuente, iconos y capturas
-docs/                   Arquitectura, decisiones de diseño (ADR) y solución de problemas
-CHANGELOG.md            Historial de versiones
-CONTRIBUTING.md         Cómo contribuir
-SECURITY.md             Cómo reportar vulnerabilidades
-tests/                  Pruebas unitarias (Node) y pruebas en Chrome
-netlify.toml, vercel.json   Cabeceras de seguridad y caché
+qr-studio/
+├── index.html               Interfaz
+├── css/style.css            Estilos (tema claro y oscuro)
+├── js/
+│   ├── app.js               Estado, deshacer, formularios, exportar, biblioteca y lote
+│   ├── extras.js            Leer códigos, hoja para imprimir, mis estilos, colores del logo, enlaces e instalación
+│   ├── colorpicker.js       Selector de color
+│   ├── i18n.js              Idioma: diccionario español/inglés y traducción de la página
+│   ├── boot.js              Arranque: tema, política de seguridad y manifiesto
+│   ├── render.js            Compone el código, el fondo y el marco en un SVG; exporta y prueba la lectura
+│   ├── icons.js             Iconos de la interfaz y los 14 logos incluidos
+│   ├── font-data.js         Fuente de los marcos incrustada (generada desde fonts/)
+│   ├── core/                Lógica sin interfaz, probada en Node
+│   │   ├── encode.js        Convierte cada formulario en el texto del código
+│   │   ├── checks.js        Comprobaciones de legibilidad
+│   │   ├── color.js         Conversión HEX, RGB, HSV y HSL
+│   │   ├── zip.js           ZIP sin dependencias
+│   │   ├── batch.js         Lectura de listas, CSV y celdas pegadas
+│   │   ├── parse.js         Reconoce el tipo de un código leído
+│   │   ├── sheet.js         Reparto de copias en la hoja
+│   │   ├── share.js         Enlace del diseño
+│   │   ├── palette.js       Colores principales de una imagen
+│   │   └── sanitize.js      Limpieza de diseños importados
+│   └── vendor/              Librerías de terceros (ver Licencia)
+├── fonts/                   Fuente del marco
+├── icons/                   Iconos de la app y vista previa
+├── tests/                   Pruebas unitarias (Node) y pruebas en Chrome
+├── docs/                    Arquitectura, decisiones de diseño (ADR) y solución de problemas
+├── sw.js                    Service worker: funcionamiento sin conexión
+├── manifest.webmanifest     Datos para instalar la app
+├── netlify.toml, vercel.json   Cabeceras de seguridad y caché
+├── CHANGELOG.md             Historial de versiones
+├── CONTRIBUTING.md          Cómo contribuir
+├── SECURITY.md              Cómo reportar vulnerabilidades
+├── LICENSE                  Licencia MIT
+└── README.md                Este archivo
 ```
+
+---
 
 ## Documentación
 
-- [Arquitectura](docs/architecture.md): cómo están organizados los módulos, el flujo de datos y las pruebas.
-- [Decisiones de diseño](docs/adr/): por qué no hay servidor, por qué las librerías van incluidas y cómo funciona la interfaz en dos idiomas.
-- [Solución de problemas](docs/troubleshooting.md): códigos que no se leen, cámara, biblioteca llena y más.
-- [Cómo contribuir](CONTRIBUTING.md) y [historial de cambios](CHANGELOG.md).
+| Documento | Para qué sirve |
+| --- | --- |
+| [Arquitectura](docs/architecture.md) | Cómo están organizados los módulos, el flujo de datos y las pruebas |
+| [Decisiones de diseño (ADR)](docs/adr/) | Por qué no hay servidor, por qué las librerías van incluidas y cómo funciona la interfaz en dos idiomas |
+| [Solución de problemas](docs/troubleshooting.md) | Códigos que no se leen, cámara, biblioteca llena y más |
+| [Cómo contribuir](CONTRIBUTING.md) | Configuración, pruebas, lista previa a un pull request y mensajes de commit |
+| [Historial de cambios](CHANGELOG.md) | Qué cambió en cada versión |
+
+---
+
+## Preguntas frecuentes
+
+**¿Mis datos salen de mi equipo?**
+No. Todo se procesa en el navegador. La app no tiene cuentas ni servidor propio, y el enlace del diseño guarda la configuración en el fragmento `#` de la dirección, que no se envía a ningún servidor.
+
+**¿Funciona sin conexión?**
+Sí, una vez cargada. Si la instalas como app, queda disponible sin internet.
+
+**¿Puedo usar los códigos en un negocio?**
+Sí. El código fuente es MIT y los códigos que generas son tuyos. Revisa las licencias de los logos que subas, porque los tuyos deben ser tuyos o tener permiso para usarlos.
+
+**¿Por qué mi código no se lee en el teléfono?**
+Lo más común es un contraste bajo, un logo demasiado grande para el nivel de corrección o un tamaño de impresión muy pequeño. La app avisa de cada caso. Más detalles en [Solución de problemas](docs/troubleshooting.md).
+
+**¿Cómo cambio el idioma?**
+Con la bandera de la barra superior. Ver [Idioma](#idioma).
+
+**¿Puedo ayudar a traducirla o a mejorarla?**
+Sí. Lee [Cómo contribuir](CONTRIBUTING.md) y abre un issue o un pull request.
+
+---
 
 ## Tecnologías
 
-- [qr-code-styling](https://github.com/kozakdenys/qr-code-styling) 1.9.2: dibujo del código.
-- [jsQR](https://github.com/cozmo/jsQR) 1.4.0: prueba de lectura.
-- [jsPDF](https://github.com/parallax/jsPDF): exportación a PDF.
-- [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) (SIL OFL 1.1), incluida en el proyecto.
-- HTML, CSS y JavaScript sin frameworks ni compilación.
+| Librería | Versión | Uso |
+| --- | --- | --- |
+| [qr-code-styling](https://github.com/kozakdenys/qr-code-styling) | 1.9.2 | Dibujo del código |
+| [jsQR](https://github.com/cozmo/jsQR) | 1.4.0 | Prueba de lectura |
+| [jsPDF](https://github.com/parallax/jsPDF) | 2.5.2 | Exportación a PDF |
+| [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) | — | Tipografía de la interfaz y de los marcos |
+
+Sin frameworks ni compilación: HTML, CSS y JavaScript.
+
+---
 
 ## Licencia
 
@@ -198,7 +305,15 @@ Código bajo la [licencia MIT](LICENSE).
 
 Componentes de terceros incluidos en el proyecto:
 
-- qr-code-styling: MIT
-- jsPDF: MIT
-- jsQR: Apache-2.0
-- Bricolage Grotesque: SIL Open Font License 1.1
+| Componente | Licencia |
+| --- | --- |
+| qr-code-styling | MIT |
+| jsPDF | MIT |
+| jsQR | Apache-2.0 |
+| Bricolage Grotesque | SIL Open Font License 1.1 |
+
+---
+
+<div align="center">
+  <sub><b>QR Studio</b> &nbsp;·&nbsp; Versión 2.1.0 &nbsp;·&nbsp; Licencia MIT &nbsp;·&nbsp; <a href="https://github.com/Matthew-Garay">Matthew-Garay</a></sub>
+</div>
