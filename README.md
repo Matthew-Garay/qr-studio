@@ -10,9 +10,10 @@ Nada de lo que escribes sale de tu equipo, no necesita cuenta y, una vez cargado
 ## Qué puedes hacer
 
 ### 12 tipos de contenido
+
 | Tipo | Qué hace al escanearlo |
 |------|------------------------|
-| Enlace | Abre una página web (añade `https://` si falta) |
+| Enlace | Abre una página web (añade `https://` si falta). Puedes agregar parámetros UTM para medir las visitas |
 | Texto | Muestra un texto (acentos, ñ y emojis incluidos) |
 | Wi-Fi | Conecta a la red sin escribir la contraseña. Admite WPA/WPA2/WPA3, WEP, redes abiertas y ocultas |
 | Contacto | Guarda una vCard: nombre, empresa, puesto, teléfonos, correo, web, dirección y nota |
@@ -29,6 +30,7 @@ Cada formulario valida lo que escribes y te dice qué falta. Los caracteres espe
 según cada formato: una contraseña Wi-Fi con `;` o `:` funciona.
 
 ### Diseño
+
 - **8 estilos listos** para empezar con un clic.
 - **Forma**: 6 tipos de módulo, 6 marcos y 6 centros para las esquinas, y silueta cuadrada o circular.
 - **Color**: liso, degradado lineal con ángulo o radial, tanto en los módulos como en el fondo.
@@ -42,36 +44,42 @@ según cada formato: una contraseña Wi-Fi con `;` o `:` funciona.
 - **Ajustes técnicos**: nivel de corrección de errores (L, M, Q, H) y margen libre.
 
 ### ¿Se podrá escanear?
+
 Mientras diseñas, el código se lee con un lector real (jsQR) y se comprueba que el contenido coincida.
 Además revisa el contraste, si el logo es demasiado grande para la corrección elegida, el margen y la densidad,
 y te dice el tamaño mínimo de impresión. Cada aviso trae un botón para corregirlo.
 
 ### Descargar y compartir
+
 - **PNG, JPG y WebP** de 256 a 4096 px.
 - **SVG** vectorial, con la fuente del marco incrustada para que se vea igual en cualquier equipo.
 - **PDF** del ancho que pidas en centímetros, a 300 ppp.
 - Copiar la imagen al portapapeles y compartirla desde el móvil.
 
 ### Leer un código
+
 Sube una foto o una captura, o usa la cámara. QR Studio reconoce el tipo (Wi-Fi, contacto, evento…),
 rellena el formulario y puedes rediseñarlo en el estudio.
 
 ### Hoja para imprimir
+
 Un PDF A4 o Carta con todas las copias que quepan del tamaño que elijas, con marcas de corte.
-Ideal para etiquetas, mesas de un restaurante o tarjetas.
+Ideal para etiquetas, mesas de un restaurante o tarjetas. Hay plantillas de tamaño listas: etiqueta de 2 cm, tarjeta de 3 cm, mesa de 5 cm y cartel de 10 cm.
 
 ### Más
+
 - **Mis estilos**: guarda tu diseño como estilo propio y aplícalo a cualquier código con un clic.
 - **Colores de tu logo**: al subir un logo, propone sus colores para los módulos.
 - **Enlace del diseño**: copia un enlace que abre el estudio con tu diseño ya configurado.
   Va en el fragmento `#` de la URL, así que nunca llega a ningún servidor.
 - **Biblioteca**: guarda tus códigos con miniatura, búscalos, ábrelos, duplícalos, renómbralos y
   expórtalos o impórtalos en JSON.
-- **Lote**: crea cientos de códigos con el mismo diseño desde una lista o un CSV y descárgalos en un ZIP.
+- **Lote**: crea hasta 500 códigos con el mismo diseño desde una lista, un CSV o celdas pegadas desde Excel o Google Sheets, y descárgalos en un ZIP.
 - **Deshacer y rehacer** cualquier cambio.
 - Tema claro y oscuro, diseño adaptado a móvil, navegación por teclado e instalable como app.
 
 ### Atajos
+
 | Teclas | Acción |
 |--------|--------|
 | `Ctrl` `Z` / `Ctrl` `Y` | Deshacer / rehacer |
@@ -82,7 +90,9 @@ Ideal para etiquetas, mesas de un restaurante o tarjetas.
 | `?` | Ayuda |
 
 ## Instalar como app
+
 En Chrome, Edge o Android aparece **Instalar app** (en el móvil, dentro del menú ⋯). Una vez instalada:
+
 - Funciona sin conexión.
 - Mantén pulsado el icono para ir directo a **Leer QR**, **Wi-Fi** o **Lote**.
 - En Android, desde cualquier app pulsa **Compartir → QR Studio** y se crea el código con ese enlace o texto.
@@ -127,11 +137,11 @@ npm run test:e2e    # pruebas en Chrome: 10 tamaños de pantalla, lectura de los
 Las dos se ejecutan solas en GitHub en cada push (`.github/workflows/pruebas.yml`).
 Para las de Chrome hace falta `npm install` y tener Chrome; si no está en la ruta habitual, indica `CHROME_PATH`.
 
-76 pruebas unitarias: codificación y lectura de los 12 tipos, legibilidad, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP y CSV.
+80 pruebas unitarias: codificación y lectura de los 12 tipos, parámetros UTM, legibilidad, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP, CSV y pegado desde hojas de cálculo.
 
 ## Estructura
 
-```
+```text
 index.html              Interfaz
 css/style.css           Estilos (tema claro y oscuro)
 js/app.js               Estado, deshacer, formularios, exportar, biblioteca y lote
@@ -154,12 +164,24 @@ js/core/sanitize.js     Limpieza de diseños importados
 js/vendor/              Librerías de terceros (ver Licencia)
 sw.js                   Service worker: funcionamiento sin conexión
 manifest.webmanifest    Datos para instalar la app
-fonts/ icons/ docs/     Fuente, iconos y capturas
+fonts/ icons/          Fuente, iconos y capturas
+docs/                   Arquitectura, decisiones de diseño (ADR) y solución de problemas
+CHANGELOG.md            Historial de versiones
+CONTRIBUTING.md         Cómo contribuir
+SECURITY.md             Cómo reportar vulnerabilidades
 tests/                  Pruebas unitarias (Node) y pruebas en Chrome
 netlify.toml, vercel.json   Cabeceras de seguridad y caché
 ```
 
+## Documentación
+
+- [Arquitectura](docs/architecture.md): cómo están organizados los módulos, el flujo de datos y las pruebas.
+- [Decisiones de diseño](docs/adr/): por qué no hay servidor, por qué las librerías van incluidas y por qué la interfaz está en español.
+- [Solución de problemas](docs/troubleshooting.md): códigos que no se leen, cámara, biblioteca llena y más.
+- [Cómo contribuir](CONTRIBUTING.md) y [historial de cambios](CHANGELOG.md).
+
 ## Tecnologías
+
 - [qr-code-styling](https://github.com/kozakdenys/qr-code-styling) 1.9.2: dibujo del código.
 - [jsQR](https://github.com/cozmo/jsQR) 1.4.0: prueba de lectura.
 - [jsPDF](https://github.com/parallax/jsPDF): exportación a PDF.
@@ -167,9 +189,11 @@ netlify.toml, vercel.json   Cabeceras de seguridad y caché
 - HTML, CSS y JavaScript sin frameworks ni compilación.
 
 ## Licencia
+
 Código bajo la [licencia MIT](LICENSE).
 
 Componentes de terceros incluidos en el proyecto:
+
 - qr-code-styling: MIT
 - jsPDF: MIT
 - jsQR: Apache-2.0

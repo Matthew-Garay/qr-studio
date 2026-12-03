@@ -5,14 +5,31 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+## [2.1.0] - 2026-12-03
+
 ### Añadido
+
+- Parámetros UTM opcionales en el tipo Enlace (`utm_source`, `utm_medium`, `utm_campaign`) para medir de dónde llegan las visitas.
+- Plantillas de tamaño en la hoja para imprimir: etiqueta de 2 cm, tarjeta de 3 cm, mesa de 5 cm y cartel de 10 cm.
+- Pegado desde Excel o Google Sheets en el lote: una fila por código, con la primera columna como nombre si se marca la casilla.
+- Documentación del proyecto: arquitectura, decisiones de diseño (ADR), solución de problemas y guía de contribución.
+- Plantillas de issues y de pull request.
 - Dependabot para mantener actualizadas las acciones de CI.
-- Política de seguridad (`SECURITY.md`) y este changelog.
+- Política de seguridad (`SECURITY.md`) con reporte privado de vulnerabilidades.
 - Créditos de licencia de las librerías y la fuente incluidas.
+
+### Corregido
+
+- En el lote, al pegar celdas separadas por tabulaciones sin marcar la casilla de nombres, la fila completa se usaba como contenido del código. Ahora se usa solo la primera columna.
+
+### Técnico
+
+- Caché del service worker actualizada a `qr-studio-v5` para que las instalaciones existentes reciban los cambios.
 
 ## [2.0.0] - 2026-11-23
 
 ### Añadido
+
 - Generador con 12 tipos de contenido: enlace, texto, Wi-Fi, contacto (vCard), correo, SMS, llamada, WhatsApp, ubicación, evento, redes y cripto.
 - Diseño: 8 estilos listos, formas de módulo, marcos y centros de esquina, colores lisos, degradados y fondo transparente.
 - Selector de color propio con HEX, RGB, HSL, cuentagotas y colores recientes.
@@ -27,4 +44,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Funcionamiento sin conexión e instalación como app.
 
 ### Corregido
+
 - La generación usa la API de qr-code-styling 1.9.2 y las librerías se incluyen en el proyecto (sin depender de una CDN).
+
+[Sin publicar]: https://github.com/Matthew-Garay/qr-studio/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/Matthew-Garay/qr-studio/releases/tag/v2.0.0

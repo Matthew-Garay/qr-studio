@@ -18,10 +18,12 @@ Plazo de respuesta: confirmación en 7 días y corrección o plan en 30 días.
 QR Studio es un sitio estático que funciona en el navegador. Nada de lo que escribes se envía a un servidor, y la página aplica una política de seguridad de contenido (CSP) que solo permite scripts del propio sitio.
 
 Dentro del alcance:
+
 - Ejecución de código (XSS) a través de datos importados, como un diseño, un archivo de biblioteca o un CSV.
 - Formas de eludir la política de seguridad de contenido o las cabeceras de `netlify.toml` y `vercel.json`.
 - Fugas de datos del usuario hacia terceros.
 
 Fuera del alcance:
+
 - Problemas de los lectores de QR o de los escáneres de terceros.
 - Uso indebido de los códigos generados (por ejemplo, phishing con un enlace).
