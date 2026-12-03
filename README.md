@@ -4,43 +4,41 @@
 
 # QR Studio
 
-**Genera códigos QR personalizados, compruébalos y descárgalos. Todo en tu navegador.**
+<h3>Genera códigos QR personalizados, compruébalos y descárgalos. Todo en tu navegador.</h3>
 
 <p>
   <img src="https://img.shields.io/badge/versi%C3%B3n-2.2.0-2B3BD6?style=for-the-badge" alt="Versión 2.2.0">
   <img src="https://img.shields.io/badge/licencia-MIT-17212B?style=for-the-badge" alt="Licencia MIT">
   <img src="https://img.shields.io/badge/pruebas-91%20unitarias-2E7D32?style=for-the-badge" alt="91 pruebas unitarias">
-  <img src="https://img.shields.io/badge/sin%20servidor-sin%20cuentas-6A1B9A?style=for-the-badge" alt="Sin servidor ni cuentas">
+  <img src="https://img.shields.io/badge/idiomas-4-6A1B9A?style=for-the-badge" alt="Cuatro idiomas">
+  <img src="https://img.shields.io/badge/sin%20servidor-sin%20cuentas-455A64?style=for-the-badge" alt="Sin servidor ni cuentas">
 </p>
 
 <p>
   <a href="https://matthew-garay.github.io/qr-studio/"><img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F%20Probar%20en%20l%C3%ADnea-2B3BD6?style=for-the-badge" alt="Probar en línea"></a>
+  <a href="#cómo-empezar"><img src="https://img.shields.io/badge/instalar-17212B?style=for-the-badge" alt="Instalar"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/novedades-17212B?style=for-the-badge" alt="Novedades"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/contribuir-17212B?style=for-the-badge" alt="Contribuir"></a>
   <a href="SECURITY.md"><img src="https://img.shields.io/badge/seguridad-17212B?style=for-the-badge" alt="Seguridad"></a>
 </p>
 
-<img src="docs/captura.png" alt="QR Studio: formulario a la izquierda, código al centro y opciones de diseño a la derecha" width="900">
+</div>
+
+<p align="center">
+  <img src="docs/img/escritorio-claro.png" alt="QR Studio en escritorio, tema claro: formulario a la izquierda, código al centro y diseño a la derecha" width="900">
+</p>
+
+---
+
+<div align="center">
+
+**[Funciones](#funciones)** · **[Capturas](#capturas)** · **[Cómo empezar](#cómo-empezar)** · **[Arquitectura](#arquitectura)** · **[Pruebas](#pruebas)** · **[Estructura](#estructura-del-proyecto)** · **[Preguntas frecuentes](#preguntas-frecuentes)**
 
 </div>
 
 ---
 
-## Acerca del proyecto
-
-**QR Studio** es una aplicación web para crear, personalizar, comprobar y descargar códigos QR.
-Está escrita en HTML, CSS y JavaScript sin frameworks ni compilación. Una vez cargada, funciona sin conexión y puede instalarse como app en el ordenador o el móvil.
-
-Lo que la diferencia:
-
-- **Privacidad por diseño.** Lo que escribes se procesa en tu navegador. No hay cuentas, analíticas ni llamadas a servidores propios.
-- **Comprobación de lectura.** Cada diseño se prueba con un lector real antes de descargarlo, y avisa si el logo, el contraste o el margen pueden impedir la lectura.
-- **Diseño completo.** Formas, degradados, logos, marcos, textos y colores, con un selector de color profesional.
-- **Pensado para imprimir.** Exporta en PNG, JPG, WebP, SVG y PDF con medidas en centímetros, y genera hojas de etiquetas con marcas de corte.
-
----
-
-## Por qué QR Studio
+## ✨ Por qué QR Studio
 
 <table>
 <tr>
@@ -73,9 +71,30 @@ Español, inglés, francés y alemán, con un botón de bandera. Sin frameworks 
 </tr>
 </table>
 
-<p align="center">
-  <img src="icons/screen-narrow.png" alt="QR Studio en el teléfono" width="260">
-</p>
+## Capturas
+
+<table>
+<tr>
+<td align="center" width="50%">
+<img src="docs/img/escritorio-claro.png" alt="Tema claro en escritorio" width="100%"><br>
+<sub><b>Escritorio, tema claro</b></sub>
+</td>
+<td align="center" width="50%">
+<img src="docs/img/escritorio-oscuro.png" alt="Tema oscuro en escritorio" width="100%"><br>
+<sub><b>Escritorio, tema oscuro</b></sub>
+</td>
+</tr>
+<tr>
+<td align="center" width="50%">
+<img src="docs/img/escritorio-frances.png" alt="Interfaz en francés" width="100%"><br>
+<sub><b>Interfaz en francés (FR)</b></sub>
+</td>
+<td align="center" width="50%">
+<img src="docs/img/movil.png" alt="QR Studio en el teléfono" width="60%"><br>
+<sub><b>Teléfono</b></sub>
+</td>
+</tr>
+</table>
 
 ## Funciones
 
@@ -155,7 +174,8 @@ Un PDF A4 o Carta con todas las copias que quepan del tamaño elegido, con marca
 - **Deshacer y rehacer** cualquier cambio.
 - Tema claro y oscuro, diseño adaptado a móvil, navegación por teclado e **interfaz en español, inglés, francés o alemán**.
 
-### Atajos
+<details>
+<summary><b>⌨️ Atajos de teclado</b></summary>
 
 | Teclas | Acción |
 | --- | --- |
@@ -166,7 +186,33 @@ Un PDF A4 o Carta con todas las copias que quepan del tamaño elegido, con marca
 | `Ctrl` `V` | Pegar una imagen como logo |
 | `?` | Ayuda |
 
----
+</details>
+
+## Arquitectura
+
+Todo ocurre en el navegador. No hay servidor: la página es estática y el código se genera, se lee y se exporta en el propio equipo.
+
+```mermaid
+flowchart LR
+  F["Formulario<br/>12 tipos"] --> E["core/encode.js<br/>texto del código"]
+  E --> R["render.js<br/>SVG con qr-code-styling"]
+  R --> P["Vista previa"]
+  R --> C["core/checks.js<br/>contraste, logo, margen"]
+  P --> J["jsQR<br/>lectura de prueba"]
+  R --> X["PNG · JPG · WebP · SVG · PDF · ZIP"]
+  I["i18n.js<br/>4 idiomas"] -.-> F
+  I -.-> C
+```
+
+| Capa | Qué hace | Dónde está |
+| --- | --- | --- |
+| Lógica | Convierte formularios en texto QR, valida y calcula avisos. Sin interfaz, probada en Node | `js/core/` |
+| Dibujo | Compone el código, el marco y el logo en un SVG y lo exporta | `js/render.js` |
+| Interfaz | Estado, deshacer, formularios, biblioteca y lote | `js/app.js`, `js/extras.js` |
+| Idiomas | Diccionarios EN, FR y DE; el español es la clave | `js/i18n.js`, `js/i18n/` |
+| Sin conexión | Caché del service worker y manifiesto de app | `sw.js`, `manifest.webmanifest` |
+
+Más detalle en [Arquitectura](docs/architecture.md) y [decisiones de diseño](docs/adr/).
 
 ## Cómo empezar
 
@@ -189,9 +235,18 @@ npm start        # http://localhost:5173
 
 No hay que instalar ni compilar nada para usarla.
 
-### Idioma
+## 🌐 Idiomas
 
-Pulsa la bandera en la barra (en el móvil, dentro del menú ⋯) para pasar por los idiomas en este orden: **EN** (inglés), **ES** (español, con la bandera de México), **FR** (francés) y **DE** (alemán). La elección queda guardada en el navegador. La primera vez se usa el idioma del navegador si está disponible; si no, inglés. Los mismos cuatro idiomas que el instalador de Microsoft Office.
+Pulsa la bandera de la barra (en el móvil, dentro del menú ⋯) para recorrer los idiomas. Son los mismos cuatro que el instalador de Microsoft Office:
+
+| Código | Idioma | Bandera |
+| --- | --- | --- |
+| `EN` | English | 🇺🇸 |
+| `ES` | Español | 🇲🇽 |
+| `FR` | Français | 🇫🇷 |
+| `DE` | Deutsch | 🇩🇪 |
+
+La elección queda guardada en el navegador. La primera vez se usa el idioma del navegador si está disponible; si no, inglés.
 
 ### Instalar como app
 
@@ -248,6 +303,9 @@ Las pruebas se ejecutan en GitHub en cada cambio (`.github/workflows/pruebas.yml
 
 ## Estructura del proyecto
 
+<details>
+<summary><b>📁 Ver el árbol de archivos</b></summary>
+
 ```text
 qr-studio/
 ├── index.html               Interfaz
@@ -290,6 +348,8 @@ qr-studio/
 
 ---
 
+</details>
+
 ## Documentación
 
 | Documento | Para qué sirve |
@@ -317,7 +377,7 @@ Sí. El código fuente es MIT y los códigos que generas son tuyos. Revisa las l
 Lo más común es un contraste bajo, un logo demasiado grande para el nivel de corrección o un tamaño de impresión muy pequeño. La app avisa de cada caso. Más detalles en [Solución de problemas](docs/troubleshooting.md).
 
 **¿Cómo cambio el idioma?**
-Con la bandera de la barra superior. Ver [Idioma](#idioma).
+Con la bandera de la barra superior. Ver [Idioma](#-idiomas).
 
 **¿Puedo ayudar a traducirla o a mejorarla?**
 Sí. Lee [Cómo contribuir](CONTRIBUTING.md) y abre un issue o un pull request.
