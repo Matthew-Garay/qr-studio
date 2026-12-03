@@ -8,6 +8,12 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
+  // Traducción de las etiquetas (ver js/i18n.js). En Node se carga con require.
+  const I18N = typeof module === "object" && module.exports
+    ? require("../i18n.js")
+    : (typeof self !== "undefined" && self.QRS && self.QRS.i18n) || null;
+  const tr = (key, ...args) => (I18N ? I18N.t(key, ...args) : key.replace(/\{(\d+)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m)));
+
   const str = (v) => (v == null ? "" : String(v));
   const trim = (v) => str(v).trim();
   const enc = encodeURIComponent;
@@ -197,7 +203,7 @@
       build(f) {
         const p = cleanPhone(f.phone);
         if (digits(p).length < 3) return { errors: { phone: "Escribe el número que recibirá el mensaje." } };
-        return { data: "SMSTO:" + p + ":" + str(f.message).trim(), label: "SMS a " + p };
+        return { data: "SMSTO:" + p + ":" + str(f.message).trim(), label: tr("SMS a {0}", p) };
       }
     },
     tel: {
@@ -206,7 +212,7 @@
       build(f) {
         const p = cleanPhone(f.phone);
         if (digits(p).length < 3) return { errors: { phone: "Escribe el número al que se llamará." } };
-        return { data: "tel:" + p, label: "Llamar a " + p };
+        return { data: "tel:" + p, label: tr("Llamar a {0}", p) };
       }
     },
     whatsapp: {

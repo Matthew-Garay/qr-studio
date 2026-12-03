@@ -714,3 +714,15 @@ kbd {
   .workspace { display: block; height: auto; }
   .mat { background: none; box-shadow: none; min-height: 0; }
 }
+
+/* Selector de idioma: bandera + código, con el mismo alto que los botones del encabezado. */
+.lang-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 10px; border-radius: var(--radius);
+  border: 1px solid var(--borde, transparent); background: transparent; color: inherit;
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.lang-btn:hover { background: var(--fondo-hover, rgba(0, 0, 0, 0.05)); }
+.lang-btn:focus-visible { outline: 2px solid var(--acento, #2B3BD6); outline-offset: 2px; }
+.lang-btn svg { width: 24px; height: 16px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15); }
+.bar-more .lang-btn { justify-content: flex-start; height: 42px; padding: 0 12px; width: 100%; }

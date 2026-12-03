@@ -133,7 +133,7 @@ window.QRS.colorPicker = (function () {
     b.className = "cp-swatch";
     b.style.background = c;
     b.title = c;
-    b.setAttribute("aria-label", "Usar " + c);
+    b.setAttribute("aria-label", window.QRS.i18n.t("Usar {0}", c));
     b.addEventListener("click", () => setFromHex(c));
     return b;
   }
@@ -172,7 +172,7 @@ window.QRS.colorPicker = (function () {
     els.thumb.style.left = hsv.s * 100 + "%";
     els.thumb.style.top = (1 - hsv.v) * 100 + "%";
     els.thumb.style.background = hex;
-    els.sv.setAttribute("aria-valuetext", "Saturación " + Math.round(hsv.s * 100) + " %, brillo " + Math.round(hsv.v * 100) + " %");
+    els.sv.setAttribute("aria-valuetext", window.QRS.i18n.t("Saturación {0} %, brillo {1} %", Math.round(hsv.s * 100), Math.round(hsv.v * 100)));
     els.hue.value = Math.round(hsv.h);
     els.newSw.style.background = hex;
     if (source !== "hex" && document.activeElement !== els.hex) els.hex.value = hex;
@@ -184,7 +184,7 @@ window.QRS.colorPicker = (function () {
     if (others.length) {
       const r = Math.min(...others.map((o) => window.QRS.checks.contrast(hex, o)));
       const level = r >= 4.5 ? "bueno" : r >= 3 ? "justo" : "bajo";
-      els.contrast.textContent = "Contraste " + level + " (" + r.toFixed(1) + ":1) con " + (opts.contrastLabel || "el fondo");
+      els.contrast.textContent = window.QRS.i18n.t("Contraste {0} ({1}:1) con {2}", window.QRS.i18n.t(level), r.toFixed(1), window.QRS.i18n.t(opts.contrastLabel || "el fondo"));
       els.contrast.dataset.level = level;
       els.contrast.hidden = false;
     } else els.contrast.hidden = true;
