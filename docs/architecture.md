@@ -1,6 +1,6 @@
 # Arquitectura
 
-_Última revisión: 2026-12-03. Describe la versión 2.1.0._
+_Última revisión: 2026-12-03. Describe la versión 2.2.0._
 
 ## Contexto y objetivos
 
@@ -97,7 +97,7 @@ GitHub Actions ejecuta las dos en cada push (`.github/workflows/pruebas.yml`). N
 
 ## Limitaciones conocidas
 
-- Los textos de la interfaz están en español e inglés. Los textos sin traducir en inglés siguen en español. Ver [ADR 0005](adr/0005-interfaz-bilingue.md).
+- Los textos de la interfaz están en cuatro idiomas (español, inglés, francés y alemán). Un texto sin traducción se muestra en español. Ver [ADR 0005](adr/0005-interfaz-multilingue.md).
 - `js/app.js` concentra gran parte de la lógica de la interfaz (unas 1.500 líneas). Dividirlo es un trabajo pendiente.
 - La lectura de prueba usa jsQR. Los teléfonos leen más que este lector, así que el resultado es una advertencia, no una garantía.
 - El enlace del diseño no incluye las imágenes subidas como logo, porque no caben en una URL.

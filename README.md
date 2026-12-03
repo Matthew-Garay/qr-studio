@@ -7,9 +7,9 @@
 **Genera códigos QR personalizados, compruébalos y descárgalos. Todo en tu navegador.**
 
 <p>
-  <img src="https://img.shields.io/badge/versi%C3%B3n-2.1.0-2B3BD6?style=for-the-badge" alt="Versión 2.1.0">
+  <img src="https://img.shields.io/badge/versi%C3%B3n-2.2.0-2B3BD6?style=for-the-badge" alt="Versión 2.2.0">
   <img src="https://img.shields.io/badge/licencia-MIT-17212B?style=for-the-badge" alt="Licencia MIT">
-  <img src="https://img.shields.io/badge/pruebas-88%20unitarias-2E7D32?style=for-the-badge" alt="88 pruebas unitarias">
+  <img src="https://img.shields.io/badge/pruebas-91%20unitarias-2E7D32?style=for-the-badge" alt="91 pruebas unitarias">
   <img src="https://img.shields.io/badge/sin%20servidor-sin%20cuentas-6A1B9A?style=for-the-badge" alt="Sin servidor ni cuentas">
 </p>
 
@@ -67,8 +67,8 @@ PNG, JPG, WebP, SVG y PDF en centímetros, y hojas con marcas de corte.
 Se instala como app y funciona sin internet.
 </td>
 <td align="center" width="33%">
-<h3>🌐 Dos idiomas</h3>
-Español e inglés, con un botón de bandera. Sin frameworks ni compilación.
+<h3>🌐 Cuatro idiomas</h3>
+Español, inglés, francés y alemán, con un botón de bandera. Sin frameworks ni compilación.
 </td>
 </tr>
 </table>
@@ -153,7 +153,7 @@ Un PDF A4 o Carta con todas las copias que quepan del tamaño elegido, con marca
 - **Biblioteca**: guarda tus códigos con miniatura, búscalos, ábrelos, duplícalos, renómbralos y expórtalos o impórtalos en JSON.
 - **Lote**: crea hasta 500 códigos con el mismo diseño desde una lista, un CSV o celdas pegadas desde Excel o Google Sheets, y descárgalos en un ZIP.
 - **Deshacer y rehacer** cualquier cambio.
-- Tema claro y oscuro, diseño adaptado a móvil, navegación por teclado e **idioma español o inglés**.
+- Tema claro y oscuro, diseño adaptado a móvil, navegación por teclado e **interfaz en español, inglés, francés o alemán**.
 
 ### Atajos
 
@@ -191,7 +191,7 @@ No hay que instalar ni compilar nada para usarla.
 
 ### Idioma
 
-Pulsa la bandera en la barra (en el móvil, dentro del menú ⋯) para cambiar entre español e inglés. La elección queda guardada en el navegador. Si es la primera vez, se usa el idioma del navegador.
+Pulsa la bandera en la barra (en el móvil, dentro del menú ⋯) para pasar por los idiomas en este orden: **EN** (inglés), **ES** (español, con la bandera de México), **FR** (francés) y **DE** (alemán). La elección queda guardada en el navegador. La primera vez se usa el idioma del navegador si está disponible; si no, inglés. Los mismos cuatro idiomas que el instalador de Microsoft Office.
 
 ### Instalar como app
 
@@ -239,7 +239,7 @@ npm run test:e2e     # pruebas en Chrome
 
 | Tipo | Qué cubre | Cantidad |
 | --- | --- | --- |
-| Unitarias (`npm test`) | Codificación y lectura de los 12 tipos, UTM, legibilidad, idioma, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP, CSV y pegado desde hojas de cálculo | 88 |
+| Unitarias (`npm test`) | Codificación y lectura de los 12 tipos, UTM, legibilidad, idioma, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP, CSV y pegado desde hojas de cálculo | 91 |
 | Navegador (`npm run test:e2e`) | 10 tamaños de pantalla, lectura de los 12 tipos, selector de color, descargas, enlaces de entrada y seguridad | — |
 
 Las pruebas se ejecutan en GitHub en cada cambio (`.github/workflows/pruebas.yml`). Para las de Chrome hace falta tener Chrome instalado; si no está en la ruta habitual, indícala en `CHROME_PATH`.
@@ -256,7 +256,8 @@ qr-studio/
 │   ├── app.js               Estado, deshacer, formularios, exportar, biblioteca y lote
 │   ├── extras.js            Leer códigos, hoja para imprimir, mis estilos, colores del logo, enlaces e instalación
 │   ├── colorpicker.js       Selector de color
-│   ├── i18n.js              Idioma: diccionario español/inglés y traducción de la página
+│   ├── i18n.js              Idioma: motor de traducción, banderas y cambio de idioma
+│   ├── i18n/                Diccionarios: en.js, fr.js, de.js (el español es la clave)
 │   ├── boot.js              Arranque: tema, política de seguridad y manifiesto
 │   ├── render.js            Compone el código, el fondo y el marco en un SVG; exporta y prueba la lectura
 │   ├── icons.js             Iconos de la interfaz y los 14 logos incluidos
@@ -294,7 +295,7 @@ qr-studio/
 | Documento | Para qué sirve |
 | --- | --- |
 | [Arquitectura](docs/architecture.md) | Cómo están organizados los módulos, el flujo de datos y las pruebas |
-| [Decisiones de diseño (ADR)](docs/adr/) | Por qué no hay servidor, por qué las librerías van incluidas y cómo funciona la interfaz en dos idiomas |
+| [Decisiones de diseño (ADR)](docs/adr/) | Por qué no hay servidor, por qué las librerías van incluidas y cómo funciona la interfaz en cuatro idiomas |
 | [Solución de problemas](docs/troubleshooting.md) | Códigos que no se leen, cámara, biblioteca llena y más |
 | [Cómo contribuir](CONTRIBUTING.md) | Configuración, pruebas, lista previa a un pull request y mensajes de commit |
 | [Historial de cambios](CHANGELOG.md) | Qué cambió en cada versión |
@@ -352,5 +353,5 @@ Componentes de terceros incluidos en el proyecto:
 ---
 
 <div align="center">
-  <sub><b>QR Studio</b> &nbsp;·&nbsp; Versión 2.1.0 &nbsp;·&nbsp; Licencia MIT &nbsp;·&nbsp; <a href="https://github.com/Matthew-Garay">Matthew-Garay</a></sub>
+  <sub><b>QR Studio</b> &nbsp;·&nbsp; Versión 2.2.0 &nbsp;·&nbsp; Licencia MIT &nbsp;·&nbsp; <a href="https://github.com/Matthew-Garay">Matthew-Garay</a></sub>
 </div>
