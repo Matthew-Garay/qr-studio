@@ -1,5 +1,5 @@
-// QR Studio — idioma de la interfaz: diez idiomas con los más hablados (y los del instalador de Office:
-// inglés, español, francés y alemán). El árabe se muestra de derecha a izquierda.
+// QR Studio — idioma de la interfaz: dieciséis idiomas (los del instalador de Office: inglés, español,
+// francés y alemán, más los más hablados). El árabe y el urdu se muestran de derecha a izquierda.
 // Las claves de los diccionarios son el texto en español: si una clave no tiene
 // traducción en el idioma activo, se muestra en español. Diccionarios en js/i18n/*.js.
 // Ver docs/adr/0005-interfaz-multilingue.md.
@@ -21,12 +21,18 @@
     { code: "hi", label: "HI", name: "हिन्दी", flag: "in", locale: "hi-IN" },
     { code: "ar", label: "AR", name: "العربية", flag: "sa", locale: "ar-SA" },
     { code: "ru", label: "RU", name: "Русский", flag: "ru", locale: "ru-RU" },
-    { code: "ja", label: "JA", name: "日本語", flag: "jp", locale: "ja-JP" }
+    { code: "ja", label: "JA", name: "日本語", flag: "jp", locale: "ja-JP" },
+    { code: "zh-TW", label: "ZH", name: "中文 (繁體)", flag: "tw", locale: "zh-TW" },
+    { code: "ko", label: "KO", name: "한국어", flag: "kr", locale: "ko-KR" },
+    { code: "it", label: "IT", name: "Italiano", flag: "it", locale: "it-IT" },
+    { code: "id", label: "ID", name: "Bahasa Indonesia", flag: "id", locale: "id-ID" },
+    { code: "bn", label: "BN", name: "বাংলা", flag: "bd", locale: "bn-BD" },
+    { code: "ur", label: "UR", name: "اردو", flag: "pk", locale: "ur-PK" }
   ];
   const CODES = LANGS.map((l) => l.code);
   const DEFAULT_LANG = "en";
   // Idiomas que se escriben de derecha a izquierda.
-  const RTL = { ar: true };
+  const RTL = { ar: true, ur: true };
 
   // ---------------------------------------------------------------- diccionarios
   // El español no tiene diccionario: la clave ya es el texto en español.
@@ -53,6 +59,18 @@
   const STORE_KEY = "qrstudio.idioma";
   let lang = DEFAULT_LANG;
 
+  // Código del navegador -> idioma de la app. Primero coincidencia exacta, luego por idioma base
+  // (de-AT -> de). El chino tradicional (TW, HK, Hant) abre en zh-TW.
+  function matchTag(tag) {
+    const t = String(tag || "").toLowerCase();
+    if (!t) return null;
+    if (/^zh-(tw|hk|mo|hant)/.test(t)) return "zh-TW";
+    const exact = CODES.find((c) => c.toLowerCase() === t);
+    if (exact) return exact;
+    const base = t.split("-")[0];
+    return CODES.indexOf(base) !== -1 ? base : null;
+  }
+
   function detect() {
     try {
       const saved = root.localStorage && root.localStorage.getItem(STORE_KEY);
@@ -60,8 +78,8 @@
     } catch (_) { /* sin almacenamiento */ }
     const navs = (root.navigator && (root.navigator.languages || [root.navigator.language])) || [];
     for (const n of navs) {
-      const code = String(n || "").slice(0, 2).toLowerCase();
-      if (CODES.indexOf(code) !== -1) return code;
+      const code = matchTag(n);
+      if (code) return code;
     }
     return DEFAULT_LANG;
   }
@@ -186,7 +204,13 @@
     in: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="5.34" fill="#FF9933"/><rect y="5.33" width="24" height="5.34" fill="#fff"/><rect y="10.66" width="24" height="5.34" fill="#138808"/><circle cx="12" cy="8" r="1.6" fill="none" stroke="#000080" stroke-width="0.4"/></svg>',
     sa: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="16" fill="#006C35"/><rect x="6" y="10" width="12" height="1" fill="#fff"/></svg>',
     ru: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="5.34" fill="#fff"/><rect y="5.33" width="24" height="5.34" fill="#0039A6"/><rect y="10.66" width="24" height="5.34" fill="#D52B1E"/></svg>',
-    jp: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4.8" fill="#BC002D"/></svg>'
+    jp: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4.8" fill="#BC002D"/></svg>',
+    tw: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="16" fill="#FE0000"/><rect width="12" height="8.5" fill="#000095"/><circle cx="6" cy="4.25" r="2.2" fill="#fff"/></svg>',
+    kr: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="16" fill="#fff"/><path d="M12 4.6a3.4 3.4 0 0 1 0 6.8a1.7 1.7 0 0 1 0-3.4a1.7 1.7 0 0 0 0-3.4z" fill="#CD2E3A"/><path d="M12 11.4a3.4 3.4 0 0 1 0-6.8a1.7 1.7 0 0 1 0 3.4a1.7 1.7 0 0 0 0 3.4z" fill="#0047A0"/><path d="M4 3h3M4 4.5h3M4 6h3M17 10h3M17 11.5h3M17 13h3" stroke="#000" stroke-width="0.7"/></svg>',
+    it: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="8" height="16" fill="#009246"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#CE2B37"/></svg>',
+    id: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="8" fill="#CE1126"/><rect y="8" width="24" height="8" fill="#fff"/></svg>',
+    bd: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="16" fill="#006A4E"/><circle cx="11" cy="8" r="4.4" fill="#F42A41"/></svg>',
+    pk: '<svg viewBox="0 0 24 16" aria-hidden="true" focusable="false"><rect width="24" height="16" fill="#01411C"/><rect width="6" height="16" fill="#fff"/><circle cx="14" cy="8" r="3" fill="#fff"/><circle cx="15" cy="7.4" r="2.5" fill="#01411C"/></svg>'
   };
 
   // ---------------------------------------------------------------- menú de idiomas
@@ -309,5 +333,5 @@
     else init();
   }
 
-  return { t, getLang, setLang, init, locale, isRtl, LANGS, DICT, KEYS, REV, FLAGS };
+  return { t, getLang, setLang, init, locale, isRtl, matchTag, LANGS, DICT, KEYS, REV, FLAGS };
 });
