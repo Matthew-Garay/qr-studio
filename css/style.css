@@ -725,4 +725,4 @@ kbd {
 .lang-btn:hover { background: var(--fondo-hover, rgba(0, 0, 0, 0.05)); }
 .lang-btn:focus-visible { outline: 2px solid var(--acento, #2B3BD6); outline-offset: 2px; }
 .lang-btn svg { width: 24px; height: 16px; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15); }
-.bar-more .lang-btn { justify-content: flex-start; height: 42px; padding: 0 12px; width: 100%; }
+@media (max-width: 600px) { .bar-more .lang-btn { justify-content: flex-start; height: 42px; padding: 0 12px; width: 100%; } }
