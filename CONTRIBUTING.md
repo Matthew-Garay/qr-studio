@@ -41,6 +41,17 @@ CHROME_PATH="ruta/al/chrome" npm run test:e2e
 - [ ] Agregaste una entrada en `CHANGELOG.md` en la sección `[Sin publicar]`.
 - [ ] Si el cambio toma una decisión de diseño, agregaste un ADR en `docs/adr/`.
 - [ ] Revisaste la interfaz en un teléfono o con el ancho de 360 px.
+- [ ] Si agregaste texto nuevo a la interfaz, lo agregaste también al diccionario `EN` de `js/i18n.js` (ver abajo).
+
+## Agregar texto a la interfaz
+
+La clave del diccionario es el texto en español, tal cual aparece en el código.
+
+- Texto fijo en HTML o en JS: agrega la pareja en `EN` de `js/i18n.js`, por ejemplo `"Guardar": "Save"`.
+- Texto con valores: usa `tr("Corrección {0}, margen {1}", ecc, margen)` y en `EN` escribe `"Correction {0}, margin {1}"`. Nunca armes el texto concatenando partes sueltas, porque no se puede traducir.
+- Un atributo (`placeholder`, `title`, `aria-label`, `alt`, `aria-valuetext`) se traduce solo si su texto está en `EN`.
+
+`tests/i18n.test.js` revisa que las claves con `{n}` tengan los mismos marcadores en inglés. Ver [ADR 0005](docs/adr/0005-interfaz-bilingue.md).
 
 ## Mensajes de commit
 

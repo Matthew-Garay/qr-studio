@@ -1,6 +1,6 @@
 # ADR 0004: La interfaz está solo en español por ahora
 
-- **Estado:** Aceptada (revisar si se agrega un idioma)
+- **Estado:** Reemplazada por el [ADR 0005](0005-interfaz-bilingue.md)
 - **Fecha:** 2026-12-03
 
 ## Contexto
