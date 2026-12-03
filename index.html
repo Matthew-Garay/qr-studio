@@ -352,7 +352,7 @@
       <h2 id="batchTitle">Crear muchos códigos a la vez</h2>
       <button type="button" class="icon-btn" data-close data-icon="close" aria-label="Cerrar"></button>
     </div>
-    <p class="dlg-lead">Escribe un contenido por línea o sube un CSV. Todos usarán el diseño actual y se descargarán juntos en un ZIP.</p>
+    <p class="dlg-lead">Escribe un contenido por línea, sube un CSV o pega celdas desde Excel o Google Sheets (una fila por código). Todos usarán el diseño actual y se descargarán juntos en un ZIP.</p>
     <label class="field">
       <span>Contenidos</span>
       <textarea id="batchText" rows="8" spellcheck="false" placeholder="https://tunegocio.com/mesa-1&#10;https://tunegocio.com/mesa-2&#10;https://tunegocio.com/mesa-3"></textarea>
@@ -425,6 +425,12 @@
         <div class="seg seg-wide" role="group" aria-label="Tamaño del papel">
           <button type="button" data-sheet-page="a4" aria-pressed="true">A4</button>
           <button type="button" data-sheet-page="letter" aria-pressed="false">Carta</button>
+        </div>
+        <div class="seg seg-wide" role="group" aria-label="Plantillas de tamaño">
+          <button type="button" data-sheet-size="2" aria-pressed="false">Etiqueta 2 cm</button>
+          <button type="button" data-sheet-size="3" aria-pressed="false">Tarjeta 3 cm</button>
+          <button type="button" data-sheet-size="5" aria-pressed="true">Mesa 5 cm</button>
+          <button type="button" data-sheet-size="10" aria-pressed="false">Cartel 10 cm</button>
         </div>
         <label class="field"><span>Ancho de cada código</span><span class="with-unit"><input type="number" id="sheetSize" min="1.5" max="19" step="0.5" value="5" inputmode="decimal"><span>cm</span></span></label>
         <label class="field"><span>Separación</span><span class="with-unit"><input type="number" id="sheetGap" min="0" max="30" step="1" value="6" inputmode="numeric"><span>mm</span></span></label>

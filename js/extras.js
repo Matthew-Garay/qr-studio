@@ -235,7 +235,15 @@
       $$("[data-sheet-page]").forEach((x) => x.setAttribute("aria-pressed", x === b));
       drawSheetPreview();
     }));
-    $("#sheetSize").addEventListener("input", drawSheetPreview);
+    $$("[data-sheet-size]").forEach((b) => b.addEventListener("click", () => {
+      $("#sheetSize").value = b.dataset.sheetSize;
+      $$("[data-sheet-size]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      drawSheetPreview();
+    }));
+    $("#sheetSize").addEventListener("input", () => {
+      $$("[data-sheet-size]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.sheetSize === $("#sheetSize").value)));
+      drawSheetPreview();
+    });
     $("#sheetGap").addEventListener("input", drawSheetPreview);
     $("#sheetMarks").addEventListener("change", drawSheetPreview);
     $("#sheetCopies").addEventListener("input", () => { sheetState.copiesTouched = true; drawSheetPreview(); });
