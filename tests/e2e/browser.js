@@ -51,7 +51,7 @@ function check(name, ok, detail) {
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
   await page.setViewport({ width: 1440, height: 900 });
   await page.goto(BASE, { waitUntil: "networkidle0" });
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => localStorage.setItem("qrstudio.idioma", "es")); // la prueba se escribe en español, sin importar el idioma del navegador
   await page.reload({ waitUntil: "networkidle0" });
   await page.evaluate(() => { window.__csp = []; document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(e.violatedDirective + " " + e.blockedURI)); });
   await wait(1500);
