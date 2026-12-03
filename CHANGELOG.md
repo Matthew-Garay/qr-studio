@@ -5,21 +5,28 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+## [2.2.0] - 2026-12-03
+
 ### Añadido
 
-- Interfaz en inglés. El botón con la bandera (ES/EN) cambia el idioma y se recuerda en el navegador. Al entrar por primera vez se usa el idioma del navegador. Ver [ADR 0005](docs/adr/0005-interfaz-bilingue.md).
+- Interfaz en cuatro idiomas, los mismos que el instalador de Microsoft Office: inglés, español, francés y alemán. El botón con la bandera (EN, ES, FR, DE) cambia el idioma en orden y se recuerda en el navegador. Al entrar por primera vez se usa el idioma del navegador si está disponible, o inglés en otro caso. Ver [ADR 0005](docs/adr/0005-interfaz-multilingue.md).
+- Bandera de México para el español, con el mismo diseño que el instalador de Office.
+- Fechas de la biblioteca en el formato del idioma activo.
 
 ### Cambiado
 
-- La caché de la app sin conexión pasa a `qr-studio-v7` y guarda `js/i18n.js`.
+- La caché de la app sin conexión pasa a `qr-studio-v8` y guarda los diccionarios de idioma.
 - El README se reorganiza con insignias, capturas y un resumen de funciones.
 
 ### Corregido
 
-- Al cambiar a inglés, los avisos de legibilidad y el resumen se quedaban en español. Ahora se vuelven a componer.
-- Si la página arranca en inglés, el resumen y el margen se muestran en inglés desde el inicio.
+- Al cambiar de idioma, los avisos de legibilidad y el resumen se quedaban en el idioma anterior. Ahora se vuelven a componer.
+- Si la página arranca en otro idioma, el resumen y el margen se muestran en ese idioma desde el inicio.
 - El título y la descripción de la página (pestaña y buscadores) se traducen.
+- Los textos de ejemplo dentro de los campos (por ejemplo, «verano-2026») se traducen.
 - Los botones de la barra no se parten en dos líneas en inglés.
+- En escritorio, el botón de idioma ocupaba todo el ancho de la barra por una regla pensada para el menú móvil.
+- En tabletas (768 px) la barra se desbordaba horizontalmente. Ya no.
 
 ## [2.1.0] - 2026-12-03
 
@@ -63,6 +70,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 - La generación usa la API de qr-code-styling 1.9.2 y las librerías se incluyen en el proyecto (sin depender de una CDN).
 
-[Sin publicar]: https://github.com/Matthew-Garay/qr-studio/compare/v2.1.0...HEAD
+[Sin publicar]: https://github.com/Matthew-Garay/qr-studio/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Matthew-Garay/qr-studio/releases/tag/v2.0.0
