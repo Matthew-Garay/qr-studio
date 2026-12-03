@@ -4,6 +4,7 @@
   "use strict";
 
   const { app: A, render: R, parse: P, sheet: SH, share: SC, palette: PAL, encode: E, checks: C } = window.QRS;
+  const tr = (...args) => window.QRS.i18n.t(...args);
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const PUBLIC_URL = "https://matthew-garay.github.io/qr-studio/";
@@ -113,7 +114,7 @@
     hideRead();
     lastRead = P.parseQrText(text);
     const type = E.TYPES[lastRead.type];
-    $("#readType").textContent = "Contenido: " + (type ? type.label : "Texto");
+    $("#readType").textContent = tr("Contenido: {0}", type ? tr(type.label) : tr("Texto"));
     $("#readText").textContent = text;
     const open = $("#readOpen");
     const isWeb = /^https?:\/\//i.test(text.trim());
@@ -166,7 +167,7 @@
   function drawSheetPreview() {
     if (!A.lastOut) return;
     const L = sheetLayout();
-    $("#sheetCap").textContent = "de " + L.capacity + " que caben";
+    $("#sheetCap").textContent = tr("de {0} que caben", L.capacity);
     const svg = $("#sheetPreview");
     svg.setAttribute("viewBox", "0 0 " + L.pageW + " " + L.pageH);
     const href = R.svgDataUrl(A.lastOut.svg);
@@ -220,7 +221,7 @@
         if ($("#sheetMarks").checked) for (const [a, b, c, d] of cutMarks(it)) pdf.line(a, b, c, d);
       }
       A.downloadBlob(pdf.output("blob"), A.fileBase() + "-hoja.pdf");
-      A.toast("Hoja con " + L.items.length + " copias descargada");
+      A.toast(tr("Hoja con {0} copias descargada", L.items.length));
       $("#sheetDlg").close();
     } catch (e) {
       console.error(e);
@@ -287,14 +288,14 @@
       b.type = "button";
       b.className = "preset";
       b.innerHTML = '<img alt=""><span></span>';
-      $("span", b).textContent = "Estilo " + (i + 1);
+      $("span", b).textContent = tr("Estilo {0}", i + 1);
       b.addEventListener("click", () => {
         A.commitMany("my-style", (d) => {
           d.style = A.clone(s.doc.style);
           d.logo = A.clone(s.doc.logo);
           d.frame = Object.assign(A.clone(s.doc.frame), { text: d.frame.text || s.doc.frame.text });
         });
-        A.toast("Estilo " + (i + 1) + " aplicado");
+        A.toast(tr("Estilo {0} aplicado", i + 1));
       });
       const del = document.createElement("button");
       del.type = "button";
@@ -353,7 +354,7 @@
         b.className = "logo-swatch";
         b.style.background = col;
         b.title = col;
-        b.setAttribute("aria-label", "Usar " + col + " en los módulos");
+        b.setAttribute("aria-label", tr("Usar {0} en los módulos", col));
         b.addEventListener("click", () => A.commitMany("logo-color", (d) => {
           d.style.fill.mode = "solid";
           d.style.fill.c1 = col;

@@ -5,6 +5,7 @@
   "use strict";
 
   const { encode: E, checks: C, render: R, zip: Z, batch: B, icons: I, sanitize: S } = window.QRS;
+  const tr = (...args) => window.QRS.i18n.t(...args);
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -471,7 +472,7 @@
     $("#sumColor").replaceChildren(...swatches);
     $("#sumLogo").textContent = doc.logo.src ? (doc.logo.icon ? "Icono" : "Imagen") : "Ninguno";
     $("#sumFrame").textContent = (R.FRAMES[doc.frame.type] || R.FRAMES.none).label;
-    $("#sumTech").textContent = "Corrección " + doc.style.ecc + ", margen " + doc.style.quiet;
+    $("#sumTech").textContent = tr("Corrección {0}, margen {1}", doc.style.ecc, doc.style.quiet);
 
     syncHistoryButtons();
     syncExportUI();
@@ -554,7 +555,7 @@
       mergeDeep(d.frame, clone(p.frame));
       d.frame.text = text || "Escanéame";
     });
-    toast("Estilo «" + p.name + "» aplicado");
+    toast(tr("Estilo «{0}» aplicado", p.name));
   }
 
   function buildPresets() {
@@ -582,7 +583,7 @@
       b.type = "button";
       b.className = "palette";
       b.title = fg + " sobre " + bg;
-      b.setAttribute("aria-label", "Módulos " + fg + " sobre fondo " + bg);
+      b.setAttribute("aria-label", tr("Módulos {0} sobre fondo {1}", fg, bg));
       b.innerHTML = '<span style="background:' + bg + '"></span><span style="background:' + fg + '"></span>';
       b.addEventListener("click", () => commitMany("palette", (d) => {
         d.style.fill.mode = "solid"; d.style.fill.c1 = fg;
@@ -604,7 +605,7 @@
       b.type = "button";
       b.className = "icon-pick";
       b.dataset.iconName = name;
-      b.setAttribute("aria-label", "Usar icono " + name);
+      b.setAttribute("aria-label", tr("Usar icono {0}", name));
       b.innerHTML = I.svg(name);
       b.addEventListener("click", () => commitMany("logo", (d) => {
         d.logo.icon = name;
@@ -725,7 +726,7 @@
       everRendered = true;
       const img = $("#preview");
       img.src = R.svgDataUrl(out.svg);
-      img.alt = "Código QR: " + built.label;
+      img.alt = tr("Código QR: {0}", built.label);
       $("#miniPreview img").src = img.src;
       setEmpty(null);
       renderMeta(out, built);
@@ -756,13 +757,13 @@
 
   function renderMeta(out, built) {
     const bytes = new TextEncoder().encode(built.data).length;
-    const items = [["Versión", out.version], ["Módulos", out.moduleCount + " × " + out.moduleCount], ["Datos", bytes + (bytes === 1 ? " byte" : " bytes")], ["Corrección", doc.style.ecc]];
+    const items = [["Versión", out.version], ["Módulos", out.moduleCount + " × " + out.moduleCount], ["Datos", bytes === 1 ? tr("{0} byte", bytes) : tr("{0} bytes", bytes)], ["Corrección", doc.style.ecc]];
     $("#matMeta").innerHTML = items.map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>").join("");
   }
 
   function updateRaw(built) {
     $("#rawData").textContent = built.valid ? built.data : "Todavía no hay contenido válido.";
-    $("#rawMeta").textContent = built.valid ? new TextEncoder().encode(built.data).length + " bytes. Esto es exactamente lo que leerá el teléfono." : "";
+    $("#rawMeta").textContent = built.valid ? tr("{0} bytes. Esto es exactamente lo que leerá el teléfono.", new TextEncoder().encode(built.data).length) : "";
   }
 
   function colorsForChecks() {
@@ -947,7 +948,7 @@
     try {
       const file = await makeFile(prefs.format);
       downloadBlob(file, file.name);
-      toast("Descargado " + file.name);
+      toast(tr("Descargado {0}", file.name));
     } catch (e) {
       console.error(e);
       toast(e.message || "No se pudo crear el archivo.", { error: true });
@@ -1102,7 +1103,7 @@
         library.unshift(item);
         currentLibId = item.id;
       }
-      if (persistLibrary()) toast("Guardado «" + name + "»");
+      if (persistLibrary()) toast(tr("Guardado «{0}»", name));
       renderLibrary();
     } catch (err) {
       console.error(err);
@@ -1122,7 +1123,7 @@
     if (library.length && !items.length) {
       const li = document.createElement("li");
       li.className = "lib-empty";
-      li.textContent = "Nada coincide con «" + q + "».";
+      li.textContent = tr("Nada coincide con «{0}».", q);
       list.appendChild(li);
     }
     for (const item of items) {
@@ -1162,7 +1163,7 @@
     currentLibId = id;
     $("#libraryDlg").close();
     docReplaced();
-    toast("Abierto «" + item.name + "». Ctrl+Z para volver.");
+    toast(tr("Abierto «{0}». Ctrl+Z para volver.", item.name));
   }
   function duplicateItem(id) {
     const item = library.find((i) => i.id === id);
@@ -1179,7 +1180,7 @@
     if (currentLibId === id) currentLibId = null;
     persistLibrary();
     renderLibrary();
-    toast("Eliminado «" + item.name + "»", { action: { label: "Deshacer", run: () => { library.splice(idx, 0, item); persistLibrary(); renderLibrary(); } } });
+    toast(tr("Eliminado «{0}»", item.name), { action: { label: "Deshacer", run: () => { library.splice(idx, 0, item); persistLibrary(); renderLibrary(); } } });
   }
   async function downloadItem(id) {
     const item = library.find((i) => i.id === id);
@@ -1219,7 +1220,7 @@
       }
       persistLibrary();
       renderLibrary();
-      toast(n ? "Importados " + n + " códigos" : "El archivo no tenía códigos válidos.", { error: !n });
+      toast(n ? tr("Importados {0} códigos", n) : tr("El archivo no tenía códigos válidos."), { error: !n });
     } catch (e) {
       toast("Ese archivo no es una biblioteca de QR Studio.", { error: true });
     }
@@ -1244,9 +1245,9 @@
   }
   function updateBatchSummary() {
     const items = batchItems();
-    $("#batchSummary").textContent = items.length ? items.length + (items.length === 1 ? " código listo." : " códigos listos.") + " Se usará el diseño actual." : "Escribe al menos un contenido.";
+    $("#batchSummary").textContent = items.length ? (items.length === 1 ? tr("{0} código listo. Se usará el diseño actual.", items.length) : tr("{0} códigos listos. Se usará el diseño actual.", items.length)) : tr("Escribe al menos un contenido.");
     $("#batchRun").disabled = !items.length || batchRunning;
-    $("#batchRun span").textContent = items.length ? "Descargar ZIP con " + items.length : "Descargar ZIP";
+    $("#batchRun span").textContent = items.length ? tr("Descargar ZIP con {0}", items.length) : tr("Descargar ZIP");
   }
   async function runBatch() {
     const items = batchItems();
@@ -1271,13 +1272,13 @@
         }
       } catch (e) { failed.push(it.name); }
       prog.value++;
-      $("#batchSummary").textContent = "Creando " + prog.value + " de " + items.length + "…";
+      $("#batchSummary").textContent = tr("Creando {0} de {1}…", prog.value, items.length);
     }
     batchRunning = false;
     prog.hidden = true;
     if (!batchCancel && files.length) {
       downloadBlob(new Blob([Z.makeZip(files)], { type: "application/zip" }), "codigos-qr.zip");
-      toast("ZIP con " + files.length + " códigos descargado");
+      toast(tr("ZIP con {0} códigos descargado", files.length));
     }
     $("#batchSummary").textContent = failed.length ? "No cupieron " + failed.length + ": " + failed.slice(0, 5).join(", ") + (failed.length > 5 ? "…" : "") : "";
     if (!failed.length) updateBatchSummary(); else $("#batchRun").disabled = false;
