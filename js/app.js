@@ -438,7 +438,7 @@
     });
     $$("output[data-out]").forEach((o) => {
       const v = getPath(doc, o.dataset.out) * (Number(o.dataset.scale) || 1);
-      o.textContent = Math.round(v) + (o.dataset.unit || "");
+      o.textContent = Math.round(v) + tr(o.dataset.unit || "");
     });
     $$(".color[data-color]").forEach((box) => {
       const v = getPath(doc, box.dataset.color) || "#000000";
@@ -1437,6 +1437,8 @@
     form.addEventListener("submit", (e) => e.preventDefault());
     syncUI();
     renderNow();
+    // Al cambiar de idioma se vuelven a componer los textos que llevan valores (avisos, resumen).
+    window.addEventListener("qrstudio:idioma", () => { syncUI(); renderNow(); });
     R.ensureFont().then(() => { buildPresets(); buildShapeTiles(); });
     registerServiceWorker();
   }

@@ -4,25 +4,25 @@
 
 # QR Studio
 
-<p align="center">
-  <b>Generador de códigos QR personalizados que funciona por completo en el navegador: sin cuentas, sin servidor y sin enviar tus datos a ningún lado.</b>
+**Genera códigos QR personalizados, compruébalos y descárgalos. Todo en tu navegador.**
+
+<p>
+  <img src="https://img.shields.io/badge/versi%C3%B3n-2.1.0-2B3BD6?style=for-the-badge" alt="Versión 2.1.0">
+  <img src="https://img.shields.io/badge/licencia-MIT-17212B?style=for-the-badge" alt="Licencia MIT">
+  <img src="https://img.shields.io/badge/pruebas-88%20unitarias-2E7D32?style=for-the-badge" alt="88 pruebas unitarias">
+  <img src="https://img.shields.io/badge/sin%20servidor-sin%20cuentas-6A1B9A?style=for-the-badge" alt="Sin servidor ni cuentas">
 </p>
 
 <p>
-  <a href="https://matthew-garay.github.io/qr-studio/"><b>Probar en línea</b></a>
-  &nbsp;·&nbsp;
-  <a href="CHANGELOG.md">Novedades</a>
-  &nbsp;·&nbsp;
-  <a href="CONTRIBUTING.md">Contribuir</a>
-  &nbsp;·&nbsp;
-  <a href="SECURITY.md">Seguridad</a>
+  <a href="https://matthew-garay.github.io/qr-studio/"><img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F%20Probar%20en%20l%C3%ADnea-2B3BD6?style=for-the-badge" alt="Probar en línea"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/novedades-17212B?style=for-the-badge" alt="Novedades"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/contribuir-17212B?style=for-the-badge" alt="Contribuir"></a>
+  <a href="SECURITY.md"><img src="https://img.shields.io/badge/seguridad-17212B?style=for-the-badge" alt="Seguridad"></a>
 </p>
+
+<img src="docs/captura.png" alt="QR Studio: formulario a la izquierda, código al centro y opciones de diseño a la derecha" width="900">
 
 </div>
-
-<p align="center">
-  <img src="docs/captura.png" alt="QR Studio: formulario a la izquierda, código al centro y opciones de diseño a la derecha" width="900">
-</p>
 
 ---
 
@@ -39,6 +39,43 @@ Lo que la diferencia:
 - **Pensado para imprimir.** Exporta en PNG, JPG, WebP, SVG y PDF con medidas en centímetros, y genera hojas de etiquetas con marcas de corte.
 
 ---
+
+## Por qué QR Studio
+
+<table>
+<tr>
+<td align="center" width="33%">
+<h3>🔒 Privado</h3>
+Lo que escribes se procesa en tu navegador. Sin cuentas, sin analíticas y sin servidor propio.
+</td>
+<td align="center" width="33%">
+<h3>✅ Comprobado</h3>
+Cada diseño se prueba con un lector real y avisa si el logo, el contraste o el margen pueden impedir la lectura.
+</td>
+<td align="center" width="33%">
+<h3>🎨 Personalizable</h3>
+Formas, degradados, logos, marcos, textos y un selector de color profesional.
+</td>
+</tr>
+<tr>
+<td align="center" width="33%">
+<h3>🖨️ Listo para imprimir</h3>
+PNG, JPG, WebP, SVG y PDF en centímetros, y hojas con marcas de corte.
+</td>
+<td align="center" width="33%">
+<h3>📴 Sin conexión</h3>
+Se instala como app y funciona sin internet.
+</td>
+<td align="center" width="33%">
+<h3>🌐 Dos idiomas</h3>
+Español e inglés, con un botón de bandera. Sin frameworks ni compilación.
+</td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="icons/screen-narrow.png" alt="QR Studio en el teléfono" width="260">
+</p>
 
 ## Funciones
 

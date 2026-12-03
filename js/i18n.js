@@ -11,6 +11,16 @@
   // ---------------------------------------------------------------- diccionario
   // Clave (español) -> texto en inglés. Los marcadores {0}, {1}… son valores de t().
   const EN = {
+    // Unidades y campos de la hoja, el enlace y el resto de la barra
+    " módulos": " modules",
+    "Hoja para imprimir": "Print sheet",
+    "Origen (utm_source)": "Source (utm_source)",
+    "Medio (utm_medium)": "Medium (utm_medium)",
+    "Campaña (utm_campaign)": "Campaign (utm_campaign)",
+    "Opcional: para saber de dónde llega la visita en tu analítica.": "Optional: to see where visits come from in your analytics.",
+    // Título y descripción de la página (pestaña y buscadores)
+    "QR Studio: generador de códigos QR personalizados y gratis": "QR Studio: free custom QR code generator",
+    "Crea códigos QR personalizados gratis: enlaces, Wi-Fi, contactos, WhatsApp, eventos y más. Colores, degradados, logo, marcos, prueba de lectura y descarga en PNG, SVG y PDF. Sin registro y sin conexión: tus datos no salen de tu equipo.": "Create free custom QR codes: links, Wi-Fi, contacts, WhatsApp, events and more. Colors, gradients, logo, frames, reading test and download as PNG, SVG and PDF. No sign-up, works offline: your data never leaves your device.",
     // Cabecera y barra de herramientas
     "Biblioteca": "Library",
     "Leer QR": "Read QR",
@@ -536,8 +546,19 @@
     observer.observe(document.body, OBSERVE);
   }
 
+  // Título y descripción de la página: se traducen aparte porque no están en el <body>.
+  let headEs = null;
+  function translateHead() {
+    const meta = document.querySelector('meta[name="description"]');
+    if (!headEs) headEs = { title: document.title, desc: meta ? meta.getAttribute("content") : null };
+    const pick = (s) => (lang === "en" && EN[s] !== undefined ? EN[s] : s);
+    document.title = pick(headEs.title);
+    if (meta && headEs.desc) meta.setAttribute("content", pick(headEs.desc));
+  }
+
   function apply() {
     paused(() => translateTree(document.body));
+    translateHead();
     document.documentElement.lang = lang;
     renderFlag();
   }
@@ -576,6 +597,9 @@
     if (btn) btn.addEventListener("click", toggle);
     startObserver();
     apply();
+    // Si la página arranca en inglés, los textos con valores (avisos, resumen) se armaron antes de
+    // conocer el idioma. Se avisa después de que la app termine de arrancar para que los vuelva a componer.
+    if (lang === "en" && root.dispatchEvent && root.CustomEvent) setTimeout(() => root.dispatchEvent(new root.CustomEvent("qrstudio:idioma", { detail: lang })), 0);
   }
 
   if (typeof document !== "undefined") {

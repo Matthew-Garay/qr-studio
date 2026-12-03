@@ -11,7 +11,15 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Cambiado
 
-- La caché de la app sin conexión pasa a `qr-studio-v6` y guarda `js/i18n.js`.
+- La caché de la app sin conexión pasa a `qr-studio-v7` y guarda `js/i18n.js`.
+- El README se reorganiza con insignias, capturas y un resumen de funciones.
+
+### Corregido
+
+- Al cambiar a inglés, los avisos de legibilidad y el resumen se quedaban en español. Ahora se vuelven a componer.
+- Si la página arranca en inglés, el resumen y el margen se muestran en inglés desde el inicio.
+- El título y la descripción de la página (pestaña y buscadores) se traducen.
+- Los botones de la barra no se parten en dos líneas en inglés.
 
 ## [2.1.0] - 2026-12-03
 
