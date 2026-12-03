@@ -19,9 +19,13 @@ jobs:
           node-version: 22
       - name: Pruebas unitarias
         run: npm test
-      - name: Instalar puppeteer-core
-        run: npm install --no-save --no-package-lock puppeteer-core@23.11.1
+      - name: Instalar puppeteer-core y axe-core
+        run: npm install --no-save --no-package-lock puppeteer-core@23.11.1 axe-core@4.10.2
       - name: Pruebas en Chrome (pantallas, lectura, exportar, seguridad)
         run: npm run test:e2e
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Pruebas en Chrome de los 16 idiomas y accesibilidad (axe)
+        run: npm run test:idiomas
         env:
           CHROME_PATH: /usr/bin/google-chrome
