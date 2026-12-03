@@ -97,6 +97,10 @@ En Chrome, Edge o Android aparece **Instalar app** (en el móvil, dentro del men
 - Mantén pulsado el icono para ir directo a **Leer QR**, **Wi-Fi** o **Lote**.
 - En Android, desde cualquier app pulsa **Compartir → QR Studio** y se crea el código con ese enlace o texto.
 
+## Idioma
+
+Pulsa la bandera en la barra (en el móvil, dentro del menú ⋯) para cambiar entre español e inglés. La elección queda guardada en el navegador.
+
 ## Uso
 
 Abre `index.html` con doble clic o sirve la carpeta:
@@ -176,7 +180,7 @@ netlify.toml, vercel.json   Cabeceras de seguridad y caché
 ## Documentación
 
 - [Arquitectura](docs/architecture.md): cómo están organizados los módulos, el flujo de datos y las pruebas.
-- [Decisiones de diseño](docs/adr/): por qué no hay servidor, por qué las librerías van incluidas y por qué la interfaz está en español.
+- [Decisiones de diseño](docs/adr/): por qué no hay servidor, por qué las librerías van incluidas y cómo funciona la interfaz en dos idiomas.
 - [Solución de problemas](docs/troubleshooting.md): códigos que no se leen, cámara, biblioteca llena y más.
 - [Cómo contribuir](CONTRIBUTING.md) y [historial de cambios](CHANGELOG.md).
 

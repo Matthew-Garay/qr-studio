@@ -5,6 +5,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+### Añadido
+
+- Interfaz en inglés. El botón con la bandera (ES/EN) cambia el idioma y se recuerda en el navegador. Al entrar por primera vez se usa el idioma del navegador. Ver [ADR 0005](docs/adr/0005-interfaz-bilingue.md).
+
+### Cambiado
+
+- La caché de la app sin conexión pasa a `qr-studio-v6` y guarda `js/i18n.js`.
+
 ## [2.1.0] - 2026-12-03
 
 ### Añadido
