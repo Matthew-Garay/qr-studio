@@ -172,3 +172,17 @@ test("redes: un enlace pegado sin https:// no se toma como usuario", () => {
   assert.equal(E.build("social", { network: "instagram", handle: "instagram.com/mi_tienda" }).data, "https://instagram.com/mi_tienda");
   assert.equal(E.build("social", { network: "x", handle: "www.x.com/mi_tienda" }).data, "https://www.x.com/mi_tienda");
 });
+
+test("url: añade parámetros UTM opcionales y los codifica", () => {
+  const r = E.build("url", { url: "tunegocio.com/menu", utmSource: "flyer mesa", utmMedium: "impreso", utmCampaign: "" });
+  assert.equal(r.valid, true);
+  const u = new URL(r.data);
+  assert.equal(u.hostname, "tunegocio.com");
+  assert.equal(u.searchParams.get("utm_source"), "flyer mesa");
+  assert.equal(u.searchParams.get("utm_medium"), "impreso");
+  assert.equal(u.searchParams.has("utm_campaign"), false);
+});
+
+test("url: sin parámetros UTM el enlace queda igual", () => {
+  assert.equal(E.build("url", { url: "tunegocio.com/menu", utmSource: "  " }).data, "https://tunegocio.com/menu");
+});

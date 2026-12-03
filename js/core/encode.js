@@ -85,12 +85,22 @@
   const TYPES = {
     url: {
       label: "Enlace", icon: "link", hint: "Abre una página web",
-      fields: [{ key: "url", label: "Dirección web", type: "url", placeholder: "tunegocio.com/menu", required: true, autocomplete: "url" }],
+      fields: [
+        { key: "url", label: "Dirección web", type: "url", placeholder: "tunegocio.com/menu", required: true, autocomplete: "url" },
+        { key: "utmSource", label: "Origen (utm_source)", type: "text", half: true, placeholder: "flyer, tarjeta, mesa", help: "Opcional: para saber de dónde llega la visita en tu analítica." },
+        { key: "utmMedium", label: "Medio (utm_medium)", type: "text", half: true, placeholder: "impreso, qr" },
+        { key: "utmCampaign", label: "Campaña (utm_campaign)", type: "text", placeholder: "verano-2026" }
+      ],
       build(f) {
         const u = normalizeUrl(f.url);
         if (!trim(f.url)) return { errors: { url: "Escribe la dirección que debe abrir el código." } };
         if (!isValidUrl(u)) return { errors: { url: "No parece una dirección web. Ejemplo: tunegocio.com/menu" } };
-        return { data: u, label: hostOf(u) };
+        const utm = [["utm_source", f.utmSource], ["utm_medium", f.utmMedium], ["utm_campaign", f.utmCampaign]]
+          .map(([k, v]) => [k, trim(v)]).filter(([, v]) => v);
+        if (!utm.length) return { data: u, label: hostOf(u) };
+        const p = new URL(u);
+        for (const [k, v] of utm) p.searchParams.set(k, v);
+        return { data: p.toString(), label: hostOf(u) };
       }
     },
     text: {
