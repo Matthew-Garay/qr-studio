@@ -49,12 +49,14 @@ const leftovers = (page) => page.evaluate(() => {
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
   await page.setViewport({ width: 1280, height: 800 });
   await page.goto(BASE, { waitUntil: "networkidle0" });
-  await page.evaluate(() => localStorage.clear());
+  // Español fijo: el título de referencia no debe depender del idioma del navegador (en CI es inglés).
+  await page.evaluate(() => localStorage.setItem("qrstudio.idioma", "es"));
   await page.reload({ waitUntil: "networkidle0" });
   await wait(800);
 
   const codes = await page.evaluate(() => window.QRS.i18n.LANGS.map((l) => l.code));
   const esTitle = await page.title();
+  check("el título de referencia está en español", esTitle.startsWith("QR Studio: generador"), esTitle.slice(0, 40));
 
   console.log("Menú de idiomas (" + codes.length + " idiomas)");
   check("el menú tiene un elemento por idioma", (await page.$$("#langMenu [role=menuitemradio]")).length === codes.length);
