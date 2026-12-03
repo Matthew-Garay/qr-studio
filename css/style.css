@@ -142,7 +142,7 @@ img { display: block; max-width: 100%; }
 .icon-btn:hover:not(:disabled), .bar-btn:hover { background: var(--papel-2); }
 .icon-btn:disabled { opacity: 0.35; cursor: default; }
 .icon-btn.small { height: 32px; min-width: 32px; padding: 0 6px; }
-.bar-btn { font-weight: 560; padding: 0 12px; }
+.bar-btn { font-weight: 560; padding: 0 12px; white-space: nowrap; flex-shrink: 0; }
 .bar-tools { min-width: 0; }
 .bar-more { display: contents; }
 .more-btn, .menu-label { display: none; }
@@ -717,9 +717,9 @@ kbd {
 
 /* Selector de idioma: bandera + código, con el mismo alto que los botones del encabezado. */
 .lang-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 36px; padding: 0 10px; border-radius: var(--radius);
-  border: 1px solid var(--borde, transparent); background: transparent; color: inherit;
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;
+  height: 36px; padding: 0 9px; border-radius: var(--r-s);
+  border: 1px solid transparent; background: transparent; color: var(--tinta);
   font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .lang-btn:hover { background: var(--fondo-hover, rgba(0, 0, 0, 0.05)); }
