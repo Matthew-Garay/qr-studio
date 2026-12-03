@@ -41,14 +41,14 @@ CHROME_PATH="ruta/al/chrome" npm run test:e2e
 - [ ] Agregaste una entrada en `CHANGELOG.md` en la sección `[Sin publicar]`.
 - [ ] Si el cambio toma una decisión de diseño, agregaste un ADR en `docs/adr/`.
 - [ ] Revisaste la interfaz en un teléfono o con el ancho de 360 px.
-- [ ] Si agregaste texto nuevo a la interfaz, lo agregaste a los tres diccionarios `js/i18n/en.js`, `js/i18n/fr.js` y `js/i18n/de.js` (ver abajo).
+- [ ] Si agregaste texto nuevo a la interfaz, lo agregaste a los diez diccionarios de `js/i18n/` (ver abajo).
 
 ## Agregar texto a la interfaz
 
 La clave del diccionario es el texto en español, tal cual aparece en el código. El español no tiene diccionario propio.
 
 1. Escribe el texto en español en el código o en el HTML.
-2. Agrega la misma clave a `js/i18n/en.js`, `js/i18n/fr.js` y `js/i18n/de.js`, con la traducción en cada idioma. Por ejemplo, `"Guardar": "Save"`, `"Guardar": "Enregistrer"`, `"Guardar": "Speichern"`.
+2. Agrega la misma clave a todos los archivos de `js/i18n/` (`en`, `fr`, `de`, `pt`, `zh`, `hi`, `ar`, `ru`, `ja`), con la traducción en cada idioma. Por ejemplo, `"Guardar": "Save"`, `"Guardar": "Enregistrer"`, `"Guardar": "Speichern"`, `"Guardar": "Salvar"`. Si el texto tiene valores, usa los mismos marcadores `{0}`, `{1}` en todos. `npm test` comprueba que no falte ninguna clave.
 3. Si el texto lleva valores, usa `tr("Corrección {0}, margen {1}", ecc, margen)` y conserva los mismos marcadores `{0}`, `{1}` en cada traducción. Nunca armes el texto concatenando partes sueltas, porque no se puede traducir.
 4. Un atributo (`placeholder`, `title`, `aria-label`, `alt`, `aria-valuetext`) se traduce solo si su texto está en el diccionario.
 

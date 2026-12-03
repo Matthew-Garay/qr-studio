@@ -5,6 +5,24 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+## [2.3.0] - 2026-12-03
+
+### Añadido
+
+- Interfaz en diez idiomas: además de inglés, español, francés y alemán (los del instalador de Microsoft Office), ahora están portugués (Brasil), chino simplificado, hindi, árabe, ruso y japonés. Ver [ADR 0005](docs/adr/0005-interfaz-multilingue.md).
+- El árabe se muestra de derecha a izquierda: el diseño y el menú se invierten.
+- Las fechas usan la configuración regional de cada idioma.
+- El selector de idioma es un menú desplegable con la bandera y el nombre de cada idioma, y se maneja con teclado (flechas, Inicio, Fin y Escape).
+
+### Cambiado
+
+- El botón de idioma ya no cambia al siguiente idioma en orden: abre el menú para elegir uno.
+- Caché sin conexión `qr-studio-v9`, con los diccionarios nuevos.
+
+### Corregido
+
+- En el menú «Más opciones» de pantallas estrechas, pulsar el selector de idioma cerraba el menú antes de poder elegir.
+
 ## [2.2.0] - 2026-12-03
 
 ### Añadido
@@ -70,7 +88,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 - La generación usa la API de qr-code-styling 1.9.2 y las librerías se incluyen en el proyecto (sin depender de una CDN).
 
-[Sin publicar]: https://github.com/Matthew-Garay/qr-studio/compare/v2.2.0...HEAD
+[Sin publicar]: https://github.com/Matthew-Garay/qr-studio/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Matthew-Garay/qr-studio/releases/tag/v2.0.0

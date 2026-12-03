@@ -7,10 +7,10 @@
 <h3>Genera códigos QR personalizados, compruébalos y descárgalos. Todo en tu navegador.</h3>
 
 <p>
-  <img src="https://img.shields.io/badge/versi%C3%B3n-2.2.0-2B3BD6?style=for-the-badge" alt="Versión 2.2.0">
+  <img src="https://img.shields.io/badge/versi%C3%B3n-2.3.0-2B3BD6?style=for-the-badge" alt="Versión 2.3.0">
   <img src="https://img.shields.io/badge/licencia-MIT-17212B?style=for-the-badge" alt="Licencia MIT">
-  <img src="https://img.shields.io/badge/pruebas-91%20unitarias-2E7D32?style=for-the-badge" alt="91 pruebas unitarias">
-  <img src="https://img.shields.io/badge/idiomas-4-6A1B9A?style=for-the-badge" alt="Cuatro idiomas">
+  <img src="https://img.shields.io/badge/pruebas-94%20unitarias-2E7D32?style=for-the-badge" alt="94 pruebas unitarias">
+  <img src="https://img.shields.io/badge/idiomas-10-6A1B9A?style=for-the-badge" alt="Diez idiomas">
   <img src="https://img.shields.io/badge/sin%20servidor-sin%20cuentas-455A64?style=for-the-badge" alt="Sin servidor ni cuentas">
 </p>
 
@@ -65,8 +65,8 @@ PNG, JPG, WebP, SVG y PDF en centímetros, y hojas con marcas de corte.
 Se instala como app y funciona sin internet.
 </td>
 <td align="center" width="33%">
-<h3>🌐 Cuatro idiomas</h3>
-Español, inglés, francés y alemán, con un botón de bandera. Sin frameworks ni compilación.
+<h3>🌐 Diez idiomas</h3>
+Los de Office y los más hablados: español, inglés, francés, alemán, portugués, chino, hindi, árabe, ruso y japonés. Sin frameworks ni compilación.
 </td>
 </tr>
 </table>
@@ -200,7 +200,7 @@ flowchart LR
   R --> C["core/checks.js<br/>contraste, logo, margen"]
   P --> J["jsQR<br/>lectura de prueba"]
   R --> X["PNG · JPG · WebP · SVG · PDF · ZIP"]
-  I["i18n.js<br/>4 idiomas"] -.-> F
+  I["i18n.js<br/>10 idiomas"] -.-> F
   I -.-> C
 ```
 
@@ -237,7 +237,7 @@ No hay que instalar ni compilar nada para usarla.
 
 ## 🌐 Idiomas
 
-Pulsa la bandera de la barra (en el móvil, dentro del menú ⋯) para recorrer los idiomas. Son los mismos cuatro que el instalador de Microsoft Office:
+Pulsa la bandera de la barra (en el móvil, dentro del menú ⋯) y elige el idioma en la lista. Los cuatro primeros son los mismos que el instalador de Microsoft Office:
 
 | Código | Idioma | Bandera |
 | --- | --- | --- |
@@ -245,8 +245,16 @@ Pulsa la bandera de la barra (en el móvil, dentro del menú ⋯) para recorrer 
 | `ES` | Español | 🇲🇽 |
 | `FR` | Français | 🇫🇷 |
 | `DE` | Deutsch | 🇩🇪 |
+| `PT` | Português (Brasil) | 🇧🇷 |
+| `ZH` | 中文 (简体) | 🇨🇳 |
+| `HI` | हिन्दी | 🇮🇳 |
+| `AR` | العربية (se lee de derecha a izquierda) | 🇸🇦 |
+| `RU` | Русский | 🇷🇺 |
+| `JA` | 日本語 | 🇯🇵 |
 
-La elección queda guardada en el navegador. La primera vez se usa el idioma del navegador si está disponible; si no, inglés.
+La elección queda guardada en el navegador. La primera vez se usa el idioma del navegador si está disponible; si no, inglés. El menú se maneja también con el teclado: flechas para moverse, Escape para cerrarlo.
+
+Las traducciones de los idiomas nuevos no tienen revisión de hablantes nativos. Si notas un texto mal traducido, abre un issue.
 
 ### Instalar como app
 
@@ -294,7 +302,7 @@ npm run test:e2e     # pruebas en Chrome
 
 | Tipo | Qué cubre | Cantidad |
 | --- | --- | --- |
-| Unitarias (`npm test`) | Codificación y lectura de los 12 tipos, UTM, legibilidad, idioma, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP, CSV y pegado desde hojas de cálculo | 91 |
+| Unitarias (`npm test`) | Codificación y lectura de los 12 tipos, UTM, legibilidad, idioma, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP, CSV y pegado desde hojas de cálculo | 94 |
 | Navegador (`npm run test:e2e`) | 10 tamaños de pantalla, lectura de los 12 tipos, selector de color, descargas, enlaces de entrada y seguridad | — |
 
 Las pruebas se ejecutan en GitHub en cada cambio (`.github/workflows/pruebas.yml`). Para las de Chrome hace falta tener Chrome instalado; si no está en la ruta habitual, indícala en `CHROME_PATH`.
@@ -315,7 +323,7 @@ qr-studio/
 │   ├── extras.js            Leer códigos, hoja para imprimir, mis estilos, colores del logo, enlaces e instalación
 │   ├── colorpicker.js       Selector de color
 │   ├── i18n.js              Idioma: motor de traducción, banderas y cambio de idioma
-│   ├── i18n/                Diccionarios: en.js, fr.js, de.js (el español es la clave)
+│   ├── i18n/                Diccionarios: en, fr, de, pt, zh, hi, ar, ru, ja (el español es la clave)
 │   ├── boot.js              Arranque: tema, política de seguridad y manifiesto
 │   ├── render.js            Compone el código, el fondo y el marco en un SVG; exporta y prueba la lectura
 │   ├── icons.js             Iconos de la interfaz y los 14 logos incluidos
@@ -355,7 +363,7 @@ qr-studio/
 | Documento | Para qué sirve |
 | --- | --- |
 | [Arquitectura](docs/architecture.md) | Cómo están organizados los módulos, el flujo de datos y las pruebas |
-| [Decisiones de diseño (ADR)](docs/adr/) | Por qué no hay servidor, por qué las librerías van incluidas y cómo funciona la interfaz en cuatro idiomas |
+| [Decisiones de diseño (ADR)](docs/adr/) | Por qué no hay servidor, por qué las librerías van incluidas y cómo funciona la interfaz en diez idiomas |
 | [Solución de problemas](docs/troubleshooting.md) | Códigos que no se leen, cámara, biblioteca llena y más |
 | [Cómo contribuir](CONTRIBUTING.md) | Configuración, pruebas, lista previa a un pull request y mensajes de commit |
 | [Historial de cambios](CHANGELOG.md) | Qué cambió en cada versión |
@@ -377,7 +385,7 @@ Sí. El código fuente es MIT y los códigos que generas son tuyos. Revisa las l
 Lo más común es un contraste bajo, un logo demasiado grande para el nivel de corrección o un tamaño de impresión muy pequeño. La app avisa de cada caso. Más detalles en [Solución de problemas](docs/troubleshooting.md).
 
 **¿Cómo cambio el idioma?**
-Con la bandera de la barra superior. Ver [Idioma](#-idiomas).
+Con la bandera de la barra superior: se abre una lista para elegir. Ver [Idioma](#-idiomas).
 
 **¿Puedo ayudar a traducirla o a mejorarla?**
 Sí. Lee [Cómo contribuir](CONTRIBUTING.md) y abre un issue o un pull request.
@@ -413,5 +421,5 @@ Componentes de terceros incluidos en el proyecto:
 ---
 
 <div align="center">
-  <sub><b>QR Studio</b> &nbsp;·&nbsp; Versión 2.2.0 &nbsp;·&nbsp; Licencia MIT &nbsp;·&nbsp; <a href="https://github.com/Matthew-Garay">Matthew-Garay</a></sub>
+  <sub><b>QR Studio</b> &nbsp;·&nbsp; Versión 2.3.0 &nbsp;·&nbsp; Licencia MIT &nbsp;·&nbsp; <a href="https://github.com/Matthew-Garay">Matthew-Garay</a></sub>
 </div>
