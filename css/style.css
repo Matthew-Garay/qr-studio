@@ -732,7 +732,8 @@ kbd {
 @media (max-width: 600px) { .bar-more .lang-wrap { display: flex; width: 100%; } }
 .lang-menu {
   position: absolute; top: calc(100% + 6px); inset-inline-end: 0; z-index: 40;
-  min-width: 210px; margin: 0; padding: 6px; list-style: none;
+  min-width: 210px; max-height: min(70vh, 540px); overflow-y: auto; overscroll-behavior: contain;
+  margin: 0; padding: 6px; list-style: none;
   background: var(--papel); color: var(--tinta);
   border: 1px solid var(--borde); border-radius: var(--r-m); box-shadow: var(--sombra-capa);
 }

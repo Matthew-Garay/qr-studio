@@ -25,7 +25,13 @@ test("t: cada idioma usa su diccionario y conserva los marcadores", () => {
     hi: ["शैली 2 लागू की गई", "लाइब्रेरी"],
     ar: ["تم تطبيق النمط 2", "المكتبة"],
     ru: ["Стиль 2 применён", "Библиотека"],
-    ja: ["スタイル 2 を適用しました", "ライブラリ"]
+    ja: ["スタイル 2 を適用しました", "ライブラリ"],
+    "zh-TW": ["已套用樣式 2", "資料庫"],
+    ko: ["스타일 2 적용됨", "라이브러리"],
+    it: ["Stile 2 applicato", "Libreria"],
+    id: ["Gaya 2 diterapkan", "Pustaka"],
+    bn: ["স্টাইল 2 প্রয়োগ করা হয়েছে", "লাইব্রেরি"],
+    ur: ["اسٹائل 2 لاگو ہو گیا", "لائبریری"]
   };
   for (const code of LANGS) {
     I.setLang(code);
@@ -44,7 +50,7 @@ test("t: una clave sin traducción se muestra en español", () => {
 });
 
 test("los idiomas del menú están en el orden acordado: Office primero, luego los más hablados", () => {
-  assert.deepEqual(I.LANGS.map((l) => l.code), ["en", "es", "fr", "de", "pt", "zh", "hi", "ar", "ru", "ja"]);
+  assert.deepEqual(I.LANGS.map((l) => l.code), ["en", "es", "fr", "de", "pt", "zh", "hi", "ar", "ru", "ja", "zh-TW", "ko", "it", "id", "bn", "ur"]);
 });
 
 test("cada código de idioma es único y tiene etiqueta, nombre y configuración regional", () => {
@@ -125,9 +131,10 @@ test("las banderas existen para los diez idiomas", () => {
   assert.equal(I.LANGS.find((l) => l.code === "pt").flag, "br");
 });
 
-test("el árabe se escribe de derecha a izquierda y los demás de izquierda a derecha", () => {
+test("el árabe y el urdu se escriben de derecha a izquierda y los demás de izquierda a derecha", () => {
   assert.equal(I.isRtl("ar"), true);
-  for (const code of ["es", "en", "fr", "de", "pt", "zh", "hi", "ru", "ja"]) {
+  assert.equal(I.isRtl("ur"), true);
+  for (const code of ["es", "en", "fr", "de", "pt", "zh", "hi", "ru", "ja", "zh-TW", "ko", "it", "id", "bn"]) {
     assert.equal(I.isRtl(code), false, code);
   }
 });
@@ -139,4 +146,18 @@ test("las fechas usan la configuración regional del idioma activo", () => {
   assert.equal(I.locale(), "ja-JP");
   I.setLang("es");
   assert.equal(I.locale(), "es-MX");
+});
+
+test("el idioma del navegador se asigna al idioma de la app", () => {
+  assert.equal(I.matchTag("pt-BR"), "pt");
+  assert.equal(I.matchTag("de-AT"), "de");
+  assert.equal(I.matchTag("zh-CN"), "zh");
+  assert.equal(I.matchTag("zh-Hans-CN"), "zh");
+  assert.equal(I.matchTag("zh-TW"), "zh-TW");
+  assert.equal(I.matchTag("zh-HK"), "zh-TW");
+  assert.equal(I.matchTag("zh-Hant"), "zh-TW");
+  assert.equal(I.matchTag("ur-PK"), "ur");
+  assert.equal(I.matchTag("EN-us"), "en");
+  assert.equal(I.matchTag("sv-SE"), null);
+  assert.equal(I.matchTag(""), null);
 });
