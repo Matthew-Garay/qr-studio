@@ -5,6 +5,23 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+## [2.4.0] - 2026-12-03
+
+### Añadido
+
+- Seis idiomas más, hasta dieciséis: chino tradicional (`zh-TW`), coreano, italiano, indonesio, bengalí y urdu. El urdu se escribe de derecha a izquierda, como el árabe.
+- El chino tradicional se elige solo cuando el navegador lo pide (`zh-TW`, `zh-HK` o `zh-Hant`).
+- Prueba de idiomas en Chrome (`npm run test:idiomas`): recorre los dieciséis idiomas con el menú real, busca textos en español sin traducir, comprueba la dirección del texto, el teclado, que el menú quepa en 360 px y la accesibilidad con axe-core.
+- Herramienta de traducciones (`npm run traducciones`): exporta todos los textos a CSV para revisarlos en una hoja de cálculo y los importa de vuelta validando claves y marcadores. Plantilla de issue «Revisión de traducción».
+- Demo animada en el README (`docs/img/demo.gif`) y versión en inglés (`README.en.md`).
+- Código de conducta (`CODE_OF_CONDUCT.md`) e insignia del estado de las pruebas en el README.
+
+### Cambiado
+
+- El menú de idiomas tiene altura máxima con desplazamiento, para que quepan los dieciséis idiomas en pantallas bajas.
+- Caché sin conexión `qr-studio-v10`, con los diccionarios nuevos.
+- Las pruebas de la CI instalan axe-core y ejecutan la prueba de idiomas en Chrome.
+
 ## [2.3.0] - 2026-12-03
 
 ### Añadido
@@ -88,7 +105,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 - La generación usa la API de qr-code-styling 1.9.2 y las librerías se incluyen en el proyecto (sin depender de una CDN).
 
-[Sin publicar]: https://github.com/Matthew-Garay/qr-studio/compare/v2.3.0...HEAD
+[Sin publicar]: https://github.com/Matthew-Garay/qr-studio/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.0.0...v2.1.0

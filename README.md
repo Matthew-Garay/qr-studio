@@ -7,11 +7,13 @@
 <h3>Genera códigos QR personalizados, compruébalos y descárgalos. Todo en tu navegador.</h3>
 
 <p>
-  <img src="https://img.shields.io/badge/versi%C3%B3n-2.3.0-2B3BD6?style=for-the-badge" alt="Versión 2.3.0">
+  <img src="https://img.shields.io/badge/versi%C3%B3n-2.4.0-2B3BD6?style=for-the-badge" alt="Versión 2.4.0">
   <img src="https://img.shields.io/badge/licencia-MIT-17212B?style=for-the-badge" alt="Licencia MIT">
-  <img src="https://img.shields.io/badge/pruebas-94%20unitarias-2E7D32?style=for-the-badge" alt="94 pruebas unitarias">
-  <img src="https://img.shields.io/badge/idiomas-10-6A1B9A?style=for-the-badge" alt="Diez idiomas">
+  <img src="https://img.shields.io/badge/pruebas-95%20unitarias-2E7D32?style=for-the-badge" alt="95 pruebas unitarias">
+  <img src="https://img.shields.io/badge/idiomas-16-6A1B9A?style=for-the-badge" alt="Dieciséis idiomas">
   <img src="https://img.shields.io/badge/sin%20servidor-sin%20cuentas-455A64?style=for-the-badge" alt="Sin servidor ni cuentas">
+  <a href="https://github.com/Matthew-Garay/qr-studio/actions/workflows/pruebas.yml"><img src="https://github.com/Matthew-Garay/qr-studio/actions/workflows/pruebas.yml/badge.svg" alt="Estado de las pruebas"></a>
+  <a href="https://github.com/Matthew-Garay/qr-studio/tags"><img src="https://img.shields.io/github/v/tag/Matthew-Garay/qr-studio?style=for-the-badge&label=%C3%BAltima%20etiqueta&color=17212B" alt="Última etiqueta"></a>
 </p>
 
 <p>
@@ -20,6 +22,7 @@
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/novedades-17212B?style=for-the-badge" alt="Novedades"></a>
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/contribuir-17212B?style=for-the-badge" alt="Contribuir"></a>
   <a href="SECURITY.md"><img src="https://img.shields.io/badge/seguridad-17212B?style=for-the-badge" alt="Seguridad"></a>
+  <a href="README.en.md"><img src="https://img.shields.io/badge/English-17212B?style=for-the-badge" alt="English version"></a>
 </p>
 
 </div>
@@ -65,11 +68,19 @@ PNG, JPG, WebP, SVG y PDF en centímetros, y hojas con marcas de corte.
 Se instala como app y funciona sin internet.
 </td>
 <td align="center" width="33%">
-<h3>🌐 Diez idiomas</h3>
-Los de Office y los más hablados: español, inglés, francés, alemán, portugués, chino, hindi, árabe, ruso y japonés. Sin frameworks ni compilación.
+<h3>🌐 Dieciséis idiomas</h3>
+Los de Office y los más hablados del mundo, con árabe y urdu de derecha a izquierda. Sin frameworks ni compilación.
 </td>
 </tr>
 </table>
+
+## Demo
+
+<p align="center">
+  <img src="docs/img/demo.gif" alt="Demostración: se generan códigos, se cambia el estilo y se cambia el idioma, incluido el árabe, que se muestra de derecha a izquierda" width="100%">
+</p>
+
+---
 
 ## Capturas
 
@@ -247,14 +258,20 @@ Pulsa la bandera de la barra (en el móvil, dentro del menú ⋯) y elige el idi
 | `DE` | Deutsch | 🇩🇪 |
 | `PT` | Português (Brasil) | 🇧🇷 |
 | `ZH` | 中文 (简体) | 🇨🇳 |
+| `ZH` | 中文 (繁體) | 🇹🇼 |
 | `HI` | हिन्दी | 🇮🇳 |
-| `AR` | العربية (se lee de derecha a izquierda) | 🇸🇦 |
+| `AR` | العربية (de derecha a izquierda) | 🇸🇦 |
+| `UR` | اردو (de derecha a izquierda) | 🇵🇰 |
 | `RU` | Русский | 🇷🇺 |
 | `JA` | 日本語 | 🇯🇵 |
+| `KO` | 한국어 | 🇰🇷 |
+| `IT` | Italiano | 🇮🇹 |
+| `ID` | Bahasa Indonesia | 🇮🇩 |
+| `BN` | বাংলা | 🇧🇩 |
 
-La elección queda guardada en el navegador. La primera vez se usa el idioma del navegador si está disponible; si no, inglés. El menú se maneja también con el teclado: flechas para moverse, Escape para cerrarlo.
+La elección queda guardada en el navegador. La primera vez se usa el idioma del navegador si está disponible (`zh-TW`, `zh-HK` y `zh-Hant` abren en chino tradicional); si no, inglés. El menú se maneja también con el teclado: flechas para moverse, Inicio y Fin para ir al primero y al último, Escape para cerrarlo.
 
-Las traducciones de los idiomas nuevos no tienen revisión de hablantes nativos. Si notas un texto mal traducido, abre un issue.
+Las traducciones se redactaron sin revisión de hablantes nativos. Si notas un texto mal traducido, abre un issue con la plantilla **Revisión de traducción**. Para revisarlas en una hoja de cálculo, usa `npm run traducciones` (ver [Cómo contribuir](CONTRIBUTING.md)).
 
 ### Instalar como app
 
@@ -298,12 +315,14 @@ La página incluye título y descripción para buscadores, vista previa al compa
 npm install          # solo la primera vez (dependencias de las pruebas en Chrome)
 npm test             # pruebas unitarias en Node
 npm run test:e2e     # pruebas en Chrome
+npm run test:idiomas # los 16 idiomas en Chrome, teclado, 360 px y accesibilidad
 ```
 
 | Tipo | Qué cubre | Cantidad |
 | --- | --- | --- |
-| Unitarias (`npm test`) | Codificación y lectura de los 12 tipos, UTM, legibilidad, idioma, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP, CSV y pegado desde hojas de cálculo | 94 |
+| Unitarias (`npm test`) | Codificación y lectura de los 12 tipos, UTM, legibilidad, idioma, limpieza de archivos importados, hoja de impresión, enlaces, colores del logo, ZIP, CSV y pegado desde hojas de cálculo | 95 |
 | Navegador (`npm run test:e2e`) | 10 tamaños de pantalla, lectura de los 12 tipos, selector de color, descargas, enlaces de entrada y seguridad | — |
+| Idiomas (`npm run test:idiomas`) | Los 16 idiomas: sin textos en español, dirección del texto, menú con teclado, menú en 360 px y auditoría de accesibilidad con axe-core (WCAG 2.x A y AA) | — |
 
 Las pruebas se ejecutan en GitHub en cada cambio (`.github/workflows/pruebas.yml`). Para las de Chrome hace falta tener Chrome instalado; si no está en la ruta habitual, indícala en `CHROME_PATH`.
 
@@ -323,7 +342,7 @@ qr-studio/
 │   ├── extras.js            Leer códigos, hoja para imprimir, mis estilos, colores del logo, enlaces e instalación
 │   ├── colorpicker.js       Selector de color
 │   ├── i18n.js              Idioma: motor de traducción, banderas y cambio de idioma
-│   ├── i18n/                Diccionarios: en, fr, de, pt, zh, hi, ar, ru, ja (el español es la clave)
+│   ├── i18n/                Diccionarios: 15 idiomas en `js/i18n/` (el español es la clave)
 │   ├── boot.js              Arranque: tema, política de seguridad y manifiesto
 │   ├── render.js            Compone el código, el fondo y el marco en un SVG; exporta y prueba la lectura
 │   ├── icons.js             Iconos de la interfaz y los 14 logos incluidos
@@ -363,8 +382,9 @@ qr-studio/
 | Documento | Para qué sirve |
 | --- | --- |
 | [Arquitectura](docs/architecture.md) | Cómo están organizados los módulos, el flujo de datos y las pruebas |
-| [Decisiones de diseño (ADR)](docs/adr/) | Por qué no hay servidor, por qué las librerías van incluidas y cómo funciona la interfaz en diez idiomas |
+| [Decisiones de diseño (ADR)](docs/adr/) | Por qué no hay servidor, por qué las librerías van incluidas y cómo funciona la interfaz en dieciséis idiomas |
 | [Solución de problemas](docs/troubleshooting.md) | Códigos que no se leen, cámara, biblioteca llena y más |
+| [Código de conducta](CODE_OF_CONDUCT.md) | Cómo nos tratamos y cómo reportar un problema |
 | [Cómo contribuir](CONTRIBUTING.md) | Configuración, pruebas, lista previa a un pull request y mensajes de commit |
 | [Historial de cambios](CHANGELOG.md) | Qué cambió en cada versión |
 
@@ -421,5 +441,5 @@ Componentes de terceros incluidos en el proyecto:
 ---
 
 <div align="center">
-  <sub><b>QR Studio</b> &nbsp;·&nbsp; Versión 2.3.0 &nbsp;·&nbsp; Licencia MIT &nbsp;·&nbsp; <a href="https://github.com/Matthew-Garay">Matthew-Garay</a></sub>
+  <sub><b>QR Studio</b> &nbsp;·&nbsp; Versión 2.4.0 &nbsp;·&nbsp; Licencia MIT &nbsp;·&nbsp; <a href="https://github.com/Matthew-Garay">Matthew-Garay</a></sub>
 </div>
