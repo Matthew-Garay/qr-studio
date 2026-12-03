@@ -36,6 +36,16 @@
   function parseBatch(text, { namesInFirstColumn = false } = {}) {
     const lines = String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const pad = (i) => "codigo-" + String(i).padStart(3, "0");
+    // Pegado desde una hoja de cálculo: columnas separadas por tabulación.
+    if (lines.some((l) => l.includes("	"))) {
+      const rows = lines.map((l) => l.split("	").map((c) => c.trim()));
+      if (rows.length && HEADER_RE.test(rows[0][0])) rows.shift();
+      return rows
+        .map((r, i) => namesInFirstColumn
+          ? { name: r[0] || pad(i + 1), data: r[1] || "" }
+          : { name: pad(i + 1), data: r[0] || "" })
+        .filter((x) => x.data);
+    }
     if (!namesInFirstColumn) return lines.map((data, i) => ({ name: pad(i + 1), data }));
 
     const sep = detectSeparator(lines);

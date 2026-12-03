@@ -49,3 +49,19 @@ test("safeName: limpia caracteres no válidos y evita duplicados", () => {
   assert.equal(B.safeName("Mesa: 1/2", used), "Mesa_ 1_2");
   assert.equal(B.safeName("Mesa: 1/2", used), "Mesa_ 1_2-2");
 });
+
+test("parseBatch: pegado desde hoja de cálculo sin nombres usa la primera columna como contenido", () => {
+  const r = B.parseBatch("https://a.com\thttps://x\nhttps://b.com\t", { namesInFirstColumn: false });
+  assert.deepEqual(r, [
+    { name: "codigo-001", data: "https://a.com" },
+    { name: "codigo-002", data: "https://b.com" }
+  ]);
+});
+
+test("parseBatch: pegado desde hoja de cálculo con nombres en la primera columna", () => {
+  const r = B.parseBatch("Nombre\tEnlace\nMesa 1\thttps://a.com\nMesa 2\thttps://b.com", { namesInFirstColumn: true });
+  assert.deepEqual(r, [
+    { name: "Mesa 1", data: "https://a.com" },
+    { name: "Mesa 2", data: "https://b.com" }
+  ]);
+});
