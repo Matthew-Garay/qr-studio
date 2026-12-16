@@ -130,7 +130,16 @@
             <button type="button" data-pref="format" data-value="webp">WebP</button>
             <button type="button" data-pref="format" data-value="svg">SVG</button>
             <button type="button" data-pref="format" data-value="pdf">PDF</button>
+            <button type="button" data-pref="format" data-value="eps">EPS</button>
           </div>
+          <label class="mini-field" id="dpiField">
+            <span>Resolución</span>
+            <select id="exportDpi">
+              <option value="72">Pantalla</option>
+              <option value="300">300 ppp (imprenta)</option>
+              <option value="600">600 ppp</option>
+            </select>
+          </label>
           <label class="mini-field" id="sizeField">
             <span>Tamaño</span>
             <select id="exportSize">
@@ -141,10 +150,27 @@
               <option value="4096">4096 px</option>
             </select>
           </label>
-          <label class="mini-field" id="cmField" hidden>
+          <label class="mini-field" id="physField" hidden>
             <span>Ancho</span>
-            <span class="with-unit"><input type="number" id="exportCm" min="2" max="60" step="0.5" inputmode="decimal"><span>cm</span></span>
+            <span class="with-unit phys">
+              <input type="number" id="exportPhysical" min="0.5" max="600" step="0.1" inputmode="decimal">
+              <select id="exportUnit" aria-label="Unidad">
+                <option value="cm">cm</option>
+                <option value="mm">mm</option>
+                <option value="in">in</option>
+              </select>
+            </span>
           </label>
+          <label class="mini-field" id="bleedField" hidden>
+            <span>Sangrado</span>
+            <select id="exportBleed">
+              <option value="0">Sin sangrado</option>
+              <option value="3">3 mm</option>
+              <option value="5">5 mm</option>
+            </select>
+          </label>
+          <label class="check mini-check" id="marksField" hidden><input type="checkbox" id="exportMarks"><span>Marcas de corte</span></label>
+          <p class="vector-note" id="bleedNote" hidden>El sangrado necesita un fondo liso o un marco con color.</p>
           <p class="vector-note" id="vectorNote" hidden>Vectorial: nítido a cualquier tamaño</p>
           <label class="mini-field grow">
             <span>Nombre del archivo</span>
@@ -186,6 +212,12 @@
         <summary><span>Forma</span><span class="sum-val" id="sumShape"></span></summary>
         <h3 class="sub">Módulos</h3>
         <div class="tiles" id="dotTiles"></div>
+        <label class="range">
+          <span>Tamaño de los módulos</span>
+          <input type="range" id="dotScale" min="60" max="100" step="5" data-bind="style.dotScale" data-num data-scale="100">
+          <output data-out="style.dotScale" data-unit="%" data-scale="100"></output>
+        </label>
+        <p class="note" id="dotScaleNote" hidden>Disponible con Cuadrados y Puntos.</p>
         <h3 class="sub">Marco de las esquinas</h3>
         <div class="tiles" id="eyeFrameTiles"></div>
         <h3 class="sub">Centro de las esquinas</h3>
@@ -212,11 +244,11 @@
           <button type="button" data-bind="style.fill.mode" data-value="linear">Degradado</button>
           <button type="button" data-bind="style.fill.mode" data-value="radial">Radial</button>
         </div>
-        <div class="color-row">
+        <div class="color-row" data-show="style.fill.mode=solid">
           <div class="color" data-color="style.fill.c1" data-label="Color de los módulos"></div>
-          <div class="color" data-color="style.fill.c2" data-label="Segundo color de los módulos" data-show="style.fill.mode!=solid"></div>
           <button type="button" class="icon-btn small" id="swapFill" data-icon="swap" aria-label="Intercambiar módulos y fondo" title="Intercambiar módulos y fondo"></button>
         </div>
+        <div class="grad" data-grad="style.fill" data-label="degradado de los módulos" data-show="style.fill.mode!=solid"></div>
         <label class="range" data-show="style.fill.mode=linear">
           <span>Ángulo</span>
           <input type="range" min="0" max="360" step="5" data-bind="style.fill.angle" data-num>
@@ -224,8 +256,33 @@
         </label>
 
         <h3 class="sub">Esquinas</h3>
-        <label class="check"><input type="checkbox" data-bind="style.eyes.same"><span>Mismo color que los módulos</span></label>
-        <div class="color-row" data-show="style.eyes.same=false">
+        <div class="seg seg-wide" role="group" aria-label="Color de las esquinas">
+          <button type="button" data-bind="style.eyes.mode" data-value="same" aria-label="Igual que los módulos">Igual</button>
+          <button type="button" data-bind="style.eyes.mode" data-value="custom">Un color</button>
+          <button type="button" data-bind="style.eyes.mode" data-value="each">Cada esquina</button>
+        </div>
+        <div class="corner-rows" data-show="style.eyes.mode=each">
+          <div class="corner-row">
+            <svg class="corner-glyph" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5" class="on"/><rect x="12" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="12" width="7" height="7" rx="1.5"/></svg>
+            <span class="corner-name">Arriba a la izquierda</span>
+            <div class="color" data-color="style.eyes.corners.0.frame" data-label="Marco de la esquina de arriba a la izquierda"></div>
+            <div class="color" data-color="style.eyes.corners.0.dot" data-label="Centro de la esquina de arriba a la izquierda"></div>
+          </div>
+          <div class="corner-row">
+            <svg class="corner-glyph" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="12" y="1" width="7" height="7" rx="1.5" class="on"/><rect x="1" y="12" width="7" height="7" rx="1.5"/></svg>
+            <span class="corner-name">Arriba a la derecha</span>
+            <div class="color" data-color="style.eyes.corners.1.frame" data-label="Marco de la esquina de arriba a la derecha"></div>
+            <div class="color" data-color="style.eyes.corners.1.dot" data-label="Centro de la esquina de arriba a la derecha"></div>
+          </div>
+          <div class="corner-row">
+            <svg class="corner-glyph" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="12" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="12" width="7" height="7" rx="1.5" class="on"/></svg>
+            <span class="corner-name">Abajo a la izquierda</span>
+            <div class="color" data-color="style.eyes.corners.2.frame" data-label="Marco de la esquina de abajo a la izquierda"></div>
+            <div class="color" data-color="style.eyes.corners.2.dot" data-label="Centro de la esquina de abajo a la izquierda"></div>
+          </div>
+          <p class="note">En cada fila: color del marco y color del centro.</p>
+        </div>
+        <div class="color-row" data-show="style.eyes.mode=custom">
           <div class="color" data-color="style.eyes.frame" data-label="Color del marco de las esquinas"></div>
           <div class="color" data-color="style.eyes.dot" data-label="Color del centro de las esquinas"></div>
         </div>
@@ -238,9 +295,9 @@
           <button type="button" data-bind="style.bg.mode" data-value="transparent">Sin fondo</button>
         </div>
         <div class="color-row" data-show="style.bg.mode!=transparent">
-          <div class="color" data-color="style.bg.c1" data-label="Color del fondo"></div>
-          <div class="color" data-color="style.bg.c2" data-label="Segundo color del fondo" data-show="style.bg.mode!=solid"></div>
+          <div class="color" data-color="style.bg.c1" data-label="Color del fondo" data-show="style.bg.mode=solid"></div>
         </div>
+        <div class="grad" data-grad="style.bg" data-label="degradado del fondo" data-show="style.bg.mode=linear,radial"></div>
         <label class="range" data-show="style.bg.mode=linear">
           <span>Ángulo</span>
           <input type="range" min="0" max="360" step="5" data-bind="style.bg.angle" data-num>
@@ -251,6 +308,26 @@
           <input type="range" min="0" max="50" step="1" data-bind="style.bg.radius" data-num>
           <output data-out="style.bg.radius" data-unit="%"></output>
         </label>
+
+        <h3 class="sub">Imagen de fondo</h3>
+        <div data-show="style.bg.mode!=transparent">
+          <div class="logo-current" id="bgImageCurrent" hidden>
+            <img id="bgImageThumb" alt="Imagen de fondo actual">
+            <button type="button" class="btn btn-quiet" id="bgImageRemove" data-icon="trash"><span>Quitar imagen</span></button>
+          </div>
+          <label class="dropzone" for="bgImageFile" id="bgImageDrop">
+            <span class="dz-icon" data-icon="image"></span>
+            <span><strong>Sube una imagen</strong> para el fondo</span>
+            <span class="dz-note">Se verá suave detrás del código. PNG, JPG o WebP.</span>
+          </label>
+          <input type="file" id="bgImageFile" accept="image/png,image/jpeg,image/webp" class="visually-hidden">
+          <label class="range" data-show="style.bg.image.src">
+            <span>Intensidad</span>
+            <input type="range" min="10" max="70" step="5" data-bind="style.bg.image.opacity" data-num data-scale="100">
+            <output data-out="style.bg.image.opacity" data-unit="%" data-scale="100"></output>
+          </label>
+        </div>
+        <p class="note" id="bgImageNote" data-show="style.bg.mode=transparent">Elige un fondo liso o degradado para usar una imagen.</p>
       </details>
 
       <details class="sect" data-sect="logo">
@@ -279,6 +356,32 @@
             <output data-out="logo.margin"></output>
           </label>
           <label class="check"><input type="checkbox" data-bind="logo.hideDots"><span>Despejar los módulos detrás del logo</span></label>
+
+          <h3 class="sub">Forma del logo</h3>
+          <div class="seg seg-wide" role="group" aria-label="Forma del logo">
+            <button type="button" data-bind="logo.shape" data-value="original">Original</button>
+            <button type="button" data-bind="logo.shape" data-value="circle">Círculo</button>
+            <button type="button" data-bind="logo.shape" data-value="rounded">Redondeada</button>
+          </div>
+          <label class="check"><input type="checkbox" data-bind="logo.plate.on"><span>Placa de fondo detrás del logo</span></label>
+          <div data-show="logo.plate.on">
+            <div class="color-row">
+              <div class="color" data-color="logo.plate.color" data-label="Color de la placa"></div>
+            </div>
+            <label class="range">
+              <span>Margen</span>
+              <input type="range" min="0" max="30" step="1" data-bind="logo.plate.padding" data-num data-scale="100">
+              <output data-out="logo.plate.padding" data-unit="%" data-scale="100"></output>
+            </label>
+          </div>
+          <label class="range">
+            <span>Borde</span>
+            <input type="range" min="0" max="10" step="1" data-bind="logo.border.width" data-num data-scale="100">
+            <output data-out="logo.border.width" data-unit="%" data-scale="100"></output>
+          </label>
+          <div class="color-row" id="logoBorderColor">
+            <div class="color" data-color="logo.border.color" data-label="Color del borde del logo"></div>
+          </div>
         </div>
       </details>
 
@@ -291,6 +394,19 @@
             <input type="text" maxlength="28" data-bind="frame.text" id="frameText">
           </label>
           <div class="chips" id="frameChips" data-show-text></div>
+          <label class="field" data-show-text2>
+            <span>Subtítulo <em class="opt">(opcional)</em></span>
+            <input type="text" maxlength="40" data-bind="frame.text2" id="frameText2">
+          </label>
+          <label class="check" id="showPasswordRow" hidden><input type="checkbox" id="showPassword" data-bind="frame.showPassword"><span>Mostrar la contraseña en la tarjeta</span></label>
+          <div data-show-icon>
+            <h3 class="sub">Icono junto al texto</h3>
+            <div class="icon-grid frame-icons" id="frameIcons" role="group" aria-label="Icono junto al texto del marco"></div>
+          </div>
+          <div data-show-text>
+            <h3 class="sub">Fuente</h3>
+            <div class="font-grid" id="fontGrid" role="group" aria-label="Fuente del texto del marco"></div>
+          </div>
           <div class="color-row">
             <div class="color" data-color="frame.color" data-label="Color del marco"></div>
             <div class="color" data-color="frame.textColor" data-label="Color del texto" data-show="frame.type!=viewfinder"></div>
@@ -350,15 +466,32 @@
     </form>
   </dialog>
 
+  <!-- Aviso antes de exportar un código que no se lee -->
+  <dialog class="small-dialog" id="unreadableDlg" aria-labelledby="unreadableTitle" aria-describedby="unreadableText">
+    <form method="dialog">
+      <h2 id="unreadableTitle">Este código no se pudo leer</h2>
+      <p class="dlg-lead" id="unreadableText">Puede que tampoco funcione en los teléfonos. Revisa los avisos de «¿Se podrá escanear?».</p>
+      <div class="dlg-actions">
+        <button type="submit" class="btn btn-quiet" value="anyway" id="unreadableAnyway">Descargar igual</button>
+        <button type="submit" class="btn btn-primary" value="back" id="unreadableBack" autofocus>Volver al diseño</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Lote -->
   <dialog class="sheet-dialog" id="batchDlg" aria-labelledby="batchTitle">
     <div class="dlg-head">
       <h2 id="batchTitle">Crear muchos códigos a la vez</h2>
       <button type="button" class="icon-btn" data-close data-icon="close" aria-label="Cerrar"></button>
     </div>
-    <p class="dlg-lead">Escribe un contenido por línea, sube un CSV o pega celdas desde Excel o Google Sheets (una fila por código). Todos usarán el diseño actual y se descargarán juntos en un ZIP.</p>
+    <p class="dlg-lead">Todos usarán el diseño actual y se descargarán juntos en un ZIP.</p>
+    <div class="seg seg-wide batch-mode" role="group" aria-label="Cómo escribir los contenidos">
+      <button type="button" data-batch-mode="list" aria-pressed="true">Lista simple</button>
+      <button type="button" data-batch-mode="csv" aria-pressed="false">CSV con columnas</button>
+    </div>
+    <div id="batchListBox">
     <label class="field">
-      <span>Contenidos</span>
+      <span>Contenidos, uno por línea</span>
       <textarea id="batchText" rows="8" spellcheck="false" placeholder="https://tunegocio.com/mesa-1&#10;https://tunegocio.com/mesa-2&#10;https://tunegocio.com/mesa-3"></textarea>
     </label>
     <div class="batch-tools">
@@ -366,10 +499,33 @@
       <input type="file" id="batchFile" accept=".csv,.txt,text/csv,text/plain" class="visually-hidden">
       <label class="check"><input type="checkbox" id="batchNames"><span>La primera columna es el nombre del archivo</span></label>
     </div>
+    </div>
+    <div id="batchCsvBox" hidden>
+      <p class="note">Cada fila es un código. Las columnas rellenan los campos del tipo elegido; también puedes poner el nombre del archivo y el texto del marco.</p>
+      <div class="batch-tools">
+        <label class="mini-field">
+          <span>Tipo de contenido</span>
+          <select id="batchType"></select>
+        </label>
+        <label class="btn btn-quiet" for="batchCsvFile"><span data-icon="file"></span><span>Subir CSV</span></label>
+        <input type="file" id="batchCsvFile" accept=".csv,.txt,text/csv,text/plain" class="visually-hidden">
+        <button type="button" class="btn btn-quiet" id="batchTemplate" data-icon="download"><span>Descargar plantilla CSV</span></button>
+      </div>
+      <label class="field">
+        <span>CSV (la primera fila son los encabezados)</span>
+        <textarea id="batchCsv" rows="6" wrap="off" spellcheck="false" placeholder="Nombre de la red;Contraseña;Nombre del archivo&#10;Casa;clave1234;casa"></textarea>
+      </label>
+      <div class="batch-map" id="batchMapBox" hidden>
+        <h3 class="sub">Qué es cada columna</h3>
+        <div class="batch-map-grid" id="batchMap"></div>
+      </div>
+      <ul class="batch-errors" id="batchErrors" hidden></ul>
+    </div>
     <div class="batch-opts">
       <div class="seg" role="group" aria-label="Formato del lote">
         <button type="button" data-batch-fmt="png" aria-pressed="true">PNG</button>
         <button type="button" data-batch-fmt="svg" aria-pressed="false">SVG</button>
+        <button type="button" data-batch-fmt="eps" aria-pressed="false">EPS</button>
       </div>
       <label class="mini-field">
         <span>Tamaño PNG</span>
@@ -436,7 +592,7 @@
           <button type="button" data-sheet-size="5" aria-pressed="true">Mesa 5 cm</button>
           <button type="button" data-sheet-size="10" aria-pressed="false">Cartel 10 cm</button>
         </div>
-        <label class="field"><span>Ancho de cada código</span><span class="with-unit"><input type="number" id="sheetSize" min="1.5" max="19" step="0.5" value="5" inputmode="decimal"><span>cm</span></span></label>
+        <label class="field"><span>Ancho de cada código</span><span class="with-unit"><input type="number" id="sheetSize" min="0.5" max="190" step="0.1" value="5" inputmode="decimal"><span id="sheetUnit">cm</span></span></label>
         <label class="field"><span>Separación</span><span class="with-unit"><input type="number" id="sheetGap" min="0" max="30" step="1" value="6" inputmode="numeric"><span>mm</span></span></label>
         <label class="field"><span>Copias</span><span class="with-unit"><input type="number" id="sheetCopies" min="1" step="1" inputmode="numeric"><span id="sheetCap"></span></span></label>
         <label class="check"><input type="checkbox" id="sheetMarks" checked><span>Marcas de corte</span></label>
@@ -494,19 +650,31 @@
   <script src="./js/i18n/ur.js"></script>
   <script src="./js/i18n.js"></script>
   <script src="./js/font-data.js"></script>
+  <script src="./js/fonts.js"></script>
   <script src="./js/icons.js"></script>
   <script src="./js/core/encode.js"></script>
   <script src="./js/core/checks.js"></script>
   <script src="./js/core/zip.js"></script>
   <script src="./js/core/batch.js"></script>
+  <script src="./js/core/defaults.js"></script>
   <script src="./js/core/sanitize.js"></script>
   <script src="./js/core/parse.js"></script>
   <script src="./js/core/sheet.js"></script>
   <script src="./js/core/share.js"></script>
   <script src="./js/core/palette.js"></script>
   <script src="./js/core/color.js"></script>
+  <script src="./js/core/units.js"></script>
+  <script src="./js/core/dpi.js"></script>
+  <script src="./js/core/bleed.js"></script>
+  <script src="./js/core/eps.js"></script>
+  <script src="./js/core/imagestats.js"></script>
+  <script src="./js/core/corners.js"></script>
+  <script src="./js/core/framelines.js"></script>
   <script src="./js/render.js"></script>
+  <script src="./js/logo.js"></script>
+  <script src="./js/core/stops.js"></script>
   <script src="./js/colorpicker.js" defer></script>
+  <script src="./js/gradient-editor.js" defer></script>
   <script src="./js/app.js" defer></script>
   <script src="./js/extras.js" defer></script>
 </body>

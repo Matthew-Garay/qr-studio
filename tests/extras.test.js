@@ -35,8 +35,8 @@ test("parse: SMS, teléfono y WhatsApp", () => {
   assert.deepEqual(P.parseQrText("https://wa.me/5215512345678?text=%C2%BFHay%20mesa%3F"),
     { type: "whatsapp", fields: { phone: "5215512345678", message: "¿Hay mesa?" } });
 });
-test("parse: ubicación geo: y de Google Maps", () => {
-  assert.deepEqual(P.parseQrText("geo:19.43,-99.13"), { type: "location", fields: { lat: "19.43", lng: "-99.13", mode: "geo" } });
+test("parse: geo: se convierte en ubicación sin modo", () => {
+  assert.deepEqual(P.parseQrText("geo:19.43,-99.13"), { type: "location", fields: { lat: "19.43", lng: "-99.13" } });
   assert.equal(P.parseQrText("https://www.google.com/maps/search/?api=1&query=19.43,-99.13").type, "location");
 });
 test("parse: evento", () => {
@@ -101,4 +101,26 @@ test("paleta: encuentra el color principal e ignora blancos y transparentes", ()
   assert.equal(cols.length, 2);
   assert.equal(cols[0], "#C81E28");
   assert.equal(cols[1], "#143CA0");
+});
+
+test("share: el enlace no lleva bg.image ni logo.original subidos", () => {
+  const doc = { type: "url", content: { url: { url: "a.com" } },
+    style: { bg: { image: { src: "data:image/png;base64,AAAA", opacity: 0.3 } } },
+    logo: { src: "data:image/png;base64,BBBB", original: "data:image/png;base64,CCCC", icon: "" } };
+  const back = SC.decodeShare(SC.encodeShare(doc));
+  assert.equal(back.style.bg.image.src, "");
+  assert.equal(back.style.bg.image.opacity, 0.3);
+  assert.equal(back.logo.src, "");
+  assert.equal(back.logo.original, "");
+  const icon = SC.decodeShare(SC.encodeShare(Object.assign({}, doc, { logo: { src: "data:image/svg+xml,a", original: "data:image/svg+xml,a", icon: "wifi" } })));
+  assert.equal(icon.logo.original, "data:image/svg+xml,a");
+});
+
+test("share: con un icono el enlace lleva el original y no el PNG compuesto", () => {
+  const doc = { type: "url", content: { url: { url: "a.com" } }, style: {},
+    logo: { src: "data:image/png;base64," + "A".repeat(5000), original: "data:image/svg+xml,a", icon: "wifi", shape: "circle" } };
+  const back = SC.decodeShare(SC.encodeShare(doc));
+  assert.equal(back.logo.src, "");
+  assert.equal(back.logo.original, "data:image/svg+xml,a");
+  assert.ok(SC.encodeShare(doc).length < 1000);
 });

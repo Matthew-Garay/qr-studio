@@ -60,3 +60,22 @@ test("tamaño mínimo de impresión nunca baja de 2 cm", () => {
   assert.equal(C.minPrintCm(21, 4), 2);
   assert.ok(C.minPrintCm(77, 4) > 3);
 });
+
+test("módulos al 70 % suben el tamaño mínimo y avisan", () => {
+  const r = C.analyze({ fg: ["#000000"], bg: ["#FFFFFF"], ecc: "M", logo: 0, quiet: 4, moduleCount: 29, dotScale: 0.7 });
+  const dots = r.find((c) => c.id === "dots");
+  assert.ok(dots, "falta el aviso de módulos finos");
+  assert.equal(dots.level, "warn");
+  assert.equal(dots.title, "Módulos finos");
+  assert.match(dots.detail, /imprímelo más grande/i);
+  assert.equal(C.minPrintCm(29, 4, 0.7), 2.2);
+  assert.match(r.find((c) => c.id === "density").title, /2.2 cm/);
+});
+
+test("dotScale 1 o 0.8 no añade aviso de módulos finos", () => {
+  for (const s of [1, 0.8, undefined]) {
+    const r = C.analyze({ fg: ["#000000"], bg: ["#FFFFFF"], ecc: "M", logo: 0, quiet: 4, moduleCount: 29, dotScale: s });
+    assert.equal(r.some((c) => c.id === "dots"), false, String(s));
+  }
+  assert.equal(C.minPrintCm(29, 4), 2);
+});

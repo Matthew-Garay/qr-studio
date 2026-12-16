@@ -35,9 +35,10 @@
   const ECC_CAPACITY = { L: 7, M: 15, Q: 25, H: 30 };
   const MODULE_MM = 0.4; // tamaño de módulo cómodo para cámaras de teléfono
 
-  function minPrintCm(moduleCount, quiet) {
-    const cm = ((moduleCount + 2 * quiet) * MODULE_MM) / 10;
-    return Math.max(2, Math.ceil(cm * 10) / 10);
+  // Con módulos más pequeños (dotScale < 1) cada módulo necesita más sitio para verse igual de grande.
+  function minPrintCm(moduleCount, quiet, dotScale = 1) {
+    const cm = ((moduleCount + 2 * quiet) * MODULE_MM) / 10 / (dotScale || 1);
+    return Math.max(2, Math.ceil(Math.round(cm * 1000) / 100) / 10);
   }
 
   // input: { fg: [hex], bg: [hex] | null (transparente), ecc, logo (0..0.5), quiet, moduleCount }
@@ -64,6 +65,19 @@
       }
     }
 
+    // Imagen de fondo: se compara cada color de módulo con la zona menos favorable de la imagen
+    // (la más oscura si los módulos son oscuros, la más clara si son claros).
+    if (o.bgImage) {
+      const fromLuma = (l, hex) => { const lf = luminance(hex); return (Math.max(l, lf) + 0.05) / (Math.min(l, lf) + 0.05); };
+      let worst = Infinity;
+      for (const f of o.fg) worst = Math.min(worst, fromLuma(luminance(f) < o.bgImage.mean ? o.bgImage.p10 : o.bgImage.p90, f));
+      const fix = { label: "Bajar la intensidad", action: "bg-image-soft" };
+      const ratio = worst.toFixed(1).replace(".0", "");
+      if (worst < 3) out.push({ id: "bg-image", level: "bad", title: "Imagen de fondo con poco contraste", detail: "En algunas zonas los módulos se confunden con la imagen (" + ratio + ":1). Baja la intensidad o usa una imagen más suave.", fix });
+      else if (worst < 4.5) out.push({ id: "bg-image", level: "warn", title: "Imagen de fondo con poco contraste", detail: "Se lee con buena luz, pero hay zonas justas (" + ratio + ":1).", fix });
+      else out.push({ id: "bg-image", level: "ok", title: "La imagen de fondo deja leer el código", detail: "Los módulos destacan sobre toda la imagen." });
+    }
+
     // Logo
     if (o.logo > 0) {
       const cap = ECC_CAPACITY[o.ecc] || 15;
@@ -84,7 +98,9 @@
 
     // Densidad
     const n = o.moduleCount;
-    const cm = minPrintCm(n, o.quiet);
+    const scale = o.dotScale || 1;
+    const cm = minPrintCm(n, o.quiet, scale);
+    if (scale < 0.76) out.push({ id: "dots", level: "warn", title: "Módulos finos", detail: "Se leen peor de lejos: imprímelo más grande." });
     if (n > 97) out.push({ id: "density", level: "bad", title: "Demasiado contenido", detail: tr("Con {0} × {0} módulos cuesta leerlo. Acorta el enlace o el texto.", n) });
     else if (n > 57) out.push({ id: "density", level: "warn", title: "Código denso", detail: tr("Imprímelo de al menos {0} cm por lado.", cm) });
     else out.push({ id: "density", level: "ok", title: tr("Tamaño mínimo {0} cm", cm), detail: "Para leerlo a más distancia, cuenta 1 cm por cada 10 cm de distancia." });

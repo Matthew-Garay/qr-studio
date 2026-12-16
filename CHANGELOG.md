@@ -5,14 +5,21 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+### Añadido
+
+- Integradas las mejoras de diseño y exportación de la rama `mejoras-2.1`: degradados de hasta 5 colores, color por esquina, tamaño de módulo, imagen de fondo, logo con recorte y placa, marcos nuevos con subtítulo, icono y seis fuentes, unidades cm/mm/in con ppp, PDF con sangrado, EPS y lote desde CSV con columnas.
+- Los textos nuevos todavía no están traducidos: se muestran en español en todos los idiomas.
+
 ### Corregido
+
+- Las plantillas de tamaño de la hoja de impresión respetan la unidad elegida (cm, mm o in).
 
 - Contraste de las etiquetas de medidas bajo la vista previa (axe-core marcaba infracciones en español, árabe y chino tradicional).
 - La prueba de accesibilidad carga axe-core como archivo externo, porque la política de seguridad de la app bloquea los scripts en línea.
 
 ### Cambiado
 
-- Caché sin conexión `qr-studio-v11`.
+- Caché sin conexión `qr-studio-v12`.
 
 ## [2.4.0] - 2026-12-03
 

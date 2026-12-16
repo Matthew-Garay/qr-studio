@@ -121,10 +121,10 @@ Los de Office y los más hablados del mundo, con árabe y urdu de derecha a izqu
 | SMS | Prepara un mensaje de texto |
 | Llamada | Marca un número |
 | WhatsApp | Abre un chat con un mensaje inicial |
-| Ubicación | Abre un punto en Google Maps o en la app de mapas. Acepta un enlace de Maps y extrae las coordenadas |
-| Evento | Agrega una cita al calendario, con hora o de todo el día |
+| Ubicación | Abre un punto en Google Maps, en iPhone y en Android. Acepta un enlace de Maps y extrae las coordenadas |
+| Evento | Agrega una cita al calendario, con hora o de todo el día (sin hora de fin, dura una hora) |
 | Redes | Lleva a un perfil de Instagram, Facebook, X, TikTok, YouTube, LinkedIn, Telegram, GitHub o Threads |
-| Cripto | Pide un pago en Bitcoin o Litecoin (con cantidad) o comparte una dirección de Ethereum |
+| Cripto | Pide un pago en Bitcoin o Litecoin (con cantidad) o comparte una dirección de Ethereum. Se abre si el teléfono tiene una billetera instalada |
 
 Cada formulario valida lo que escribes y te dice qué falta. Los caracteres especiales se escapan según el formato: una contraseña Wi-Fi con `;` o `:` funciona.
 
@@ -133,11 +133,12 @@ Cada formulario valida lo que escribes y te dice qué falta. Los caracteres espe
 | Área | Opciones |
 | --- | --- |
 | Estilos | 8 estilos listos para empezar con un clic |
-| Forma | 6 tipos de módulo, 6 marcos y 6 centros para las esquinas; silueta cuadrada o circular |
-| Color | Liso, degradado lineal (con ángulo) o radial, en módulos y fondo. Color propio para las esquinas y fondo transparente |
+| Forma | 6 tipos de módulo, 6 marcos y 6 centros para las esquinas; silueta cuadrada o circular. Con Cuadrados y Puntos, tamaño de módulo del 60 al 100 % |
+| Color | Liso, degradado lineal (con ángulo) o radial de 2 a 5 colores con paradas que se arrastran, en módulos y fondo. Color propio para las esquinas (o uno por esquina) y fondo transparente |
+| Imagen de fondo | Detrás del código, con intensidad del 10 al 70 % y aviso si resta contraste |
 | Selector de color | Saturación y brillo, tono, HEX, RGB, HSL, cuentagotas (Chrome y Edge), recientes y contraste en vivo |
-| Logo | Sube una imagen (arrástrala o pégala con `Ctrl` `V`) o elige uno de los 14 iconos incluidos. Ajusta tamaño, separación y despeja los módulos detrás |
-| Marco y texto | Borde, etiqueta arriba o abajo, globo o visor, con texto y colores a elegir |
+| Logo | Sube una imagen (arrástrala o pégala con `Ctrl` `V`) o elige uno de los 14 iconos incluidos. Ajusta tamaño, separación, recorte, placa y borde, y despeja los módulos detrás |
+| Marco y texto | Borde, etiqueta arriba o abajo, globo, visor, tarjeta Wi-Fi, sticker o tarjeta de mesa, con texto, subtítulo, icono, seis fuentes y colores a elegir |
 | Ajustes técnicos | Corrección de errores (L, M, Q, H) y margen libre |
 
 En el campo de cada color también puedes pegar `#1E3A8A`, `rgb(30, 58, 138)`, `30 58 138` o `hsl(224 64% 33%)`.
@@ -155,9 +156,10 @@ Cada aviso trae un botón para corregirlo.
 
 ### Descargar y compartir
 
-- **PNG, JPG y WebP** de 256 a 4096 px.
+- **PNG, JPG y WebP** de 256 a 4096 px, o a un tamaño físico en cm, mm o pulgadas con los ppp guardados en el archivo.
 - **SVG** vectorial, con la fuente del marco incrustada para que se vea igual en cualquier equipo.
-- **PDF** del ancho que indiques en centímetros, a 300 ppp.
+- **PDF** del ancho que indiques, a 300 ppp, con sangrado y marcas de corte opcionales.
+- **EPS** vectorial para imprenta, con el texto convertido en curvas.
 - Copiar la imagen al portapapeles o compartirla desde el móvil.
 
 ### Leer un código
@@ -181,7 +183,7 @@ Un PDF A4 o Carta con todas las copias que quepan del tamaño elegido, con marca
 - **Colores de tu logo**: al subir un logo, propone sus colores para los módulos.
 - **Enlace del diseño**: copia un enlace que abre el estudio con tu diseño configurado. Va en el fragmento `#` de la URL, así que nunca llega a un servidor.
 - **Biblioteca**: guarda tus códigos con miniatura, búscalos, ábrelos, duplícalos, renómbralos y expórtalos o impórtalos en JSON.
-- **Lote**: crea hasta 500 códigos con el mismo diseño desde una lista, un CSV o celdas pegadas desde Excel o Google Sheets, y descárgalos en un ZIP.
+- **Lote**: crea hasta 500 códigos con el mismo diseño desde una lista, celdas pegadas desde Excel o Google Sheets, o un CSV con columnas que rellenan los campos de cualquier tipo, el nombre del archivo y el texto del marco. Las filas con errores se listan y se omiten; hay plantilla CSV para cada tipo. Se descargan en un ZIP (PNG, SVG o EPS).
 - **Deshacer y rehacer** cualquier cambio.
 - Tema claro y oscuro, diseño adaptado a móvil, navegación por teclado e **interfaz en español, inglés, francés o alemán**.
 

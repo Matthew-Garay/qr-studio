@@ -12,20 +12,7 @@
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
   // ---------- valores iniciales ----------
-  const DEFAULT_DOC = {
-    type: "url",
-    content: { url: { url: "https://github.com/Matthew-Garay" } },
-    style: {
-      shape: "square", dots: "rounded", eyeFrame: "extra-rounded", eyeDot: "dot",
-      fill: { mode: "solid", c1: "#17212B", c2: "#2B3BD6", angle: 45 },
-      eyes: { same: true, frame: "#2B3BD6", dot: "#17212B" },
-      bg: { mode: "solid", c1: "#FFFFFF", c2: "#E4E8FF", angle: 135, radius: 4 },
-      ecc: "M", quiet: 4
-    },
-    logo: { src: "", icon: "", size: 0.3, margin: 6, hideDots: true },
-    frame: { type: "none", text: "Escanéame", color: "#17212B", textColor: "#FFFFFF" }
-  };
-  const DEFAULT_PREFS = { format: "png", size: 1024, cm: 5, name: "" };
+  const { DEFAULT_DOC, DEFAULT_PREFS, PRESETS } = window.QRS.defaults;
 
   const DOT_TYPES = [["square", "Cuadrados"], ["rounded", "Redondeados"], ["extra-rounded", "Muy redondeados"], ["dots", "Puntos"], ["classy", "Elegantes"], ["classy-rounded", "Elegantes suaves"]];
   const EYE_FRAME_TYPES = [["square", "Cuadrado"], ["extra-rounded", "Redondeado"], ["dot", "Círculo"], ["dots", "Puntos"], ["classy", "Hoja"], ["rounded", "Suave"]];
@@ -41,16 +28,6 @@
     ["#7A1E3A", "#FBEFF2"], ["#7A4206", "#FFF4E0"], ["#0E5A6B", "#E8F5F7"], ["#3A2A6B", "#F2EFFA"]
   ];
   const FRAME_CHIPS = ["Escanéame", "Ver menú", "Wi-Fi gratis", "Sígueme", "Paga aquí", "Guárdame"];
-  const PRESETS = [
-    { name: "Clásico", style: { shape: "square", dots: "square", eyeFrame: "square", eyeDot: "square", fill: { mode: "solid", c1: "#000000" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 0 } }, frame: { type: "none" } },
-    { name: "Tinta", style: { shape: "square", dots: "rounded", eyeFrame: "extra-rounded", eyeDot: "dot", fill: { mode: "solid", c1: "#17212B" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 4 } }, frame: { type: "none" } },
-    { name: "Puntos", style: { shape: "square", dots: "dots", eyeFrame: "extra-rounded", eyeDot: "dot", fill: { mode: "solid", c1: "#2B3BD6" }, eyes: { same: false, frame: "#17212B", dot: "#2B3BD6" }, bg: { mode: "solid", c1: "#F1F3FF", radius: 8 } }, frame: { type: "none" } },
-    { name: "Atardecer", style: { shape: "square", dots: "classy-rounded", eyeFrame: "extra-rounded", eyeDot: "dot", fill: { mode: "linear", c1: "#B3124F", c2: "#D35400", angle: 45 }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFF7F0", radius: 6 } }, frame: { type: "none" } },
-    { name: "Bosque", style: { shape: "square", dots: "extra-rounded", eyeFrame: "dot", eyeDot: "dot", fill: { mode: "solid", c1: "#1F5135" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 3 } }, frame: { type: "label-bottom", color: "#1F5135", textColor: "#FFFFFF" } },
-    { name: "Océano", style: { shape: "square", dots: "rounded", eyeFrame: "extra-rounded", eyeDot: "extra-rounded", fill: { mode: "radial", c1: "#0E6E7A", c2: "#0B2F73" }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 6 } }, frame: { type: "bubble", color: "#0B2F73", textColor: "#FFFFFF" } },
-    { name: "Visor", style: { shape: "square", dots: "classy", eyeFrame: "square", eyeDot: "square", fill: { mode: "solid", c1: "#262626" }, eyes: { same: true }, bg: { mode: "transparent", radius: 0 } }, frame: { type: "viewfinder", color: "#262626" } },
-    { name: "Circular", style: { shape: "circle", dots: "dots", eyeFrame: "dot", eyeDot: "dot", fill: { mode: "linear", c1: "#4A1D96", c2: "#2B3BD6", angle: 90 }, eyes: { same: true }, bg: { mode: "solid", c1: "#FFFFFF", radius: 50 } }, frame: { type: "none" } }
-  ];
   const SAMPLE = "https://qr.studio/muestra";
 
   // ---------- almacenamiento seguro ----------
@@ -73,7 +50,19 @@
   // Todo diseño que llega de fuera (almacenamiento o archivo importado) pasa por aquí.
   const cleanDoc = (d) => S.sanitizeDoc(d, DEFAULT_DOC, Object.keys(E.TYPES));
   let doc = cleanDoc(store.get(K.doc, null) || DEFAULT_DOC);
-  const prefs = Object.assign({}, DEFAULT_PREFS, store.get(K.prefs, {}));
+  const prefs = (() => {
+    const saved = store.get(K.prefs, {}) || {};
+    const p = Object.assign({}, DEFAULT_PREFS, saved);
+    // Preferencias 2.0: el ancho del PDF estaba en «cm».
+    if (saved.physical == null && saved.cm) { p.physical = Number(saved.cm) || 5; p.unit = "cm"; }
+    if (![72, 300, 600].includes(Number(p.dpi))) p.dpi = 72;
+    if (!["cm", "mm", "in"].includes(p.unit)) p.unit = "cm";
+    if (p.format === "webp" && p.dpi > 72) p.dpi = 72;
+    return p;
+  })();
+  const Un = window.QRS.units;
+  const MAX_PX = 6000;
+  const TOO_BIG = "Demasiado grande: baja el tamaño o los ppp.";
   let currentLibId = null;
 
   // ---------- utilidades de rutas ----------
@@ -360,7 +349,7 @@
     if (!m) return true;
     const v = getPath(doc, m[1]);
     if (!m[2]) return !!v;
-    const eq = String(v) === m[3];
+    const eq = m[3].split(",").includes(String(v)); // «=linear,radial» admite varios valores
     return m[2] === "=" ? eq : !eq;
   }
 
@@ -368,7 +357,7 @@
   // Devuelve todos los colores con los que compite (en un degradado, ambos extremos):
   // el selector muestra el peor contraste, igual que las comprobaciones de legibilidad.
   function contrastPartner(path) {
-    const paint = (f) => (f.mode === "transparent" ? ["#FFFFFF"] : f.mode === "solid" ? [f.c1] : [f.c1, f.c2]);
+    const paint = (f) => (f.mode === "transparent" ? ["#FFFFFF"] : f.mode === "solid" ? [f.c1] : f.stops.map((x) => x.color));
     if (path.startsWith("style.fill") || path.startsWith("style.eyes")) return { get: () => paint(doc.style.bg), label: "el fondo" };
     if (path.startsWith("style.bg")) return { get: () => paint(doc.style.fill), label: "los módulos" };
     if (path === "frame.textColor") return { get: () => [doc.frame.color], label: "el marco" };
@@ -405,6 +394,22 @@
       hex.addEventListener("input", () => { if (K.isComplete(hex.value)) commit(path, K.parseColor(hex.value)); });
       hex.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); apply(); } });
       hex.addEventListener("blur", apply);
+    });
+  }
+
+  // Editores de degradado (módulos y fondo). Cada gesto de arrastre es un solo paso de deshacer.
+  const gradEditors = [];
+  function buildGradientEditors() {
+    $$(".grad[data-grad]").forEach((el) => {
+      const path = el.dataset.grad;
+      const partner = contrastPartner(path);
+      gradEditors.push(window.QRS.gradientEditor.mount(el, {
+        label: el.dataset.label,
+        get: () => getPath(doc, path + ".stops"),
+        set: (stops, key) => commitMany(key, (d) => { setPath(d, path + ".stops", stops); }),
+        contrastWith: partner ? partner.get : null,
+        contrastLabel: partner ? partner.label : ""
+      }));
     });
   }
 
@@ -447,22 +452,34 @@
       if (document.activeElement !== hex) hex.value = v.toUpperCase();
     });
     $$("[data-show]").forEach((el) => { el.hidden = !evalShow(el.dataset.show); });
-    const frameHasText = R.FRAMES[doc.frame.type] && R.FRAMES[doc.frame.type].text;
-    $$("[data-show-text]").forEach((el) => { el.hidden = !frameHasText; });
+    gradEditors.forEach((g) => g.sync());
+    const fr = R.FRAMES[doc.frame.type] || {};
+    $$("[data-show-text]").forEach((el) => { el.hidden = !fr.text; });
+    $$("[data-show-text2]").forEach((el) => { el.hidden = !fr.text2; });
+    $$("[data-show-icon]").forEach((el) => { el.hidden = !fr.icon; });
+    $("#showPasswordRow").hidden = !(doc.frame.type === "wifi-card" && doc.type === "wifi");
 
     for (const [id, path] of [["#dotTiles", "style.dots"], ["#eyeFrameTiles", "style.eyeFrame"], ["#eyeDotTiles", "style.eyeDot"], ["#frameTiles", "frame.type"]]) {
       $$(".tile", $(id)).forEach((t) => t.setAttribute("aria-pressed", getPath(doc, path) === t.dataset.value));
     }
     $$(".icon-pick").forEach((b) => b.setAttribute("aria-pressed", doc.logo.icon === b.dataset.iconName && !!doc.logo.src));
 
+    const scalable = R.canScale(doc.style);
+    $("#dotScale").disabled = !scalable;
+    $("#dotScaleNote").hidden = scalable;
+    $("#dotScaleNote").textContent = doc.style.shape === "circle" ? "No disponible con la silueta circular." : "Disponible con Cuadrados y Puntos.";
     $("#eccNote").textContent = ECC_NOTES[doc.style.ecc];
     $("#logoCurrent").hidden = !doc.logo.src;
-    if (doc.logo.src) $("#logoThumb").src = doc.logo.src;
+    $("#bgImageCurrent").hidden = !doc.style.bg.image.src;
+    $("#bgImageDrop").hidden = !!doc.style.bg.image.src;
+    if (doc.style.bg.image.src && $("#bgImageThumb").src !== doc.style.bg.image.src) $("#bgImageThumb").src = doc.style.bg.image.src;
+    if (doc.logo.original) $("#logoThumb").src = doc.logo.original;
+    $("#logoBorderColor").hidden = !(doc.logo.border.width > 0);
 
     // resúmenes de cada sección
     const dl = DOT_TYPES.find((d) => d[0] === doc.style.dots);
     $("#sumShape").textContent = (dl ? dl[1] : "") + (doc.style.shape === "circle" ? ", circular" : "");
-    const paintCss = (f) => (f.mode === "transparent" ? "repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/8px 8px" : f.mode === "solid" ? f.c1 : "linear-gradient(135deg," + f.c1 + "," + f.c2 + ")");
+    const paintCss = (f) => (f.mode === "transparent" ? "repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/8px 8px" : f.mode === "solid" ? f.c1 : "linear-gradient(135deg," + f.stops.map((x) => x.color + " " + Math.round(x.offset * 100) + "%").join(",") + ")");
     const swatches = [doc.style.fill, doc.style.bg].map((f) => {
       const s = document.createElement("span");
       s.className = "sum-swatch";
@@ -498,31 +515,42 @@
         b.addEventListener("click", () => commit(path, value));
         box.appendChild(b);
         const d = clone(DEFAULT_DOC);
-        d.style.fill = { mode: "solid", c1: "#17212B" };
-        d.style.eyes.same = true;
+        d.style.fill = Object.assign(d.style.fill, { mode: "solid", c1: "#17212B" });
+        d.style.eyes.mode = "same";
         apply(d, value);
         R.tile(d, SAMPLE).then((src) => { $("img", b).src = src; }).catch(() => {});
       }
     }
   }
 
-  function frameGlyph(type) {
-    const qr = (x, y, s) => {
-      const f = s * 0.3;
-      return '<g fill="currentColor"><rect x="' + x + '" y="' + y + '" width="' + f + '" height="' + f + '" rx="1"/><rect x="' + (x + s - f) + '" y="' + y + '" width="' + f + '" height="' + f + '" rx="1"/><rect x="' + x + '" y="' + (y + s - f) + '" width="' + f + '" height="' + f + '" rx="1"/><rect x="' + (x + s * 0.45) + '" y="' + (y + s * 0.45) + '" width="' + s * 0.18 + '" height="' + s * 0.18 + '"/><rect x="' + (x + s * 0.72) + '" y="' + (y + s * 0.72) + '" width="' + s * 0.28 + '" height="' + s * 0.28 + '" rx="1"/></g>';
+  // Botones de fuente: cada nombre se ve en su fuente en cuanto se carga (al abrir «Marco y texto»).
+  function buildFontGrid() {
+    const box = $("#fontGrid");
+    for (const f of window.QRS.fonts.LIST) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "font-pick";
+      b.dataset.bind = "frame.font";
+      b.dataset.value = f.id;
+      b.textContent = f.label;
+      box.appendChild(b);
+    }
+    const sect = $('[data-sect="frame"]');
+    const preview = () => {
+      for (const f of window.QRS.fonts.LIST) {
+        window.QRS.fonts.load(f.id).then(() => {
+          const b = $('.font-pick[data-value="' + f.id + '"]', box);
+          b.style.fontFamily = "'" + f.family + "', sans-serif";
+          b.style.fontWeight = f.weight;
+          if (f.uiSize) b.style.fontSize = f.uiSize + "px";
+        }).catch(() => {});
+      }
     };
-    const card = (x, y, s) => '<rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" rx="2" fill="#fff"/>' + qr(x + 3, y + 3, s - 6);
-    const body = {
-      none: '<rect x="12" y="12" width="32" height="32" rx="2" fill="#fff" stroke="currentColor" stroke-opacity=".2"/>' + qr(15, 15, 26),
-      border: '<rect x="8" y="8" width="40" height="40" rx="6" fill="currentColor"/>' + card(12, 12, 32),
-      "label-bottom": '<rect x="10" y="4" width="36" height="48" rx="5" fill="currentColor"/>' + card(13, 7, 30) + '<rect x="18" y="42" width="20" height="4" rx="2" fill="#fff"/>',
-      "label-top": '<rect x="10" y="4" width="36" height="48" rx="5" fill="currentColor"/>' + card(13, 19, 30) + '<rect x="18" y="10" width="20" height="4" rx="2" fill="#fff"/>',
-      bubble: '<rect x="10" y="3" width="36" height="36" rx="5" fill="currentColor"/>' + card(13, 6, 30) + '<path d="M25 44l3-4 3 4z" fill="currentColor"/><rect x="13" y="43" width="30" height="10" rx="5" fill="currentColor"/><rect x="19" y="46.5" width="18" height="3" rx="1.5" fill="#fff"/>',
-      viewfinder: '<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 16V9h7M40 9h7v7M9 34v7h7M47 34v7h-7"/></g>' + card(13, 13, 30) + '<rect x="16" y="48" width="24" height="3.5" rx="1.75" fill="currentColor"/>'
-    };
-    return '<svg viewBox="0 0 56 56" aria-hidden="true">' + body[type] + "</svg>";
+    if (sect.open) preview();
+    else sect.addEventListener("toggle", () => { if (sect.open) preview(); }, { once: true });
   }
 
+  // Miniaturas de marco dibujadas con el mismo motor, sobre un código de muestra.
   function buildFrameTiles() {
     const box = $("#frameTiles");
     for (const [value, f] of Object.entries(R.FRAMES)) {
@@ -530,10 +558,32 @@
       b.type = "button";
       b.className = "tile";
       b.dataset.value = value;
-      b.innerHTML = frameGlyph(value) + "<span></span>";
+      b.innerHTML = '<img alt=""><span></span>';
       $("span", b).textContent = f.label;
-      b.addEventListener("click", () => commit("frame.type", value));
+      b.addEventListener("click", () => commitMany("frame-type", (d) => {
+        d.frame.type = value;
+        // La tarjeta Wi-Fi propone su título e icono si el texto sigue siendo el predeterminado.
+        if (value === "wifi-card") {
+          if (!d.frame.text || d.frame.text === DEFAULT_DOC.frame.text) d.frame.text = "Wi-Fi gratis";
+          if (!d.frame.icon) d.frame.icon = "wifi";
+        }
+      }));
       box.appendChild(b);
+      const d = clone(DEFAULT_DOC);
+      d.style.quiet = 2;
+      Object.assign(d.frame, { type: value, text: value === "wifi-card" ? "Wi-Fi" : value === "table-tent" ? "Menú" : "Escanéame", text2: "" });
+      R.compose(d, SAMPLE).then((out) => { $("img", b).src = R.svgDataUrl(out.svg); }).catch(() => {});
+    }
+    const icons = $("#frameIcons");
+    for (const name of ["", ...I.LOGO_SET]) {
+      const c = document.createElement("button");
+      c.type = "button";
+      c.className = "icon-pick";
+      c.dataset.bind = "frame.icon";
+      c.dataset.value = name;
+      c.setAttribute("aria-label", name ? "Icono " + name : "Sin icono");
+      c.innerHTML = name ? I.svg(name) : '<span class="no-icon">—</span>';
+      icons.appendChild(c);
     }
     const chips = $("#frameChips");
     for (const text of FRAME_CHIPS) {
@@ -587,7 +637,7 @@
       b.innerHTML = '<span style="background:' + bg + '"></span><span style="background:' + fg + '"></span>';
       b.addEventListener("click", () => commitMany("palette", (d) => {
         d.style.fill.mode = "solid"; d.style.fill.c1 = fg;
-        d.style.eyes.same = true;
+        d.style.eyes.mode = "same";
         if (d.style.bg.mode !== "transparent") { d.style.bg.mode = "solid"; d.style.bg.c1 = bg; }
         if (d.frame.type !== "none") d.frame.color = fg;
       }));
@@ -609,14 +659,14 @@
       b.innerHTML = I.svg(name);
       b.addEventListener("click", () => commitMany("logo", (d) => {
         d.logo.icon = name;
-        d.logo.src = iconLogo(name);
+        d.logo.src = d.logo.original = iconLogo(name);
         if (d.style.ecc === "L" || d.style.ecc === "M") d.style.ecc = "Q";
       }));
       box.appendChild(b);
     }
   }
   function iconLogo(name) {
-    const c = doc.style.eyes.same ? doc.style.fill.c1 : doc.style.eyes.frame;
+    const c = doc.style.eyes.mode === "same" ? doc.style.fill.c1 : doc.style.eyes.mode === "each" ? doc.style.eyes.corners[0].frame : doc.style.eyes.frame;
     return I.logoDataUrl(name, c, C.luminance(c) > 0.45 ? "#17212B" : "#FFFFFF");
   }
 
@@ -635,7 +685,7 @@
       let src = await readAsDataURL(file);
       if (!(file.type === "image/svg+xml" && file.size < 300 * 1024)) src = await shrinkImage(src, 640);
       commitMany("logo", (d) => {
-        d.logo.src = src;
+        d.logo.src = d.logo.original = src;
         d.logo.icon = "";
         if (d.style.ecc === "L" || d.style.ecc === "M") d.style.ecc = "H";
       });
@@ -645,25 +695,80 @@
       toast("No se pudo abrir la imagen. Prueba con otro archivo.", { error: true });
     }
   }
-  function shrinkImage(src, max) {
+  // Reduce la imagen a `max` px de lado. Las muy grandes (más de 25 MP) se reducen en dos pasos
+  // para no bloquear la página. Con `photo`, se guarda en WebP (o JPEG) para no llenar el almacenamiento.
+  function shrinkImage(src, max, photo) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
-        const s = Math.min(1, max / Math.max(img.naturalWidth || max, img.naturalHeight || max));
+        let source = img;
+        let w = img.naturalWidth || max, h = img.naturalHeight || max;
+        if (w * h > 25e6) {
+          const k = Math.sqrt(16e6 / (w * h));
+          const mid = document.createElement("canvas");
+          mid.width = Math.round(w * k); mid.height = Math.round(h * k);
+          mid.getContext("2d").drawImage(img, 0, 0, mid.width, mid.height);
+          source = mid; w = mid.width; h = mid.height;
+        }
+        const s = Math.min(1, max / Math.max(w, h));
         const c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round((img.naturalWidth || max) * s));
-        c.height = Math.max(1, Math.round((img.naturalHeight || max) * s));
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL("image/png"));
+        c.width = Math.max(1, Math.round(w * s));
+        c.height = Math.max(1, Math.round(h * s));
+        c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
+        if (!photo) return resolve(c.toDataURL("image/png"));
+        const webp = c.toDataURL("image/webp", 0.85);
+        const IS = window.QRS.imagestats;
+        const fmt = IS.photoFormat(webp.startsWith("data:image/webp"), IS.hasAlpha(c.getContext("2d").getImageData(0, 0, c.width, c.height).data));
+        resolve(fmt === "webp" ? webp : fmt === "png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.85));
       };
       img.onerror = reject;
       img.src = src;
     });
   }
 
+  async function useBgImageFile(file) {
+    if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) { toast("Usa una imagen PNG, JPG o WebP para el fondo.", { error: true }); return; }
+    if (file.size > 40 * 1024 * 1024) { toast("La imagen pesa más de 40 MB. Usa una más ligera.", { error: true }); return; }
+    try {
+      const url = URL.createObjectURL(file);
+      const src = await shrinkImage(url, 1600, true).finally(() => URL.revokeObjectURL(url));
+      commitMany("bg-image", (d) => { d.style.bg.image.src = src; });
+    } catch (e) {
+      console.error(e);
+      toast("No se pudo abrir la imagen. Prueba con otro archivo.", { error: true });
+    }
+  }
+
+  // Luminancia de la imagen de fondo ya atenuada, para el aviso de contraste. Se calcula sobre 64×64.
+  let bgStats = { key: "", value: null };
+  function bgStatsKey() {
+    const b = doc.style.bg;
+    if (!b.image.src || b.mode === "transparent") return "";
+    const base = b.mode === "solid" ? b.c1 : b.stops[0].color;
+    return b.image.src.length + ":" + b.image.src.slice(-48) + ":" + b.image.opacity + ":" + base;
+  }
+  async function refreshBgStats() {
+    const key = bgStatsKey();
+    if (key === bgStats.key) return;
+    bgStats = { key, value: null };
+    if (!key) return;
+    try {
+      const b = doc.style.bg;
+      const img = await R.loadImage(b.image.src);
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, 64, 64);
+      const value = window.QRS.imagestats.lumaStats(ctx.getImageData(0, 0, 64, 64).data, b.image.opacity, b.mode === "solid" ? b.c1 : b.stops[0].color);
+      if (bgStats.key === key) { bgStats.value = value; renderChecks(); }
+    } catch (e) { console.error(e); }
+  }
+
   function wireLogo() {
     $("#logoFile").addEventListener("change", (e) => { useLogoFile(e.target.files[0]); e.target.value = ""; });
-    $("#logoRemove").addEventListener("click", () => commitMany("logo", (d) => { d.logo.src = ""; d.logo.icon = ""; }));
+    $("#bgImageFile").addEventListener("change", (e) => { useBgImageFile(e.target.files[0]); e.target.value = ""; });
+    $("#bgImageRemove").addEventListener("click", () => commitMany("bg-image", (d) => { d.style.bg.image.src = ""; }));
+    $("#logoRemove").addEventListener("click", () => commitMany("logo", (d) => { d.logo.src = ""; d.logo.original = ""; d.logo.icon = ""; }));
     const mat = $("#mat");
     let depth = 0;
     const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
@@ -695,10 +800,28 @@
   // DIBUJO Y COMPROBACIONES
   // =====================================================================
   let renderSeq = 0;
+  let fontWarned = false;
   let lastOut = null, lastBuilt = null, lastVerify = null, everRendered = false;
   let renderTimer = 0;
   function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(renderNow, 80); }
   const scheduleVerify = debounce(runVerify, 450);
+
+  // El logo que se dibuja (logo.src) sale del original con su forma, placa y borde.
+  // Se recompone solo cuando cambia algo de eso; no es un paso de deshacer aparte.
+  let logoKey = "";
+  async function composeLogo() {
+    const L = doc.logo;
+    if (!L.original) { logoKey = ""; return; }
+    const key = L.original + "|" + JSON.stringify([L.shape, L.plate, L.border]);
+    if (key === logoKey && L.src) return;
+    try {
+      L.src = await window.QRS.logo.compose(L.original, { shape: L.shape, plate: L.plate, border: L.border });
+      logoKey = key;
+    } catch (e) {
+      console.error(e);
+      L.src = L.original;
+    }
+  }
 
   // Dibuja ya (cancelando el pendiente). Al terminar, lastOut corresponde al estado actual.
   async function renderNow() {
@@ -709,7 +832,9 @@
     showFieldErrors(built.errors);
     updateRaw(built);
 
-    if (doc.logo.icon && doc.logo.src) doc.logo.src = iconLogo(doc.logo.icon);
+    if (doc.logo.icon && doc.logo.src) doc.logo.original = iconLogo(doc.logo.icon);
+    await composeLogo();
+    if (seq !== renderSeq) return;
 
     if (!built.valid) {
       const first = Object.values(built.errors)[0];
@@ -724,6 +849,7 @@
       out.data = built.data; // lo que debe leer la prueba de lectura para esta imagen
       lastOut = out;
       everRendered = true;
+      if (out.fontFallback && !fontWarned) { fontWarned = true; toast("No se pudo cargar la fuente; se usa la predeterminada.", { error: true }); }
       const img = $("#preview");
       img.src = R.svgDataUrl(out.svg);
       img.alt = tr("Código QR: {0}", built.label);
@@ -768,13 +894,13 @@
 
   function colorsForChecks() {
     const st = doc.style;
-    const fg = [st.fill.c1];
-    if (st.fill.mode !== "solid") fg.push(st.fill.c2);
-    if (!st.eyes.same) fg.push(st.eyes.frame, st.eyes.dot);
+    const fg = st.fill.mode === "solid" ? [st.fill.c1] : st.fill.stops.map((s) => s.color);
+    if (st.eyes.mode === "custom") fg.push(st.eyes.frame, st.eyes.dot);
+    if (st.eyes.mode === "each") st.eyes.corners.forEach((c) => fg.push(c.frame, c.dot));
     let bg;
-    const filledFrame = ["border", "label-bottom", "label-top", "bubble"].includes(doc.frame.type);
+    const filledFrame = ["border", "label-bottom", "label-top", "bubble", "wifi-card", "table-tent", "sticker"].includes(doc.frame.type);
     if (st.bg.mode === "transparent") bg = filledFrame ? ["#FFFFFF"] : null;
-    else bg = st.bg.mode === "solid" ? [st.bg.c1] : [st.bg.c1, st.bg.c2];
+    else bg = st.bg.mode === "solid" ? [st.bg.c1] : st.bg.stops.map((s) => s.color);
     return { fg, bg };
   }
 
@@ -786,7 +912,10 @@
       return;
     }
     const { fg, bg } = colorsForChecks();
-    const items = C.analyze({ fg, bg, ecc: doc.style.ecc, logo: doc.logo.src ? doc.logo.size : 0, quiet: doc.style.quiet, moduleCount: lastOut.moduleCount });
+    const dotScale = R.canScale(doc.style) ? doc.style.dotScale : 1;
+    if (bgStatsKey() !== bgStats.key) refreshBgStats();
+    const bgImage = bgStatsKey() && bgStats.value ? bgStats.value : null;
+    const items = C.analyze({ fg, bg, ecc: doc.style.ecc, logo: doc.logo.src ? doc.logo.size : 0, quiet: doc.style.quiet, moduleCount: lastOut.moduleCount, dotScale, bgImage });
     list.appendChild(checkItem(readingCheck()));
     items.forEach((c) => list.appendChild(checkItem(c)));
   }
@@ -823,10 +952,11 @@
     commitMany("fix-" + action, (d) => {
       if (action === "ecc-h") d.style.ecc = "H";
       if (action === "quiet-4") d.style.quiet = 4;
+      if (action === "bg-image-soft") d.style.bg.image.opacity = 0.2;
       if (action === "colors-default") {
         d.style.fill = Object.assign(d.style.fill, { mode: "solid", c1: "#17212B" });
         d.style.bg = Object.assign(d.style.bg, { mode: "solid", c1: "#FFFFFF" });
-        d.style.eyes.same = true;
+        d.style.eyes.mode = "same";
       }
       if (action === "colors-swap") swapColors(d);
     });
@@ -835,7 +965,7 @@
     const f = d.style.fill, b = d.style.bg;
     if (b.mode === "transparent") b.mode = "solid";
     [f.c1, b.c1] = [b.c1, f.c1];
-    [f.c2, b.c2] = [b.c2, f.c2];
+    [f.stops, b.stops] = [b.stops, f.stops];
   }
 
   async function runVerify() {
@@ -869,13 +999,23 @@
   // =====================================================================
   // EXPORTAR
   // =====================================================================
-  const FORMAT_LABEL = { png: "PNG", jpg: "JPG", webp: "WebP", svg: "SVG", pdf: "PDF" };
+  const FORMAT_LABEL = { png: "PNG", jpg: "JPG", webp: "WebP", svg: "SVG", pdf: "PDF", eps: "EPS" };
   function syncExportUI() {
     $$("[data-pref=format]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.value === prefs.format));
     const raster = ["png", "jpg", "webp"].includes(prefs.format);
-    $("#sizeField").hidden = !raster;
-    $("#cmField").hidden = prefs.format !== "pdf";
-    $("#vectorNote").hidden = prefs.format !== "svg";
+    const printRaster = raster && prefs.format !== "webp" && prefs.dpi > 72;
+    $("#dpiField").hidden = !(prefs.format === "png" || prefs.format === "jpg");
+    $("#sizeField").hidden = !raster || printRaster;
+    $("#physField").hidden = !(printRaster || prefs.format === "pdf" || prefs.format === "eps");
+    // WebP no guarda ppp: solo se ofrece en modo Pantalla.
+    $('[data-pref=format][data-value="webp"]').hidden = prefs.dpi > 72;
+    const isPdf = prefs.format === "pdf";
+    const outer = window.QRS.bleed.outerColor(doc);
+    $("#bleedField").hidden = $("#marksField").hidden = !isPdf;
+    $("#exportBleed").disabled = !outer;
+    $("#bleedNote").hidden = !isPdf || !!outer;
+    $("#vectorNote").hidden = prefs.format !== "svg" && prefs.format !== "eps";
+    $("#vectorNote").textContent = prefs.format === "eps" ? "Vectorial, con el texto en curvas: listo para imprenta" : "Vectorial: nítido a cualquier tamaño";
     $("#downloadBtn span").textContent = "Descargar " + FORMAT_LABEL[prefs.format];
     const ok = !!lastOut;
     ["#downloadBtn", "#copyBtn", "#shareBtn", "#saveBtn"].forEach((s) => { $(s).disabled = !ok; });
@@ -884,7 +1024,7 @@
   const savePrefs = debounce(() => store.set(K.prefs, prefs), 300);
 
   function slug(s) {
-    return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
       .replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
   }
   function autoName() {
@@ -905,28 +1045,108 @@
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
-  async function makeFile(fmt) {
+  // opts.screen: tamaño de pantalla (compartir), sin los ajustes de imprenta del panel.
+  async function makeFile(fmt, opts = {}) {
     const out = lastOut;
     const base = fileBase();
     if (fmt === "svg") return new File([out.svg], base + ".svg", { type: "image/svg+xml" });
+    if (fmt === "eps") return new File([await epsText(out, doc, base)], base + ".eps", { type: "application/postscript" });
     if (fmt === "pdf") {
       if (!window.jspdf) throw new Error("El módulo de PDF aún se está cargando. Inténtalo de nuevo.");
-      const wMm = Math.max(10, Math.min(600, Number(prefs.cm) * 10 || 50));
+      const wMm = Math.max(10, Math.min(600, Un.toMm(prefs.physical, prefs.unit) || 50));
       const hMm = (wMm * out.height) / out.width;
       const px = Math.min(4000, Math.max(600, Math.round((wMm / 25.4) * 300)));
       const canvas = await R.rasterize(out, px, null);
-      const pdf = new window.jspdf.jsPDF({ unit: "mm", format: [wMm, hMm], orientation: hMm > wMm ? "portrait" : "landscape" });
+      // Sangrado: el color exterior del diseño se extiende más allá del corte; las marcas van fuera.
+      const outer = window.QRS.bleed.outerColor(doc);
+      const bleedMm = outer ? Number(prefs.bleedMm) || 0 : 0;
+      const box = window.QRS.bleed.pageBox({ wMm, hMm, bleedMm, marks: !!prefs.cropMarks });
+      const pdf = new window.jspdf.jsPDF({ unit: "mm", format: [box.pageW, box.pageH], orientation: box.pageH > box.pageW ? "portrait" : "landscape" });
       pdf.setProperties({ title: base, creator: "QR Studio" });
-      pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, wMm, hMm, undefined, "FAST");
+      if (bleedMm) {
+        pdf.setFillColor(outer);
+        pdf.rect(box.artX - bleedMm, box.artY - bleedMm, wMm + 2 * bleedMm, hMm + 2 * bleedMm, "F");
+      }
+      pdf.addImage(canvas.toDataURL("image/png"), "PNG", box.artX, box.artY, wMm, hMm, undefined, "FAST");
+      if (box.marks.length) {
+        pdf.setDrawColor(0, 0, 0);
+        pdf.setLineWidth(0.25 * 25.4 / 72); // 0,25 pt
+        for (const m of box.marks) pdf.line(m.x1, m.y1, m.x2, m.y2);
+      }
       return new File([pdf.output("blob")], base + ".pdf", { type: "application/pdf" });
     }
-    const size = Number(prefs.size) || 1024;
+    const dpiOn = !opts.screen && fmt !== "webp" && prefs.dpi > 72;
+    const size = opts.screen ? 1024 : dpiOn ? Un.pxFor(prefs.physical, prefs.unit, prefs.dpi) : Number(prefs.size) || 1024;
+    if (Math.max(size, (size * out.height) / out.width) > MAX_PX) throw new Error(TOO_BIG);
     const mime = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" }[fmt];
     const canvas = await R.rasterize(out, size, fmt === "jpg" ? "#FFFFFF" : null);
-    let blob = await R.canvasToBlob(canvas, mime, 0.95);
+    // Si el lienzo no se puede convertir (Safari en iPhone limita su área), un aviso claro en vez de una imagen en blanco.
+    let blob = await R.canvasToBlob(canvas, mime, 0.95).catch(() => { throw new Error(TOO_BIG); });
     let ext = fmt;
     if (blob.type !== mime) { ext = "png"; toast("Tu navegador no crea WebP; se descargó en PNG."); }
+    if (dpiOn && (blob.type === "image/png" || blob.type === "image/jpeg")) {
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const D = window.QRS.dpi;
+      blob = new Blob([blob.type === "image/png" ? D.setPngDpi(bytes, prefs.dpi) : D.setJpegDpi(bytes, prefs.dpi)], { type: blob.type });
+    }
     return new File([blob], base + "." + ext, { type: blob.type });
+  }
+
+  // ---------- EPS ----------
+  // opentype.js (170 KB) solo se descarga la primera vez que alguien exporta en EPS.
+  let opentypeReady = null;
+  function loadOpentype() {
+    if (window.opentype) return Promise.resolve();
+    if (!opentypeReady) {
+      opentypeReady = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "./js/vendor/opentype.min.js";
+        s.onload = resolve;
+        s.onerror = () => { opentypeReady = null; reject(new Error("No se pudo cargar el módulo de EPS. Revisa la conexión e inténtalo de nuevo.")); };
+        document.head.appendChild(s);
+      });
+    }
+    return opentypeReady;
+  }
+  const epsFonts = {};
+  async function epsFont(family) {
+    const f = window.QRS.fonts.LIST.find((x) => x.family === family) || window.QRS.fonts.LIST[0];
+    if (!epsFonts[f.id]) {
+      await loadOpentype();
+      epsFonts[f.id] = window.QRS.fonts.woffBuffer(f.id).then((buf) => window.opentype.parse(buf));
+      epsFonts[f.id].catch(() => { delete epsFonts[f.id]; });
+    }
+    return epsFonts[f.id];
+  }
+  // Color sobre el que se mezclan las imágenes (EPS no tiene transparencia).
+  function epsBase(d) {
+    const bg = d.style.bg;
+    return bg.mode === "transparent" ? "#FFFFFF" : bg.mode === "solid" ? bg.c1 : bg.stops[0].color;
+  }
+  // EPS no tiene transparencia: con un degradado de fondo y una imagen encima, la tarjeta (fondo + imagen)
+  // se convierte en una sola imagen para que el degradado se siga viendo a través de la foto.
+  async function flattenCard(svg, d) {
+    const bg = d.style.bg;
+    if (bg.mode === "solid" || bg.mode === "transparent" || !bg.image.src) return svg;
+    const doc2 = new DOMParser().parseFromString(svg, "image/svg+xml");
+    const g = doc2.getElementById("qrs-card");
+    const rect = g && g.querySelector("rect");
+    if (!rect) return svg;
+    const x = rect.getAttribute("x"), y = rect.getAttribute("y"), w = rect.getAttribute("width"), h = rect.getAttribute("height");
+    const defs = doc2.querySelector("defs");
+    const ser = new XMLSerializer();
+    const cardSvg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + w + '" height="' + h + '" viewBox="' + x + " " + y + " " + w + " " + h + '">' +
+      (defs ? ser.serializeToString(defs) : "") + ser.serializeToString(g) + "</svg>";
+    const canvas = await R.rasterize({ svg: cardSvg, width: Number(w), height: Number(h) }, 1200, null);
+    const img = doc2.createElementNS("http://www.w3.org/2000/svg", "image");
+    for (const [k, v] of [["href", canvas.toDataURL("image/png")], ["x", x], ["y", y], ["width", w], ["height", h], ["preserveAspectRatio", "none"]]) img.setAttribute(k, v);
+    g.replaceChildren(img);
+    return ser.serializeToString(doc2.documentElement);
+  }
+  async function epsText(out, d, title) {
+    await loadOpentype();
+    const widthPt = (Un.toMm(prefs.physical, prefs.unit) / 25.4) * 72;
+    return window.QRS.eps.fromSvg(await flattenCard(out.svg, d), { widthPt, getFont: epsFont, baseColor: epsBase(d), title });
   }
 
   // Antes de exportar, dibuja con el estado actual para no usar una imagen desfasada.
@@ -941,8 +1161,22 @@
     return false;
   }
 
+  // Si la prueba de lectura falló, pregunta antes de exportar. Avisa, no bloquea.
+  async function confirmReadable() {
+    if (!lastOut) return true;
+    let v = lastVerify;
+    if (!v || v.state === "wait") v = (await runVerify()) || lastVerify;
+    if (!v || v.state !== "done" || v.ok !== false) return true;
+    const dlg = $("#unreadableDlg");
+    dlg.returnValue = "";
+    dlg.showModal();
+    $("#unreadableBack").focus();
+    const value = await new Promise((resolve) => dlg.addEventListener("close", () => resolve(dlg.returnValue), { once: true }));
+    return value === "anyway";
+  }
+
   async function download() {
-    if (!(await requireCode())) return;
+    if (!(await requireCode()) || !(await confirmReadable())) return;
     const btn = $("#downloadBtn");
     btn.disabled = true;
     try {
@@ -950,13 +1184,13 @@
       downloadBlob(file, file.name);
       toast(tr("Descargado {0}", file.name));
     } catch (e) {
-      console.error(e);
+      if (e.message !== TOO_BIG) console.error(e);
       toast(e.message || "No se pudo crear el archivo.", { error: true });
     } finally { btn.disabled = !lastOut; }
   }
 
   async function copyImage() {
-    if (!(await requireCode())) return;
+    if (!(await requireCode()) || !(await confirmReadable())) return;
     if (!navigator.clipboard || !window.ClipboardItem) { toast("Tu navegador no permite copiar imágenes. Usa Descargar.", { error: true }); return; }
     try {
       const out = lastOut;
@@ -970,9 +1204,9 @@
   }
 
   async function share() {
-    if (!(await requireCode())) return;
+    if (!(await requireCode()) || !(await confirmReadable())) return;
     try {
-      const file = await makeFile("png");
+      const file = await makeFile("png", { screen: true });
       await navigator.share({ files: [file], title: "Código QR" });
     } catch (e) {
       if (e && e.name === "AbortError") return;
@@ -988,12 +1222,28 @@
       savePrefs();
       syncExportUI();
     });
-    const size = $("#exportSize"), cm = $("#exportCm"), name = $("#fileName");
+    const size = $("#exportSize"), name = $("#fileName"), dpi = $("#exportDpi"), phys = $("#exportPhysical"), unit = $("#exportUnit");
     size.value = String(prefs.size);
-    cm.value = prefs.cm;
+    dpi.value = String(prefs.dpi);
+    phys.value = prefs.physical;
+    unit.value = prefs.unit;
     name.value = prefs.name;
     size.addEventListener("change", () => { prefs.size = Number(size.value); savePrefs(); });
-    cm.addEventListener("input", () => { prefs.cm = Number(cm.value) || 5; savePrefs(); });
+    const bleed = $("#exportBleed"), marks = $("#exportMarks");
+    bleed.value = String(prefs.bleedMm);
+    marks.checked = !!prefs.cropMarks;
+    bleed.addEventListener("change", () => { prefs.bleedMm = Number(bleed.value); savePrefs(); });
+    marks.addEventListener("change", () => { prefs.cropMarks = marks.checked; savePrefs(); });
+    dpi.addEventListener("change", () => { prefs.dpi = Number(dpi.value); savePrefs(); syncExportUI(); });
+    phys.addEventListener("input", () => { const v = Number(phys.value); if (v > 0) { prefs.physical = v; savePrefs(); } });
+    // Al cambiar de unidad se convierte la medida, no se reinterpreta.
+    unit.addEventListener("change", () => {
+      const mm = Un.toMm(prefs.physical, prefs.unit);
+      prefs.unit = unit.value;
+      prefs.physical = Math.round(Un.fromMm(mm, prefs.unit) * 100) / 100;
+      phys.value = prefs.physical;
+      savePrefs();
+    });
     name.addEventListener("input", () => { prefs.name = name.value; savePrefs(); });
     $("#downloadBtn").addEventListener("click", download);
     $("#copyBtn").addEventListener("click", copyImage);
@@ -1240,18 +1490,78 @@
   // LOTE
   // =====================================================================
   let batchFmt = "png", batchCancel = false, batchRunning = false;
+  // Dos modos: lista simple (un contenido por línea, el tipo actual) o CSV con columnas
+  // que rellenan los campos de cualquier tipo, el nombre del archivo y el texto del marco.
+  let batchMode = "list";
+  const csvState = { headers: [], rows: [], map: [], type: "" };
+  const BATCH_SPECIAL = [["_name", "Nombre del archivo"], ["_frameText", "Texto del marco"], ["_frameText2", "Subtítulo del marco"]];
+
   function batchItems() {
+    if (batchMode === "csv") {
+      if (!csvState.rows.length) return [];
+      return B.buildRows(csvState.rows, csvState.map, csvState.type, E).ok.map((r) => Object.assign({ type: csvState.type }, r));
+    }
     return B.parseBatch($("#batchText").value, { namesInFirstColumn: $("#batchNames").checked });
   }
+
+  function parseCsvInput() {
+    const all = B.parseCsv($("#batchCsv").value);
+    const headers = all[0] || [];
+    const type = $("#batchType").value;
+    // Si cambian los encabezados o el tipo, se vuelve a asignar cada columna automáticamente.
+    if (JSON.stringify(headers) !== JSON.stringify(csvState.headers) || type !== csvState.type) {
+      csvState.map = B.autoMap(headers, E.TYPES[type].fields);
+    }
+    Object.assign(csvState, { headers, rows: all.slice(1), type });
+    renderCsvMap();
+    updateBatchSummary();
+  }
+
+  function renderCsvMap() {
+    const box = $("#batchMap");
+    box.innerHTML = "";
+    $("#batchMapBox").hidden = !csvState.headers.length;
+    const fields = E.TYPES[csvState.type].fields;
+    csvState.headers.forEach((h, i) => {
+      const label = document.createElement("label");
+      label.className = "mini-field";
+      const span = document.createElement("span");
+      span.textContent = h || "Columna " + (i + 1);
+      const sel = document.createElement("select");
+      const opts = [["", "No usar"], ...fields.map((f) => [f.key, f.label]), ...BATCH_SPECIAL];
+      for (const [v, t] of opts) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
+      sel.value = csvState.map[i] || "";
+      sel.addEventListener("change", () => { csvState.map[i] = sel.value || null; updateBatchSummary(); });
+      label.append(span, sel);
+      box.appendChild(label);
+    });
+  }
+
   function updateBatchSummary() {
     const items = batchItems();
-    $("#batchSummary").textContent = items.length ? (items.length === 1 ? tr("{0} código listo. Se usará el diseño actual.", items.length) : tr("{0} códigos listos. Se usará el diseño actual.", items.length)) : tr("Escribe al menos un contenido.");
+    const errBox = $("#batchErrors");
+    errBox.hidden = true;
+    errBox.innerHTML = "";
+    if (batchMode === "csv") {
+      const res = csvState.rows.length ? B.buildRows(csvState.rows, csvState.map, csvState.type, E) : { ok: [], errors: [] };
+      const n = res.ok.length, m = res.errors.length;
+      $("#batchSummary").textContent = !csvState.rows.length ? "Pega o sube un CSV con encabezados y al menos una fila."
+        : (n === 1 ? "1 código listo" : n + " códigos listos") + (m ? ", " + m + (m === 1 ? " fila con errores" : " filas con errores") : "") + ". Se usará el diseño actual.";
+      if (m) {
+        for (const e of res.errors.slice(0, 20)) { const li = document.createElement("li"); li.textContent = "Fila " + e.row + ": " + e.message; errBox.appendChild(li); }
+        if (m > 20) { const li = document.createElement("li"); li.textContent = "Y " + (m - 20) + " más."; errBox.appendChild(li); }
+        errBox.hidden = false;
+      }
+    } else {
+      $("#batchSummary").textContent = items.length ? (items.length === 1 ? tr("{0} código listo. Se usará el diseño actual.", items.length) : tr("{0} códigos listos. Se usará el diseño actual.", items.length)) : tr("Escribe al menos un contenido.");
+    }
     $("#batchRun").disabled = !items.length || batchRunning;
     $("#batchRun span").textContent = items.length ? tr("Descargar ZIP con {0}", items.length) : tr("Descargar ZIP");
   }
+
   async function runBatch() {
     const items = batchItems();
-    if (!items.length) return;
+    if (!items.length || !(await confirmReadable())) return;
     if (items.length > 500) { toast("El máximo por lote es 500 códigos.", { error: true }); return; }
     batchRunning = true; batchCancel = false;
     const prog = $("#batchProgress");
@@ -1262,9 +1572,19 @@
     for (const it of items) {
       if (batchCancel) break;
       try {
-        const out = await R.compose(doc, it.data);
+        // Con columnas, cada fila es un documento propio: su tipo, sus campos y su texto del marco.
+        let d = doc;
+        if (it.type) {
+          d = clone(doc);
+          d.type = it.type;
+          d.content[it.type] = Object.assign({}, E.TYPES[it.type].defaults || {}, it.fields);
+          if (it.frameText) d.frame.text = it.frameText.slice(0, 28);
+          if (it.frameText2) d.frame.text2 = it.frameText2.slice(0, 40);
+        }
+        const out = await R.compose(d, it.data);
         const name = B.safeName(it.name, used);
         if (batchFmt === "svg") files.push({ name: name + ".svg", data: new TextEncoder().encode(out.svg) });
+        else if (batchFmt === "eps") files.push({ name: name + ".eps", data: new TextEncoder().encode(await epsText(out, d, name)) });
         else {
           const c = await R.rasterize(out, size, null);
           const blob = await R.canvasToBlob(c, "image/png");
@@ -1283,10 +1603,28 @@
     $("#batchSummary").textContent = failed.length ? "No cupieron " + failed.length + ": " + failed.slice(0, 5).join(", ") + (failed.length > 5 ? "…" : "") : "";
     if (!failed.length) updateBatchSummary(); else $("#batchRun").disabled = false;
   }
+
+  function setBatchMode(mode) {
+    batchMode = mode;
+    $$("[data-batch-mode]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.batchMode === mode)));
+    $("#batchListBox").hidden = mode !== "list";
+    $("#batchCsvBox").hidden = mode !== "csv";
+    if (mode === "csv") parseCsvInput(); else updateBatchSummary();
+  }
+
   function wireBatch() {
-    $("#batchBtn").addEventListener("click", () => { updateBatchSummary(); $("#batchDlg").showModal(); });
+    const typeSel = $("#batchType");
+    for (const [id, t] of Object.entries(E.TYPES)) { const o = document.createElement("option"); o.value = id; o.textContent = t.label; typeSel.appendChild(o); }
+    $("#batchBtn").addEventListener("click", () => {
+      if (!csvState.rows.length) typeSel.value = doc.type;
+      if (batchMode === "csv") parseCsvInput(); else updateBatchSummary();
+      $("#batchDlg").showModal();
+    });
+    $$("[data-batch-mode]").forEach((b) => b.addEventListener("click", () => setBatchMode(b.dataset.batchMode)));
     $("#batchText").addEventListener("input", updateBatchSummary);
     $("#batchNames").addEventListener("change", updateBatchSummary);
+    $("#batchCsv").addEventListener("input", parseCsvInput);
+    typeSel.addEventListener("change", parseCsvInput);
     $("#batchFile").addEventListener("change", async (e) => {
       const f = e.target.files[0];
       e.target.value = "";
@@ -1296,10 +1634,21 @@
       if (/\.csv$/i.test(f.name)) $("#batchNames").checked = /[,;\t]/.test(text.split(/\r?\n/)[0] || "");
       updateBatchSummary();
     });
+    $("#batchCsvFile").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      $("#batchCsv").value = await f.text();
+      parseCsvInput();
+    });
+    $("#batchTemplate").addEventListener("click", () => {
+      const type = typeSel.value;
+      downloadBlob(new Blob([B.templateCsv(type, E)], { type: "text/csv;charset=utf-8" }), "plantilla-" + type + ".csv");
+    });
     $$("[data-batch-fmt]").forEach((b) => b.addEventListener("click", () => {
       batchFmt = b.dataset.batchFmt;
       $$("[data-batch-fmt]").forEach((x) => x.setAttribute("aria-pressed", x === b));
-      $("#batchSize").closest(".mini-field").hidden = batchFmt === "svg";
+      $("#batchSize").closest(".mini-field").hidden = batchFmt !== "png";
     }));
     $("#batchRun").addEventListener("click", runBatch);
     $("#batchDlg").addEventListener("close", () => { batchCancel = true; });
@@ -1417,7 +1766,9 @@
     renderTypeGrid();
     renderForm();
     buildColorInputs();
+    buildGradientEditors();
     buildFrameTiles();
+    buildFontGrid();
     buildPalettes();
     buildIconGrid();
     wireBindings();
@@ -1449,7 +1800,8 @@
     get doc() { return doc; },
     get lastOut() { return lastOut; },
     get lastBuilt() { return lastBuilt; },
-    DEFAULT_DOC, hooks, commitMany, toast, requireCode, downloadBlob, fileBase, hydrateIcons, mergeDeep, clone, store,
+    get prefs() { return prefs; },
+    DEFAULT_DOC, hooks, commitMany, toast, requireCode, confirmReadable, epsText, epsFont, epsBase, downloadBlob, fileBase, hydrateIcons, mergeDeep, clone, store,
     // Sustituye el documento entero (abrir un enlace, editar un código leído). Ctrl+Z lo revierte.
     replaceDoc(next, key) {
       checkpoint(key || "replace");

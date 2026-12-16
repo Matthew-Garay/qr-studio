@@ -64,5 +64,119 @@
     return candidate;
   }
 
-  return { parseBatch, safeName, splitCsvLine };
+  // ---------- CSV con columnas ----------
+  // Lee un CSV completo: BOM, separador , ; o tabulador, comillas con comas, «""» y saltos de línea dentro.
+  function parseCsv(text) {
+    const src = String(text || "").replace(/^\uFEFF/, "");
+    const firstLine = src.split(/\r?\n/).find((l) => l.trim()) || "";
+    const outside = firstLine.replace(/"[^"]*"/g, "");
+    const count = (c) => outside.split(c).length - 1;
+    const sep = count("\t") ? "\t" : count(";") > count(",") ? ";" : ",";
+    const rows = [];
+    let row = [], cur = "", quoted = false;
+    // Cada fila recuerda su número en la hoja de cálculo (no enumerable: no cambia la forma de los datos).
+    let line = 1, rowLine = 1;
+    const endRow = () => {
+      row.push(cur); cur = "";
+      if (row.some((c) => c.trim() !== "")) { const r = row.map((c) => c.trim()); Object.defineProperty(r, "line", { value: rowLine }); rows.push(r); }
+      row = []; rowLine = line;
+    };
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (quoted) {
+        if (ch === '"' && src[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') quoted = false;
+        else { if (ch === "\n") line++; cur += ch; }
+      } else if (ch === '"' && cur.trim() === "") { quoted = true; cur = ""; }
+      else if (ch === sep) { row.push(cur); cur = ""; }
+      else if (ch === "\n") { line++; endRow(); }
+      else if (ch !== "\r") cur += ch;
+    }
+    if (cur !== "" || row.length) endRow();
+    return rows;
+  }
+
+  const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  // Columnas que no son campos del contenido.
+  const SPECIAL = {
+    _name: ["nombre del archivo", "nombre de archivo", "archivo", "file", "filename", "name"],
+    _frameText: ["texto del marco", "marco", "texto marco", "frame"],
+    _frameText2: ["subtitulo", "subtitulo del marco"]
+  };
+
+  function autoMap(headers, fields) {
+    return headers.map((h) => {
+      const n = norm(h);
+      const f = fields.find((x) => norm(x.key) === n || norm(x.label) === n);
+      if (f) return f.key;
+      for (const [k, list] of Object.entries(SPECIAL)) if (list.includes(n)) return k;
+      return null;
+    });
+  }
+
+  const YES = ["si", "yes", "true", "1", "x", "verdadero"];
+  // Convierte el texto de una celda al valor del campo (casillas y listas por su texto).
+  // En una lista, un valor desconocido es un error; vacío, se usa el predeterminado (undefined).
+  function cellValue(v, field) {
+    if (field.type === "checkbox") return YES.includes(norm(v));
+    if (field.type === "select") {
+      if (!String(v).trim()) return undefined;
+      const opt = field.options.find(([val, label]) => norm(val) === norm(v) || norm(label) === norm(v));
+      if (!opt) throw new Error(field.label + ": no se reconoce «" + String(v).trim() + "». Usa " + field.options.map((o) => "«" + o[1] + "»").join(", ") + ".");
+      return opt[0];
+    }
+    return v;
+  }
+
+  function buildRows(rows, mapping, type, encode) {
+    const t = encode.TYPES[type];
+    const ok = [], errors = [];
+    rows.forEach((r, i) => {
+      // Número de la fila en la hoja (el encabezado es la 1); sin él, se cuenta tras el encabezado.
+      const rowNo = r.line || i + 2;
+      const fields = {};
+      let name = "", frameText = "", frameText2 = "";
+      try {
+        mapping.forEach((key, j) => {
+          const v = r[j] == null ? "" : String(r[j]);
+          if (!key) return;
+          if (key === "_name") name = v.trim();
+          else if (key === "_frameText") frameText = v.trim();
+          else if (key === "_frameText2") frameText2 = v.trim();
+          else {
+            const f = t.fields.find((x) => x.key === key);
+            if (!f) return;
+            const val = cellValue(v, f);
+            if (val !== undefined) fields[key] = val;
+          }
+        });
+      } catch (e) { errors.push({ row: rowNo, message: e.message }); return; }
+      const b = encode.build(type, fields);
+      if (!b.valid) { errors.push({ row: rowNo, message: Object.values(b.errors)[0] || "Faltan datos." }); return; }
+      ok.push({ name: name || "codigo-" + String(i + 1).padStart(3, "0"), fields, data: b.data, frameText, frameText2 });
+    });
+    return { ok, errors };
+  }
+
+  // Ejemplos que pasan la validación de cada tipo de campo.
+  const SAMPLE_BY_KEY = { ssid: "Mi red", password: "clave1234", address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh", handle: "@tunegocio", lat: "19.4326", lng: "-99.1332", title: "Inauguración" };
+  const SAMPLE_BY_TYPE = { url: "https://tunegocio.com/menu", email: "hola@tunegocio.com", tel: "+52 55 1234 5678", "datetime-local": "2026-12-31T20:00", number: "1" };
+  const csvCell = (v) => (/[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+
+  function templateCsv(type, encode) {
+    const t = encode.TYPES[type];
+    const fields = t.fields.filter((f) => !f.showIf || f.showIf(Object.assign({}, t.defaults)));
+    const allFields = t.fields;
+    const head = allFields.map((f) => f.label).concat("Nombre del archivo", "Texto del marco");
+    const sample = allFields.map((f) => {
+      if (!fields.includes(f) && f.type !== "password") return "";
+      if (f.type === "select") return f.options[0][1];
+      if (f.type === "checkbox") return "no";
+      if (f.type === "textarea") return f.required ? "Ejemplo" : "";
+      return SAMPLE_BY_KEY[f.key] || SAMPLE_BY_TYPE[f.type] || "Ejemplo";
+    }).concat("codigo-001", "Escanéame");
+    return "\uFEFF" + head.map(csvCell).join(";") + "\n" + sample.map(csvCell).join(";") + "\n";
+  }
+
+  return { parseBatch, safeName, splitCsvLine, parseCsv, autoMap, buildRows, templateCsv };
 });

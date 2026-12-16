@@ -154,7 +154,7 @@
 
   function sheetLayout() {
     const out = A.lastOut;
-    const sizeMm = Math.min(190, Math.max(15, (Number($("#sheetSize").value) || 5) * 10));
+    const sizeMm = Math.min(190, Math.max(15, window.QRS.units.toMm(Number($("#sheetSize").value) || 5, A.prefs.unit)));
     const gapMm = Math.min(30, Math.max(0, Number($("#sheetGap").value) || 0));
     const full = SH.layoutSheet({ page: sheetState.page, sizeMm, gapMm, marginMm: 10, aspect: out.height / out.width });
     const copiesInput = $("#sheetCopies");
@@ -195,8 +195,15 @@
   const cutMarksSvg = (it) => cutMarks(it).map(([a, b, c, d]) => '<line x1="' + a + '" y1="' + b + '" x2="' + c + '" y2="' + d + '" stroke="#8a96a0" stroke-width=".25"/>').join("");
 
   async function openSheet() {
-    if (!(await A.requireCode())) return;
+    if (!(await A.requireCode()) || !(await A.confirmReadable())) return;
     sheetState.copiesTouched = false;
+    // La hoja usa la misma unidad que el panel de descarga.
+    const U = window.QRS.units, unit = A.prefs.unit;
+    if ($("#sheetUnit").textContent !== unit) {
+      const mm = U.toMm(Number($("#sheetSize").value) || 5, $("#sheetUnit").textContent);
+      $("#sheetUnit").textContent = unit;
+      $("#sheetSize").value = Math.round(U.fromMm(mm, unit) * 100) / 100;
+    }
     drawSheetPreview();
     $("#sheetDlg").showModal();
   }
@@ -237,12 +244,15 @@
       drawSheetPreview();
     }));
     $$("[data-sheet-size]").forEach((b) => b.addEventListener("click", () => {
-      $("#sheetSize").value = b.dataset.sheetSize;
+      // Las plantillas están en cm; el campo usa la unidad elegida (cm, mm o in).
+      const U = window.QRS.units;
+      $("#sheetSize").value = Math.round(U.fromMm(Number(b.dataset.sheetSize) * 10, $("#sheetUnit").textContent) * 100) / 100;
       $$("[data-sheet-size]").forEach((x) => x.setAttribute("aria-pressed", x === b));
       drawSheetPreview();
     }));
     $("#sheetSize").addEventListener("input", () => {
-      $$("[data-sheet-size]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.sheetSize === $("#sheetSize").value)));
+      const mm = window.QRS.units.toMm(Number($("#sheetSize").value), $("#sheetUnit").textContent);
+      $$("[data-sheet-size]").forEach((x) => x.setAttribute("aria-pressed", String(Math.abs(Number(x.dataset.sheetSize) * 10 - mm) < 0.5)));
       drawSheetPreview();
     });
     $("#sheetGap").addEventListener("input", drawSheetPreview);
@@ -333,7 +343,7 @@
   let paletteFor = null;
   async function updateLogoPalette() {
     const logo = A.doc.logo;
-    const src = logo.src && !logo.icon ? logo.src : "";
+    const src = logo.original && !logo.icon ? logo.original : "";
     if (src === paletteFor) return;
     paletteFor = src;
     const box = $("#logoPalette");
@@ -358,7 +368,7 @@
         b.addEventListener("click", () => A.commitMany("logo-color", (d) => {
           d.style.fill.mode = "solid";
           d.style.fill.c1 = col;
-          d.style.eyes.same = true;
+          d.style.eyes.mode = "same";
           if (d.frame.type !== "none") d.frame.color = col;
         }));
         box.appendChild(b);
