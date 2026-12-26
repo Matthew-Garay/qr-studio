@@ -691,7 +691,10 @@ function check(name, ok, detail) {
   await page.evaluate(() => window.QRS.app.commitMany("e2e-circle", (d) => { d.style.shape = "circle"; d.style.dots = "dots"; d.style.dotScale = 0.6; }));
   await wait(1500);
   check("con silueta circular el tamaño de módulo se desactiva", await page.evaluate(() => document.querySelector("#dotScale").disabled && /circular/i.test(document.querySelector("#dotScaleNote").textContent)));
-  check("y se lee", (await page.$eval(".check-item .check-title", (e) => e.textContent)) === "Se lee correctamente");
+  // En CI la lectura de prueba tarda más: espera a que deje de decir «Probando lectura».
+  await page.waitForFunction(() => document.querySelector(".check-item .check-title").textContent !== "Probando lectura", { timeout: 10000 }).catch(() => {});
+  const lecturaCircular = await page.$eval(".check-item .check-title", (e) => e.textContent);
+  check("y se lee", lecturaCircular === "Se lee correctamente", lecturaCircular);
   await page.evaluate(() => window.QRS.app.commitMany("e2e-square", (d) => { d.style.shape = "square"; d.style.dotScale = 1; d.style.dots = "rounded"; }));
   await wait(1000);
   // 4. EPS: la imagen de fondo deja ver el degradado.
