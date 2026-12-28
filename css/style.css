@@ -279,8 +279,11 @@ img { display: block; max-width: 100%; }
   100% { top: 0; opacity: 0; }
 }
 
+/* Tarjeta sólida encima del código atenuado: el texto no se cruza con los módulos. */
 .empty {
-  position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; padding: 24px;
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  display: grid; text-align: center; gap: 6px; padding: 18px 24px; width: max-content; max-width: min(360px, 88%);
+  background: var(--papel); border: 1px solid var(--borde); border-radius: var(--r-m); box-shadow: var(--sombra-hoja);
 }
 .empty-title { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .empty-text { color: var(--grafito); max-width: 34ch; }
@@ -328,6 +331,8 @@ img { display: block; max-width: 100%; }
 .seg button[aria-pressed="true"] { background: var(--papel); color: var(--tinta); box-shadow: 0 1px 2px rgba(23, 33, 43, 0.18), 0 0 0 1px var(--borde); }
 .seg-wide { display: flex; }
 .seg-wide button { flex: 1; padding: 0 6px; }
+/* Con cuatro opciones, el ancho sigue al texto para que «Sin fondo» no se parta. */
+.seg-wide:has(> :nth-child(4)) button { flex: 1 1 auto; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -382,7 +387,9 @@ img { display: block; max-width: 100%; }
 .sect[open] summary::after { transform: rotate(-135deg) translateY(-2px); }
 .sect summary:hover { background: var(--papel-2); }
 .sum-val { margin-left: auto; display: inline-flex; gap: 4px; align-items: center; color: var(--grafito); font-size: 13px; font-weight: 520; }
-.sum-swatch { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18); }
+.sum-swatch { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--borde); }
+/* Sin resumen, la flecha va igualmente al borde derecho. */
+.sect summary > span:only-child { flex: 1; }
 .sect > :not(summary) { margin-left: 18px; margin-right: 18px; }
 .sect > :last-child { margin-bottom: 20px; }
 .sub { font-size: 13px; font-weight: 650; color: var(--grafito); margin-top: 16px; margin-bottom: 8px; }
@@ -435,7 +442,7 @@ img { display: block; max-width: 100%; }
 .color:focus-within { border-color: var(--cobalto); box-shadow: 0 0 0 3px var(--cobalto-tinte); }
 .swatch-btn {
   width: 34px; height: 32px; padding: 0; flex: none; cursor: pointer;
-  border: 0; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  border: 0; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--borde);
 }
 .swatch-btn:hover { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22), 0 0 0 2px var(--cobalto); }
 .swatch-btn[aria-expanded="true"] { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22), 0 0 0 2px var(--cobalto); }
@@ -696,14 +703,19 @@ kbd {
   .export { padding: 12px; }
   .export-row > .seg { flex: 1 1 100%; }
   .export-row > .seg button { flex: 1; min-width: 0; padding: 0 4px; }
+  /* Descargar a lo ancho y el resto en una sola fila, sin botones sueltos. */
+  .export-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
+  .export-actions .btn-primary { grid-column: 1 / -1; }
+  .export-actions .btn:not(.btn-primary) { flex-direction: column; height: auto; min-height: 56px; padding: 8px 4px; gap: 4px; white-space: normal; text-align: center; line-height: 1.15; }
+  .export-actions .btn:not(.btn-primary) span { font-size: 12.5px; }
 }
 @media (max-width: 420px) {
   .type-grid { grid-template-columns: repeat(3, 1fr); }
   .palettes { grid-template-columns: repeat(4, 1fr); }
   .content-form .field.half { grid-column: span 2; }
   .icon-grid { grid-template-columns: repeat(5, 1fr); }
-  .brand span { display: none; }
 }
+@media (max-width: 359px) { .brand span { display: none; } }
 @media (min-width: 821px) { .mini-preview { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {

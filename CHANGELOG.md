@@ -14,6 +14,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
+- Acabado de la interfaz: el aviso «Falta un dato» va en una tarjeta legible, las muestras de color oscuras se ven en el tema oscuro, «Sin fondo» ya no se parte en dos líneas, las flechas de las secciones están alineadas, en el móvil los botones de descarga no dejan uno suelto y se ve el nombre de la app.
 - Textos que se quedaban en español en todos los idiomas: «Ángulo», «Para» del correo, «Carta», los consejos de la ayuda y las etiquetas accesibles de los colores, iconos y biblioteca.
 - Las frases propuestas del marco («Escanéame», «Ver menú»…) se guardan y cambian en el idioma de la interfaz.
 - Las plantillas de tamaño de la hoja de impresión respetan la unidad elegida (cm, mm o in).
