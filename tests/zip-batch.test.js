@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+// Los textos esperados están en español (en Node el idioma por defecto es el inglés).
+require("../js/i18n.js").setLang("es");
 const Z = require("../js/core/zip.js");
 const B = require("../js/core/batch.js");
 

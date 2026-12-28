@@ -371,9 +371,7 @@
       box.innerHTML = '<button type="button" class="swatch-btn" aria-haspopup="dialog" aria-expanded="false"></button><input type="text" maxlength="40" spellcheck="false" autocomplete="off">';
       const btn = box.querySelector("button");
       const hex = box.querySelector("input");
-      btn.setAttribute("aria-label", "Elegir " + box.dataset.label.toLowerCase());
       btn.title = "Abrir la paleta";
-      hex.setAttribute("aria-label", box.dataset.label + ": escribe HEX, RGB o HSL");
       hex.placeholder = "#000000";
       btn.addEventListener("click", () => {
         // Un segundo clic en la misma muestra cierra la paleta.
@@ -446,6 +444,9 @@
       o.textContent = Math.round(v) + tr(o.dataset.unit || "");
     });
     $$(".color[data-color]").forEach((box) => {
+      const name = tr(box.dataset.label);
+      box.querySelector(".swatch-btn").setAttribute("aria-label", tr("Elegir: {0}", name));
+      box.querySelector("input").setAttribute("aria-label", tr("{0}: escribe HEX, RGB o HSL", name));
       const v = getPath(doc, box.dataset.color) || "#000000";
       box.querySelector(".swatch-btn").style.background = v;
       const hex = box.querySelector("input");
@@ -551,6 +552,19 @@
   }
 
   // Miniaturas de marco dibujadas con el mismo motor, sobre un código de muestra.
+  // ¿El texto del marco es una de las frases propuestas (en cualquier idioma)? Si key, ¿es esa?
+  function isChipText(text, key) {
+    const I18 = window.QRS.i18n;
+    const k = I18.KEYS.has(text) ? text : I18.REV[text];
+    return key ? k === key : FRAME_CHIPS.includes(k);
+  }
+  // Al cambiar de idioma, una frase propuesta del marco («Escanéame», «Ver menú»…) se cambia también;
+  // lo que el usuario escribió no se toca. No es un paso de deshacer.
+  function localizeFrameText() {
+    const t = doc.frame.text;
+    if (t && isChipText(t)) doc.frame.text = tr(window.QRS.i18n.KEYS.has(t) ? t : window.QRS.i18n.REV[t]);
+  }
+
   function buildFrameTiles() {
     const box = $("#frameTiles");
     for (const [value, f] of Object.entries(R.FRAMES)) {
@@ -564,14 +578,14 @@
         d.frame.type = value;
         // La tarjeta Wi-Fi propone su título e icono si el texto sigue siendo el predeterminado.
         if (value === "wifi-card") {
-          if (!d.frame.text || d.frame.text === DEFAULT_DOC.frame.text) d.frame.text = "Wi-Fi gratis";
+          if (!d.frame.text || isChipText(d.frame.text, "Escanéame")) d.frame.text = tr("Wi-Fi gratis");
           if (!d.frame.icon) d.frame.icon = "wifi";
         }
       }));
       box.appendChild(b);
       const d = clone(DEFAULT_DOC);
       d.style.quiet = 2;
-      Object.assign(d.frame, { type: value, text: value === "wifi-card" ? "Wi-Fi" : value === "table-tent" ? "Menú" : "Escanéame", text2: "" });
+      Object.assign(d.frame, { type: value, text: tr(value === "wifi-card" ? "Wi-Fi" : value === "table-tent" ? "Menú" : "Escanéame"), text2: "" });
       R.compose(d, SAMPLE).then((out) => { $("img", b).src = R.svgDataUrl(out.svg); }).catch(() => {});
     }
     const icons = $("#frameIcons");
@@ -581,7 +595,7 @@
       c.className = "icon-pick";
       c.dataset.bind = "frame.icon";
       c.dataset.value = name;
-      c.setAttribute("aria-label", name ? "Icono " + name : "Sin icono");
+      c.setAttribute("aria-label", name ? tr("Icono {0}", name) : tr("Sin icono"));
       c.innerHTML = name ? I.svg(name) : '<span class="no-icon">—</span>';
       icons.appendChild(c);
     }
@@ -591,7 +605,7 @@
       c.type = "button";
       c.className = "chip";
       c.textContent = text;
-      c.addEventListener("click", () => commit("frame.text", text));
+      c.addEventListener("click", () => commit("frame.text", tr(text)));
       chips.appendChild(c);
     }
   }
@@ -603,7 +617,7 @@
       Object.assign(d.style, keep);
       const text = d.frame.text;
       mergeDeep(d.frame, clone(p.frame));
-      d.frame.text = text || "Escanéame";
+      d.frame.text = text || tr("Escanéame");
     });
     toast(tr("Estilo «{0}» aplicado", p.name));
   }
@@ -632,7 +646,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.className = "palette";
-      b.title = fg + " sobre " + bg;
+      b.title = tr("{0} sobre {1}", fg, bg);
       b.setAttribute("aria-label", tr("Módulos {0} sobre fondo {1}", fg, bg));
       b.innerHTML = '<span style="background:' + bg + '"></span><span style="background:' + fg + '"></span>';
       b.addEventListener("click", () => commitMany("palette", (d) => {
@@ -1389,7 +1403,7 @@
       $("img", li).src = item.thumb || "";
       $(".lib-name", li).textContent = item.name;
       $(".lib-sub", li).textContent = (type ? type.label : "") + ", " + fmtDate(item.updated || item.created);
-      $(".lib-open", li).setAttribute("aria-label", "Abrir " + item.name);
+      $(".lib-open", li).setAttribute("aria-label", tr("Abrir {0}", item.name));
       $(".lib-open", li).addEventListener("click", () => openItem(item.id));
       li.addEventListener("click", (e) => {
         const b = e.target.closest("[data-act]");
@@ -1418,7 +1432,7 @@
   function duplicateItem(id) {
     const item = library.find((i) => i.id === id);
     if (!item) return;
-    const copy = Object.assign(clone(item), { id: uid(), name: item.name + " (copia)", created: Date.now(), updated: Date.now() });
+    const copy = Object.assign(clone(item), { id: uid(), name: tr("{0} (copia)", item.name), created: Date.now(), updated: Date.now() });
     library.splice(library.indexOf(item) + 1, 0, copy);
     persistLibrary();
     renderLibrary();
@@ -1526,7 +1540,7 @@
       const label = document.createElement("label");
       label.className = "mini-field";
       const span = document.createElement("span");
-      span.textContent = h || "Columna " + (i + 1);
+      span.textContent = h || tr("Columna {0}", i + 1);
       const sel = document.createElement("select");
       const opts = [["", "No usar"], ...fields.map((f) => [f.key, f.label]), ...BATCH_SPECIAL];
       for (const [v, t] of opts) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
@@ -1546,10 +1560,10 @@
       const res = csvState.rows.length ? B.buildRows(csvState.rows, csvState.map, csvState.type, E) : { ok: [], errors: [] };
       const n = res.ok.length, m = res.errors.length;
       $("#batchSummary").textContent = !csvState.rows.length ? "Pega o sube un CSV con encabezados y al menos una fila."
-        : (n === 1 ? "1 código listo" : n + " códigos listos") + (m ? ", " + m + (m === 1 ? " fila con errores" : " filas con errores") : "") + ". Se usará el diseño actual.";
+        : tr("{0}. Se usará el diseño actual.", [n === 1 ? tr("1 código listo") : tr("{0} códigos listos", n)].concat(m ? [m === 1 ? tr("1 fila con errores") : tr("{0} filas con errores", m)] : []).join(", "));
       if (m) {
-        for (const e of res.errors.slice(0, 20)) { const li = document.createElement("li"); li.textContent = "Fila " + e.row + ": " + e.message; errBox.appendChild(li); }
-        if (m > 20) { const li = document.createElement("li"); li.textContent = "Y " + (m - 20) + " más."; errBox.appendChild(li); }
+        for (const e of res.errors.slice(0, 20)) { const li = document.createElement("li"); li.textContent = tr("Fila {0}: {1}", e.row, tr(e.message)); errBox.appendChild(li); }
+        if (m > 20) { const li = document.createElement("li"); li.textContent = tr("Y {0} más.", m - 20); errBox.appendChild(li); }
         errBox.hidden = false;
       }
     } else {
@@ -1600,7 +1614,7 @@
       downloadBlob(new Blob([Z.makeZip(files)], { type: "application/zip" }), "codigos-qr.zip");
       toast(tr("ZIP con {0} códigos descargado", files.length));
     }
-    $("#batchSummary").textContent = failed.length ? "No cupieron " + failed.length + ": " + failed.slice(0, 5).join(", ") + (failed.length > 5 ? "…" : "") : "";
+    $("#batchSummary").textContent = failed.length ? tr("No cupieron {0}: {1}", failed.length, failed.slice(0, 5).join(", ") + (failed.length > 5 ? "…" : "")) : "";
     if (!failed.length) updateBatchSummary(); else $("#batchRun").disabled = false;
   }
 
@@ -1790,7 +1804,8 @@
     syncUI();
     renderNow();
     // Al cambiar de idioma se vuelven a componer los textos que llevan valores (avisos, resumen).
-    window.addEventListener("qrstudio:idioma", () => { syncUI(); renderNow(); });
+    window.addEventListener("qrstudio:idioma", () => { localizeFrameText(); syncUI(); renderNow(); });
+    localizeFrameText();
     R.ensureFont().then(() => { buildPresets(); buildShapeTiles(); });
     registerServiceWorker();
   }

@@ -24,7 +24,7 @@ window.QRS.fonts = (function () {
 
   async function fetchFont(file) {
     const res = await fetch("./fonts/" + file);
-    if (!res.ok) throw new Error("No se pudo descargar la fuente " + file);
+    if (!res.ok) throw new Error("fuente " + file + ": HTTP " + res.status); // solo para la consola
     return res.arrayBuffer();
   }
 

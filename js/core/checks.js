@@ -73,8 +73,8 @@
       for (const f of o.fg) worst = Math.min(worst, fromLuma(luminance(f) < o.bgImage.mean ? o.bgImage.p10 : o.bgImage.p90, f));
       const fix = { label: "Bajar la intensidad", action: "bg-image-soft" };
       const ratio = worst.toFixed(1).replace(".0", "");
-      if (worst < 3) out.push({ id: "bg-image", level: "bad", title: "Imagen de fondo con poco contraste", detail: "En algunas zonas los módulos se confunden con la imagen (" + ratio + ":1). Baja la intensidad o usa una imagen más suave.", fix });
-      else if (worst < 4.5) out.push({ id: "bg-image", level: "warn", title: "Imagen de fondo con poco contraste", detail: "Se lee con buena luz, pero hay zonas justas (" + ratio + ":1).", fix });
+      if (worst < 3) out.push({ id: "bg-image", level: "bad", title: "Imagen de fondo con poco contraste", detail: tr("En algunas zonas los módulos se confunden con la imagen ({0}:1). Baja la intensidad o usa una imagen más suave.", ratio), fix });
+      else if (worst < 4.5) out.push({ id: "bg-image", level: "warn", title: "Imagen de fondo con poco contraste", detail: tr("Se lee con buena luz, pero hay zonas justas ({0}:1).", ratio), fix });
       else out.push({ id: "bg-image", level: "ok", title: "La imagen de fondo deja leer el código", detail: "Los módulos destacan sobre toda la imagen." });
     }
 

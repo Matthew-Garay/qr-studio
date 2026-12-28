@@ -161,3 +161,48 @@ test("el idioma del navegador se asigna al idioma de la app", () => {
   assert.equal(I.matchTag("sv-SE"), null);
   assert.equal(I.matchTag(""), null);
 });
+
+// ---------- ningún texto de la interfaz se queda sin traducir ----------
+// Recorre index.html y el JavaScript de la interfaz y comprueba que cada texto en español visible sea una
+// clave de los diccionarios (si no, se mostraría en español en los otros quince idiomas).
+const fs = require("fs");
+const path = require("path");
+const ROOT = path.resolve(__dirname, "..");
+// Nombres propios, marcas y formatos que se escriben igual en todos los idiomas.
+const SAME_EVERYWHERE = new Set(["QR Studio", "Bricolage", "Inter", "DM Serif Display", "Space Mono", "Caveat", "Archivo Black",
+  "Instagram", "Facebook", "X (Twitter)", "TikTok", "YouTube", "LinkedIn", "Telegram", "GitHub", "Threads", "Bitcoin", "Litecoin", "Ethereum", "WhatsApp", "WhatsApp +", "@tunegocio", "https://tunegocio.com/mesa-1",
+  // Códigos internos de error que nunca se muestran.
+  "formato", "overflow", "fuente"]);
+const isUiText = (s) => /[a-záéíóúñ]{3,}/.test(s) && !SAME_EVERYWHERE.has(s);
+
+function uiStrings() {
+  const out = new Map(); // texto -> dónde
+  const add = (s, where) => { s = s.trim(); if (s && !/^https?:\/\//.test(s) && isUiText(s) && !SAME_EVERYWHERE.has(s)) out.set(s, where); };
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "");
+  const body = html.slice(html.indexOf("<body"));
+  for (const m of body.matchAll(/>([^<>]+)</g)) add(m[1].replace(/&nbsp;/g, " ").replace(/&amp;/g, "&"), "index.html");
+  for (const m of body.matchAll(/\s(?:placeholder|title|aria-label|alt|data-label)="([^"]+)"/g)) add(m[1].replace(/&#10;/g, "\n"), "index.html");
+  const files = ["js/app.js", "js/extras.js", "js/render.js", "js/gradient-editor.js", "js/logo.js", "js/fonts.js", "js/colorpicker.js",
+    "js/core/encode.js", "js/core/checks.js", "js/core/batch.js", "js/core/framelines.js"];
+  const PATTERNS = [
+    /\b(?:tr|i18n\.t)\("((?:[^"\\]|\\.)+)"/g,
+    /\b(?:title|detail|label|help|placeholder|hint|message)\s*:\s*"((?:[^"\\]|\\.)+)"/g,
+    /\.textContent\s*=\s*"((?:[^"\\]|\\.)+)"/g,
+    /\btoast\("((?:[^"\\]|\\.)+)"/g,
+    /setAttribute\("(?:aria-label|title|alt)",\s*"((?:[^"\\]|\\.)+)"/g,
+    /new Error\("((?:[^"\\]|\\.)+)"/g
+  ];
+  for (const f of files) {
+    const src = fs.readFileSync(path.join(ROOT, f), "utf8");
+    for (const re of PATTERNS) for (const m of src.matchAll(re)) add(JSON.parse('"' + m[1] + '"'), f);
+    // Lo que pasa por tr() siempre debe ser una clave, aunque sea corto.
+    for (const m of src.matchAll(/\b(?:tr|i18n\.t)\("((?:[^"\\]|\\.)+)"/g)) { const k = JSON.parse('"' + m[1] + '"'); if (/\p{L}/u.test(k)) out.set(k, f); }
+  }
+  return out;
+}
+
+test("cada texto de la interfaz tiene traducción", () => {
+  const keys = new Set(Object.keys(I.DICT.en));
+  const missing = [...uiStrings()].filter(([s]) => !keys.has(s));
+  assert.equal(missing.length, 0, "Sin traducir (" + missing.length + "):\n" + missing.map(([s, w]) => w + ": " + s).join("\n"));
+});

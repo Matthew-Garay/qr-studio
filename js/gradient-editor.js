@@ -6,6 +6,7 @@ window.QRS.gradientEditor = (function () {
   "use strict";
 
   const St = window.QRS.stops;
+  const tr = (...a) => (window.QRS.i18n ? window.QRS.i18n.t(...a) : a[0]);
   const K = window.QRS.color;
   const pct = (o) => Math.round(o * 100);
 
@@ -25,8 +26,6 @@ window.QRS.gradientEditor = (function () {
     const swatch = el.querySelector(".swatch-btn");
     const hex = el.querySelector(".color input");
     const remove = el.querySelector(".grad-remove");
-    swatch.setAttribute("aria-label", "Elegir el color seleccionado del " + opts.label);
-    hex.setAttribute("aria-label", "Color seleccionado del " + opts.label + ": escribe HEX, RGB o HSL");
 
     const stops = () => opts.get();
     const set = (list, key) => opts.set(list, key || "grad-" + opts.label);
@@ -43,6 +42,10 @@ window.QRS.gradientEditor = (function () {
 
     function sync() {
       const list = stops();
+      // Etiquetas aquí (no al montar) para que sigan al idioma de la interfaz.
+      const name = tr(opts.label);
+      swatch.setAttribute("aria-label", tr("Elegir el color seleccionado del {0}", name));
+      hex.setAttribute("aria-label", tr("Color seleccionado del {0}: escribe HEX, RGB o HSL", name));
       if (selected >= list.length) selected = list.length - 1;
       track.style.background = "linear-gradient(90deg," + list.map((s) => s.color + " " + pct(s.offset) + "%").join(",") + ")";
       const handles = Array.from(bar.querySelectorAll(".grad-handle"));
@@ -62,18 +65,18 @@ window.QRS.gradientEditor = (function () {
         h.dataset.index = i;
         h.style.left = pct(s.offset) + "%";
         h.style.setProperty("--c", s.color);
-        h.setAttribute("aria-label", "Color " + (i + 1) + " de " + list.length + " del " + opts.label);
+        h.setAttribute("aria-label", tr("Color {0} de {1} del {2}", i + 1, list.length, name));
         h.setAttribute("aria-valuenow", pct(s.offset));
-        h.setAttribute("aria-valuetext", s.color + " al " + pct(s.offset) + " %");
+        h.setAttribute("aria-valuetext", tr("{0} al {1} %", s.color, pct(s.offset)));
         h.setAttribute("aria-pressed", String(i === selected));
       });
       const cur = list[selected];
       swatch.style.background = cur.color;
       if (document.activeElement !== hex) hex.value = cur.color;
       remove.hidden = list.length <= St.MIN;
-      el.querySelector(".grad-hint").textContent = list.length >= St.MAX
+      el.querySelector(".grad-hint").textContent = tr(list.length >= St.MAX
         ? "Máximo 5 colores. Quita uno para añadir otro."
-        : "Haz clic en la barra para añadir un color (hasta 5).";
+        : "Haz clic en la barra para añadir un color (hasta 5).");
     }
 
     function focusHandle(i) {
@@ -161,7 +164,7 @@ window.QRS.gradientEditor = (function () {
       if (P.isOpenFor(swatch)) { P.close(true); return; }
       P.open(swatch, {
         value: stops()[selected].color,
-        label: "Color " + (selected + 1) + " del " + opts.label,
+        label: tr("Color {0} del {1}", selected + 1, tr(opts.label)),
         onInput: setColor,
         contrastWith: opts.contrastWith || null,
         contrastLabel: opts.contrastLabel || ""

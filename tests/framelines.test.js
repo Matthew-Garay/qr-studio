@@ -1,6 +1,8 @@
 // Líneas de texto de la tarjeta Wi-Fi.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+// Los textos esperados están en español (en Node el idioma por defecto es el inglés).
+require("../js/i18n.js").setLang("es");
 const FL = require("../js/core/framelines.js");
 
 const doc = (type, wifi, frame) => ({ type, content: { wifi }, frame: Object.assign({ text: "Wi-Fi gratis", text2: "", showPassword: true }, frame) });

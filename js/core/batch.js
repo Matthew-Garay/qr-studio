@@ -6,6 +6,12 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
+  // Traducción de los textos (ver js/i18n.js). En Node se carga con require.
+  const I18N = typeof module === "object" && module.exports
+    ? require("../i18n.js")
+    : (typeof self !== "undefined" && self.QRS && self.QRS.i18n) || null;
+  const tr = (key, ...args) => (I18N ? I18N.t(key, ...args) : key.replace(/\{(\d+)\}/g, (m, i) => (args[i] !== undefined ? args[i] : m)));
+
   // Separa una línea CSV respetando comillas ("a, b" y "" como comilla escapada).
   function splitCsvLine(line, sep) {
     const out = [];
@@ -98,6 +104,7 @@
 
   const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
   // Columnas que no son campos del contenido.
+  const SPECIAL_LABEL = { _name: "Nombre del archivo", _frameText: "Texto del marco", _frameText2: "Subtítulo del marco" };
   const SPECIAL = {
     _name: ["nombre del archivo", "nombre de archivo", "archivo", "file", "filename", "name"],
     _frameText: ["texto del marco", "marco", "texto marco", "frame"],
@@ -107,9 +114,9 @@
   function autoMap(headers, fields) {
     return headers.map((h) => {
       const n = norm(h);
-      const f = fields.find((x) => norm(x.key) === n || norm(x.label) === n);
+      const f = fields.find((x) => norm(x.key) === n || norm(x.label) === n || norm(tr(x.label)) === n);
       if (f) return f.key;
-      for (const [k, list] of Object.entries(SPECIAL)) if (list.includes(n)) return k;
+      for (const [k, list] of Object.entries(SPECIAL)) if (list.includes(n) || norm(tr(SPECIAL_LABEL[k])) === n) return k;
       return null;
     });
   }
@@ -121,8 +128,8 @@
     if (field.type === "checkbox") return YES.includes(norm(v));
     if (field.type === "select") {
       if (!String(v).trim()) return undefined;
-      const opt = field.options.find(([val, label]) => norm(val) === norm(v) || norm(label) === norm(v));
-      if (!opt) throw new Error(field.label + ": no se reconoce «" + String(v).trim() + "». Usa " + field.options.map((o) => "«" + o[1] + "»").join(", ") + ".");
+      const opt = field.options.find(([val, label]) => norm(val) === norm(v) || norm(label) === norm(v) || norm(tr(label)) === norm(v));
+      if (!opt) throw new Error(tr("{0}: no se reconoce «{1}». Usa {2}.", tr(field.label), String(v).trim(), field.options.map((o) => "«" + tr(o[1]) + "»").join(", ")));
       return opt[0];
     }
     return v;
@@ -152,7 +159,7 @@
         });
       } catch (e) { errors.push({ row: rowNo, message: e.message }); return; }
       const b = encode.build(type, fields);
-      if (!b.valid) { errors.push({ row: rowNo, message: Object.values(b.errors)[0] || "Faltan datos." }); return; }
+      if (!b.valid) { errors.push({ row: rowNo, message: tr(Object.values(b.errors)[0] || "Faltan datos.") }); return; }
       ok.push({ name: name || "codigo-" + String(i + 1).padStart(3, "0"), fields, data: b.data, frameText, frameText2 });
     });
     return { ok, errors };
@@ -167,14 +174,14 @@
     const t = encode.TYPES[type];
     const fields = t.fields.filter((f) => !f.showIf || f.showIf(Object.assign({}, t.defaults)));
     const allFields = t.fields;
-    const head = allFields.map((f) => f.label).concat("Nombre del archivo", "Texto del marco");
+    const head = allFields.map((f) => tr(f.label)).concat(tr("Nombre del archivo"), tr("Texto del marco"));
     const sample = allFields.map((f) => {
       if (!fields.includes(f) && f.type !== "password") return "";
-      if (f.type === "select") return f.options[0][1];
+      if (f.type === "select") return tr(f.options[0][1]);
       if (f.type === "checkbox") return "no";
       if (f.type === "textarea") return f.required ? "Ejemplo" : "";
-      return SAMPLE_BY_KEY[f.key] || SAMPLE_BY_TYPE[f.type] || "Ejemplo";
-    }).concat("codigo-001", "Escanéame");
+      return SAMPLE_BY_KEY[f.key] ? tr(SAMPLE_BY_KEY[f.key]) : SAMPLE_BY_TYPE[f.type] || tr("Ejemplo");
+    }).concat("codigo-001", tr("Escanéame"));
     return "\uFEFF" + head.map(csvCell).join(";") + "\n" + sample.map(csvCell).join(";") + "\n";
   }
 

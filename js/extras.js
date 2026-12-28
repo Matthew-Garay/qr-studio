@@ -220,7 +220,7 @@
       const canvas = await R.rasterize(out, px, null);
       const png = canvas.toDataURL("image/png");
       const pdf = new window.jspdf.jsPDF({ unit: "mm", format: sheetState.page, orientation: "portrait" });
-      pdf.setProperties({ title: A.fileBase() + " (hoja)", creator: "QR Studio" });
+      pdf.setProperties({ title: window.QRS.i18n.t("{0} (hoja)", A.fileBase()), creator: "QR Studio" });
       pdf.setDrawColor(138, 150, 160);
       pdf.setLineWidth(0.2);
       for (const it of L.items) {
@@ -310,7 +310,7 @@
       const del = document.createElement("button");
       del.type = "button";
       del.className = "my-style-del";
-      del.setAttribute("aria-label", "Borrar estilo " + (i + 1));
+      del.setAttribute("aria-label", window.QRS.i18n.t("Borrar estilo {0}", i + 1));
       del.title = "Borrar";
       del.innerHTML = window.QRS.icons.svg("close");
       del.addEventListener("click", () => {

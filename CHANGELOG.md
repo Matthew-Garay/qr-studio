@@ -8,12 +8,15 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Añadido
 
 - Integradas las mejoras de diseño y exportación de la rama `mejoras-2.1`: degradados de hasta 5 colores, color por esquina, tamaño de módulo, imagen de fondo, logo con recorte y placa, marcos nuevos con subtítulo, icono y seis fuentes, unidades cm/mm/in con ppp, PDF con sangrado, EPS y lote desde CSV con columnas.
-- Los textos nuevos todavía no están traducidos: se muestran en español en todos los idiomas.
+- Los textos de las funciones nuevas están traducidos a los dieciséis idiomas, también los mensajes con datos (filas del lote, colores del degradado, red y contraseña de la tarjeta Wi-Fi).
+- La plantilla CSV del lote sale en el idioma de la interfaz, y las columnas se reconocen en español o en ese idioma.
+- Prueba que impide textos sin traducir: cada texto de `index.html` y de la interfaz debe estar en los diccionarios.
 
 ### Corregido
 
+- Textos que se quedaban en español en todos los idiomas: «Ángulo», «Para» del correo, «Carta», los consejos de la ayuda y las etiquetas accesibles de los colores, iconos y biblioteca.
+- Las frases propuestas del marco («Escanéame», «Ver menú»…) se guardan y cambian en el idioma de la interfaz.
 - Las plantillas de tamaño de la hoja de impresión respetan la unidad elegida (cm, mm o in).
-
 - Contraste de las etiquetas de medidas bajo la vista previa (axe-core marcaba infracciones en español, árabe y chino tradicional).
 - La prueba de accesibilidad carga axe-core como archivo externo, porque la política de seguridad de la app bloquea los scripts en línea.
 
