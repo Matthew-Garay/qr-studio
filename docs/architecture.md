@@ -1,6 +1,6 @@
 # Arquitectura
 
-_Última revisión: 2026-12-03. Describe la versión 2.4.0._
+_Última revisión: 2026-12-29. Describe la versión 2.5.0._
 
 ## Contexto y objetivos
 

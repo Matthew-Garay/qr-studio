@@ -5,6 +5,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Sin publicar]
 
+## [2.5.0] - 2026-12-29
+
 ### Añadido
 
 - Integradas las mejoras de diseño y exportación de la rama `mejoras-2.1`: degradados de hasta 5 colores, color por esquina, tamaño de módulo, imagen de fondo, logo con recorte y placa, marcos nuevos con subtítulo, icono y seis fuentes, unidades cm/mm/in con ppp, PDF con sangrado, EPS y lote desde CSV con columnas.
@@ -23,7 +25,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Cambiado
 
-- Caché sin conexión `qr-studio-v12`.
+- Caché sin conexión `qr-studio-v13`, que también guarda el icono de Apple.
 
 ## [2.4.0] - 2026-12-03
 
@@ -125,7 +127,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 - La generación usa la API de qr-code-styling 1.9.2 y las librerías se incluyen en el proyecto (sin depender de una CDN).
 
-[Sin publicar]: https://github.com/Matthew-Garay/qr-studio/compare/v2.4.0...HEAD
+[Sin publicar]: https://github.com/Matthew-Garay/qr-studio/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Matthew-Garay/qr-studio/compare/v2.1.0...v2.2.0
