@@ -373,8 +373,7 @@ function check(name, ok, detail) {
     d.style.fill.mode = "solid"; d.style.fill.c1 = "#F5F5F5";
     d.style.bg.mode = "solid"; d.style.bg.c1 = "#FFFFFF";
   }));
-  await page.click("#fileName", { clickCount: 3 });
-  await page.type("#fileName", "ilegible");
+  await page.$eval("#fileName", (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, "ilegible");
   await wait(2500);
   const before = fs.readdirSync(dl).length;
   await page.click("#downloadBtn");
@@ -390,8 +389,7 @@ function check(name, ok, detail) {
   await page.click("#unreadableAnyway").catch(() => {});
   await wait(1500);
   check("«Descargar igual» descarga", fs.readdirSync(dl).includes("ilegible.png"), fs.readdirSync(dl).join(","));
-  await page.click("#fileName", { clickCount: 3 });
-  await page.keyboard.press("Backspace");
+  await page.$eval("#fileName", (e) => { e.value = ""; e.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.evaluate(() => window.QRS.app.commitMany("e2e-legible", (d) => { d.style.fill.c1 = "#17212B"; }));
   await wait(1500);
 
@@ -404,8 +402,7 @@ function check(name, ok, detail) {
   await page.select("#exportUnit", "cm");
   await page.click("#exportPhysical", { clickCount: 3 });
   await page.type("#exportPhysical", "5");
-  await page.click("#fileName", { clickCount: 3 });
-  await page.type("#fileName", "ppp300");
+  await page.$eval("#fileName", (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, "ppp300");
   await page.click("#downloadBtn");
   await wait(2500);
   const pngInfo = (() => {
@@ -421,8 +418,7 @@ function check(name, ok, detail) {
   await page.select("#exportDpi", "600");
   await page.click("#exportPhysical", { clickCount: 3 });
   await page.type("#exportPhysical", "60");
-  await page.click("#fileName", { clickCount: 3 });
-  await page.type("#fileName", "enorme");
+  await page.$eval("#fileName", (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, "enorme");
   await page.click("#downloadBtn");
   await wait(1500);
   check("60 cm a 600 ppp avisa «Demasiado grande»", await page.evaluate(() => [...document.querySelectorAll(".toast")].some((t) => /Demasiado grande/.test(t.textContent))));
@@ -430,8 +426,7 @@ function check(name, ok, detail) {
   await page.select("#exportDpi", "72");
   await wait(200);
   check("en modo Pantalla vuelve WebP", await page.$eval('[data-pref=format][data-value="webp"]', (e) => !e.hidden));
-  await page.click("#fileName", { clickCount: 3 });
-  await page.keyboard.press("Backspace");
+  await page.$eval("#fileName", (e) => { e.value = ""; e.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.evaluate(() => document.querySelector("#sheetBtn").click());
   await wait(500);
   check("la hoja para imprimir usa la misma unidad", await page.$eval("#sheetUnit", (e) => e.textContent === "cm"));
@@ -447,8 +442,7 @@ function check(name, ok, detail) {
   await page.type("#exportPhysical", "5");
   await page.select("#exportBleed", "3");
   await page.evaluate(() => { const c = document.querySelector("#exportMarks"); if (!c.checked) c.click(); });
-  await page.click("#fileName", { clickCount: 3 });
-  await page.type("#fileName", "sangrado");
+  await page.$eval("#fileName", (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, "sangrado");
   await page.click("#downloadBtn");
   await wait(2500);
   const box = (() => {
@@ -464,8 +458,7 @@ function check(name, ok, detail) {
   check("sin fondo el sangrado se desactiva con una nota", await page.evaluate(() => document.querySelector("#exportBleed").disabled && !document.querySelector("#bleedNote").hidden));
   await page.evaluate(() => window.QRS.app.commitMany("e2e-solid", (d) => { d.style.bg.mode = "solid"; }));
   await page.select("#exportBleed", "0");
-  await page.click("#fileName", { clickCount: 3 });
-  await page.keyboard.press("Backspace");
+  await page.$eval("#fileName", (e) => { e.value = ""; e.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.click('[data-pref=format][data-value="png"]');
   await wait(800);
 
@@ -474,8 +467,7 @@ function check(name, ok, detail) {
   await page.select("#exportUnit", "cm");
   await page.click("#exportPhysical", { clickCount: 3 });
   await page.type("#exportPhysical", "5");
-  await page.click("#fileName", { clickCount: 3 });
-  await page.type("#fileName", "prueba-eps");
+  await page.$eval("#fileName", (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, "prueba-eps");
   await page.click("#downloadBtn");
   await wait(4000);
   const epsFile = path.join(dl, "prueba-eps.eps");
@@ -483,8 +475,7 @@ function check(name, ok, detail) {
   check("se descarga EPS", !!epsSrc);
   check("el EPS empieza con la cabecera EPSF-3.0", epsSrc.startsWith("%!PS-Adobe-3.0 EPSF-3.0"));
   check("el EPS de 5 cm mide 142 pt", /%%BoundingBox: 0 0 142 142/.test(epsSrc), (/%%BoundingBox:[^\n]*/.exec(epsSrc) || [""])[0]);
-  await page.click("#fileName", { clickCount: 3 });
-  await page.keyboard.press("Backspace");
+  await page.$eval("#fileName", (e) => { e.value = ""; e.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.click('[data-pref=format][data-value="png"]');
 
   // Cada diseño se convierte a EPS, se dibuja con un intérprete mínimo y se lee con jsQR.
@@ -660,13 +651,17 @@ function check(name, ok, detail) {
   await op.evaluate(() => window.QRS.app.commitMany("e2e-offline", (d) => { d.frame.type = "label-bottom"; d.frame.text = "Sin red"; d.frame.font = "caveat"; }));
   await wait(2500);
   check("sin conexión se puede cambiar a una fuente guardada", await op.evaluate(() => window.QRS.app.lastOut.svg.includes("QRS Caveat") && !window.QRS.app.lastOut.fontFallback));
+  // Guarda cada aviso en cuanto aparece (desaparecen a los pocos segundos).
+  await op.evaluate(() => { window.__avisos = []; new MutationObserver((rs) => rs.forEach((r) => r.addedNodes.forEach((n) => n.textContent && window.__avisos.push(n.textContent)))).observe(document.querySelector("#toasts"), { childList: true }); });
   for (const fmt of ["png", "svg", "pdf"]) {
     await op.click('[data-pref=format][data-value="' + fmt + '"]');
-    await op.click("#fileName", { clickCount: 3 });
-    await op.type("#fileName", "offline-" + fmt);
+    // El nombre se pone directamente: el triple clic a veces no selecciona el texto anterior.
+    await op.$eval("#fileName", (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, "offline-" + fmt);
     await op.click("#downloadBtn");
-    await wait(2000);
-    check("sin conexión se descarga " + fmt.toUpperCase(), fs.existsSync(path.join(offDl, "offline-" + fmt + "." + fmt)));
+    // Espera a que aparezca el archivo (la primera descarga sin conexión puede tardar más).
+    const offFile = path.join(offDl, "offline-" + fmt + "." + fmt);
+    for (let t = 0; t < 50 && !fs.existsSync(offFile); t++) await wait(200);
+    check("sin conexión se descarga " + fmt.toUpperCase(), fs.existsSync(offFile), fs.existsSync(offFile) ? "" : await op.evaluate(() => window.__avisos.join(" | ") + " · diálogo abierto: " + !!document.querySelector("dialog[open]")));
   }
   await ob.close();
   fs.rmSync(offDir, { recursive: true, force: true });
