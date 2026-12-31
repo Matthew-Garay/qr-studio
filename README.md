@@ -338,7 +338,7 @@ Las traducciones no las han revisado hablantes nativos. Abre un issue con la pla
 
 <div align="center">
 
-<a href="mailto:1911.garay.perez@gmail.com" title="Gmail"><img src="docs/img/contacto/gmail.svg" alt="Gmail" width="52" height="52"></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href="https://github.com/Matthew-Garay" title="GitHub"><img src="docs/img/contacto/github.svg" alt="GitHub" width="52" height="52"></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href="https://www.linkedin.com/in/matthewgarayperez/" title="LinkedIn"><img src="docs/img/contacto/linkedin.svg" alt="LinkedIn" width="52" height="52"></a>
+<a href="https://github.com/Matthew-Garay" title="GitHub"><img src="docs/img/contacto/github.svg" alt="GitHub" width="52" height="52"></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href="https://www.linkedin.com/in/matthewgarayperez/" title="LinkedIn"><img src="docs/img/contacto/linkedin.svg" alt="LinkedIn" width="52" height="52"></a>
 
 </div>
 

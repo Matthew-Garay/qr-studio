@@ -735,6 +735,30 @@ function check(name, ok, detail) {
   check("compartir funciona con ajustes de imprenta y usa 1024 px", shared === 1024, String(shared));
   await page.select("#exportDpi", "72");
 
+  console.log("Texto del marco y cambio de idioma");
+  // Lo que escribe el usuario no se toca, aunque coincida con una frase propuesta en otro idioma.
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-marco", (d) => { d.frame.type = "label-bottom"; d.frame.text = "Scan me"; }));
+  await wait(900); // se guarda en localStorage con un pequeño retraso
+  await page.evaluate(() => localStorage.setItem("qrstudio.idioma", "es"));
+  await page.reload({ waitUntil: "networkidle0" });
+  await wait(1200);
+  check("con la interfaz en español, «Scan me» escrito por el usuario se conserva", (await page.evaluate(() => window.QRS.app.doc.frame.text)) === "Scan me");
+  await page.evaluate(() => window.QRS.i18n.setLang("fr"));
+  await wait(400);
+  check("y sigue igual al cambiar la interfaz al francés", (await page.evaluate(() => window.QRS.app.doc.frame.text)) === "Scan me", await page.evaluate(() => window.QRS.app.doc.frame.text));
+  await page.evaluate(() => window.QRS.i18n.setLang("es"));
+  await wait(400);
+  // La frase propuesta sí sigue al idioma de la interfaz, en los dos sentidos.
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-marco2", (d) => { d.frame.text = "Escanéame"; }));
+  await page.evaluate(() => window.QRS.i18n.setLang("en"));
+  await wait(400);
+  check("la frase propuesta pasa al inglés", (await page.evaluate(() => window.QRS.app.doc.frame.text)) === "Scan me");
+  await page.evaluate(() => window.QRS.i18n.setLang("es"));
+  await wait(400);
+  check("y vuelve al español", (await page.evaluate(() => window.QRS.app.doc.frame.text)) === "Escanéame");
+  await page.evaluate(() => window.QRS.app.commitMany("e2e-marco3", (d) => { d.frame.type = "none"; }));
+  await wait(500);
+
   console.log("Seguridad y errores");
   const csp = await page.evaluate(() => window.__csp || []);
   check("ninguna violación de la política de seguridad", !csp.length, csp.join(", "));

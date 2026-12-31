@@ -558,11 +558,16 @@
     const k = I18.KEYS.has(text) ? text : I18.REV[text];
     return key ? k === key : FRAME_CHIPS.includes(k);
   }
-  // Al cambiar de idioma, una frase propuesta del marco («Escanéame», «Ver menú»…) se cambia también;
-  // lo que el usuario escribió no se toca. No es un paso de deshacer.
+  // Al cambiar de idioma, una frase propuesta del marco («Escanéame», «Ver menú»…) se cambia también.
+  // Solo si está en el idioma de antes (al arrancar, el español, como se guarda por defecto): así un
+  // texto escrito por el usuario que coincide con la frase en otro idioma no se toca. No es un paso de deshacer.
+  let frameLang = "es";
   function localizeFrameText() {
-    const t = doc.frame.text;
-    if (t && isChipText(t)) doc.frame.text = tr(window.QRS.i18n.KEYS.has(t) ? t : window.QRS.i18n.REV[t]);
+    const I18 = window.QRS.i18n;
+    const inLang = (k) => (frameLang === "es" ? k : (I18.DICT[frameLang] || {})[k]);
+    const key = FRAME_CHIPS.find((k) => inLang(k) === doc.frame.text);
+    frameLang = I18.getLang();
+    if (key) doc.frame.text = tr(key);
   }
 
   function buildFrameTiles() {
@@ -1804,8 +1809,8 @@
     syncUI();
     renderNow();
     // Al cambiar de idioma se vuelven a componer los textos que llevan valores (avisos, resumen).
+    // i18n avisa también al arrancar en otro idioma, ya con el idioma cargado (aquí todavía no lo está).
     window.addEventListener("qrstudio:idioma", () => { localizeFrameText(); syncUI(); renderNow(); });
-    localizeFrameText();
     R.ensureFont().then(() => { buildPresets(); buildShapeTiles(); });
     registerServiceWorker();
   }
