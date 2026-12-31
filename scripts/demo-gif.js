@@ -29,10 +29,30 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.reload({ waitUntil: "networkidle0" });
   await wait(1200);
 
+  // Abre una sola sección del panel de diseño, para que se vea lo que cambia.
+  const openSect = (name) => page.evaluate((n) => {
+    document.querySelectorAll("details.sect").forEach((d) => { d.open = d.dataset.sect === n; });
+    document.querySelector('[data-sect="' + n + '"]').scrollIntoView({ block: "start" });
+  }, name);
   // Cada paso: una acción y cuánto tiempo se queda el fotograma en pantalla.
   const steps = [
     { ms: 1600, act: async () => {} },
-    { ms: 1100, act: async () => { await page.click('#dotTiles .tile[data-value="rounded"]'); await wait(300); } },
+    // Degradado: se elige y se añade un tercer color con un clic en la barra.
+    { ms: 1100, act: async () => { await openSect("color"); await page.click('[data-bind="style.fill.mode"][data-value="linear"]'); await wait(500); } },
+    { ms: 1400, act: async () => {
+      const bar = await page.$('.grad[data-grad="style.fill"] .grad-bar');
+      const b = await bar.boundingBox();
+      await page.mouse.click(b.x + b.width * 0.5, b.y + b.height / 2);
+      await page.click('.grad[data-grad="style.fill"] .swatch-btn');
+      await page.click('.cp [data-mode="hex"]').catch(() => {});
+      await page.click(".cp-hex", { clickCount: 3 });
+      await page.type(".cp-hex", "#7A1E3A");
+      await page.keyboard.press("Escape");
+      await wait(700);
+    } },
+    // Marco con etiqueta y una fuente con serifa.
+    { ms: 1300, act: async () => { await openSect("frame"); await page.click('#frameTiles .tile[data-value="label-bottom"]'); await wait(700); } },
+    { ms: 1500, act: async () => { await page.click('[data-bind="frame.font"][data-value="dm-serif"]'); await wait(900); } },
     { ms: 1000, act: async () => { await page.click("#langBtn"); await wait(250); } },
     { ms: 1100, act: async () => { await page.click('#langMenu [data-lang="ja"]'); await wait(400); } },
     { ms: 1000, act: async () => { await page.click("#langBtn"); await wait(250); } },
