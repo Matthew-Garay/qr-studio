@@ -47,6 +47,10 @@
 </picture>
 </p>
 
+<p align="center">
+<img src="docs/img/demo.gif" alt="Demostración: se elige un degradado de tres colores, un marco con etiqueta y la fuente DM Serif, y la interfaz cambia a japonés, a árabe de derecha a izquierda y de vuelta al español" width="760">
+</p>
+
 <br>
 
 ## Cómo usarlo

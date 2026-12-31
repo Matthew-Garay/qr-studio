@@ -47,6 +47,10 @@
 </picture>
 </p>
 
+<p align="center">
+<img src="docs/img/demo.gif" alt="Demo: a three-color gradient, a labeled frame and the DM Serif font are chosen, then the interface switches to Japanese, to right-to-left Arabic and back to Spanish" width="760">
+</p>
+
 <br>
 
 ## How to Use It
